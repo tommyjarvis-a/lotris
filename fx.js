@@ -2,13 +2,47 @@ function createFx(canvas, opts) {
   const ctx = canvas.getContext('2d');
   let cell = 28, dpr = 1, last = 0, raf = 0;
   let anims = [];      // { rows, colors, t }  t = scaled ms since start
-  let particles = [];  // { x, y, vx, vy, age, life, size, color }
+  let particles = [];  // { x, y, vx, vy, age, life, size, color, kind, rot, vr }
   let shake = null;    // { t } or null
+  // Art (LoTris <3 art pass): 12-frame beam sheet, 4 glass shards and a spark, all white art tinted at runtime.
+  const BEAM_W = 1200, BEAM_H = 360, BEAM_FRAMES = 12, BEAM_MS = 27;  // frame i is the BEAM_W x BEAM_H block at (0, i*BEAM_H)
+  const ART = 'assets/fx/';
+  const beam = img(ART + 'beam.webp');
+  const sprites = [img(ART + 'particle_shard0.png'), img(ART + 'particle_shard1.png'), img(ART + 'particle_shard2.png'), img(ART + 'particle_shard3.png'), img(ART + 'particle_spark.png')];
+  const tintCache = new Map();  // key kind+color -> 64x64 canvas
   const fx = {
     timeScale: 1,
     get running() { return anims.length > 0 || particles.length > 0 || shake !== null; },
     setSize, start
   };
+
+  function img(src) {
+    const im = new Image();
+    im.src = src;
+    return im;
+  }
+
+  function ok(im) {
+    return im.complete && im.naturalWidth > 0;
+  }
+
+  function tinted(kind, color) {
+    const key = kind + color;
+    if (tintCache.has(key)) {
+      return tintCache.get(key);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sprites[kind], 0, 0, 64, 64);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = 0.65;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 64, 64);
+    tintCache.set(key, canvas);
+    return canvas;
+  }
 
   function setSize(c, d) {
     cell = c; dpr = d; canvas.width = cell*10*dpr; canvas.height = cell*20*dpr; canvas.style.width = cell*10+'px'; canvas.style.height = cell*20+'px';
@@ -26,9 +60,9 @@ function createFx(canvas, opts) {
         let vy = (Math.random() * 320 - 260) * cell / 28;
         let age = 0;
         let life = 450 + Math.random() * 250;
-        let size = cell * (0.08 + Math.random() * 0.1);
+        let size = cell * (0.25 + Math.random() * 0.35);
         let color = filled.length ? filled[Math.floor(Math.random() * filled.length)] : '#00f0ff';
-        particles.push({ x, y, vx, vy, age, life, size, color });
+        particles.push({ x, y, vx, vy, age, life, size, color, kind: j % 5, rot: Math.random() * 6.28, vr: (Math.random() * 2 - 1) * 8 });
       }
     }
     if (rows.length === 4) {
@@ -53,6 +87,12 @@ function createFx(canvas, opts) {
     var dt = (now - last) * fx.timeScale; last = now;
     anims = anims.filter(anim => (anim.t += dt) <= 320);
     particles = particles.filter(particle => (particle.age += dt) < particle.life);
+    for (let particle of particles) {
+      particle.x += particle.vx * dt / 1000;
+      particle.y += particle.vy * dt / 1000;
+      particle.vy += 900 * (cell / 28) * dt / 1000;
+      particle.rot += particle.vr * dt / 1000;
+    }
     if (shake) {
       shake.t += dt;
       if (shake.t >= 240) {
@@ -109,20 +149,55 @@ function createFx(canvas, opts) {
     }
   }
 
+  function drawBeam(anim, i) {
+    if (!ok(beam)) {
+      drawRow(anim, i);
+      return;
+    }
+    // Otherwise frame f = Math.min(BEAM_FRAMES - 1, Math.floor(anim.t / BEAM_MS)), k = cell / 120, row = anim.rows[i];
+    let f = Math.min(BEAM_FRAMES - 1, Math.floor(anim.t / BEAM_MS));
+    let k = cell / 120;
+    let row = anim.rows[i];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(beam, 0, f * BEAM_H, BEAM_W, BEAM_H, 0, (row + 0.5) * cell - BEAM_H / 2 * k, BEAM_W * k, BEAM_H * k);
+    ctx.restore();
+  }
+
+  function drawParticle(p) {
+    let a = 1 - p.age / p.life;
+    if (!ok(sprites[p.kind])) {
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size * 0.3 / 2, p.y - p.size * 0.3 / 2, p.size * 0.3, p.size * 0.3);
+      ctx.globalAlpha = 1;
+      return;
+    }
+    // Otherwise ctx.save(); translate(p.x, p.y); rotate(p.rot); globalAlpha = 0.9 * a;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.globalAlpha = 0.9 * a;
+    // if p.kind === 4 use globalCompositeOperation 'lighter' and draw sprites[4] untinted, else draw tinted(p.kind, p.color);
+    if (p.kind === 4) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(sprites[4], -p.size / 2, -p.size / 2, p.size, p.size);
+    } else {
+      ctx.drawImage(tinted(p.kind, p.color), -p.size / 2, -p.size / 2, p.size, p.size);
+    }
+    ctx.restore();
+  }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cell * 10, cell * 20);
     for (let anim of anims) {
       for (let i = 0; i < anim.rows.length; i++) {
-        drawRow(anim, i);
+        drawBeam(anim, i);
       }
     }
     for (let particle of particles) {
-      ctx.globalAlpha = 1 - particle.age / particle.life;
-      ctx.shadowBlur = particle.size * 3;
-      ctx.shadowColor = particle.color;
-      ctx.fillStyle = particle.color;
-      ctx.fillRect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size);
+      drawParticle(particle);
     }
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;

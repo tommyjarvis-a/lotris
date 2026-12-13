@@ -3,9 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#07070f">
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <title>NEON STACK</title>
+    <meta name="theme-color" content="#05040e">
+    <meta name="apple-mobile-web-app-title" content="LoTris &lt;3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preload" href="assets/tiles/tiles128.webp" as="image">
+    <title>LoTris &lt;3</title>
     <style>
         body {
             margin: 0;
@@ -130,6 +136,7 @@
         }
     </style>
     <link rel="stylesheet" href="mobile.css">
+    <link rel="stylesheet" href="art.css">
 </head>
 <body>
     <div class="container">
@@ -160,7 +167,9 @@
         </div>
     </div>
     <div class="overlay start" id="startOverlay">
-        <h1>NEON STACK</h1>
+        <h1 class="wordmark">
+            <img src="assets/lotris_wordmark_1120.webp" alt="LoTris &lt;3" width="1120" height="231" decoding="async">
+        </h1>
         <p>PRESS ENTER / TAP TO PLAY</p>
         <div class="controls" id="controlsText">
             <p>Controls:</p>
@@ -522,6 +531,7 @@
         requestAnimationFrame(gameLoop);
     </script>
     <script src="layout.js"></script>
+    <script src="art.js"></script>
     <script src="glue.js"></script>
 </body>
 </html>
