@@ -24,12 +24,59 @@ const KICKS_I = {
 
 // ---- Level config: the ONE place to tune the level curve ----
 const LOTRIS_CONFIG = {
-  LEVELS: 10,              // number of levels
-  MAX_SPEEDUP: 0.70,       // the last level is this much faster than level 1 (0.70 = 70% faster, so its interval is base / 1.7)
-  BASE_INTERVAL: 1000,     // milliseconds per row at level 1
-  MIN_INTERVAL: 50,        // floor in milliseconds
-  POINTS_PER_LEVEL: 10000  // a new level every this many points
+  LEVELS: 10, // Number of levels in the game
+  MAX_SPEEDUP: 0.70, // Maximum speedup factor for the game
+  BASE_INTERVAL: 1000, // Base interval for the game in milliseconds
+  MIN_INTERVAL: 50, // Minimum interval for the game in milliseconds
+  POINTS_PER_LEVEL: 10000, // Points required to advance to the next level
+  LOCK_DELAY: 500, // Delay in milliseconds before a resting piece locks
+  SPAWN_Y: 0 // Row where new pieces appear (0 = two hidden rows, 2 = first visible rows)
 };
+
+// The defaults, kept for resetLotrisConfig(). Never changed.
+const LOTRIS_DEFAULTS = Object.assign({}, LOTRIS_CONFIG);
+
+// Developer settings (settings.js) change the config at run time. Unknown keys and non-finite numbers are ignored; LEVELS is rounded and kept >= 1; BASE_INTERVAL and MIN_INTERVAL are kept >= 1; POINTS_PER_LEVEL >= 1; MAX_SPEEDUP >= 0; LOCK_DELAY >= 0; SPAWN_Y is 0 or 2 (any value below 1 becomes 0, anything else becomes 2).
+function setLotrisConfig(patch) {
+  if (typeof patch !== 'object' || patch === null) return LOTRIS_CONFIG;
+
+  for (let key in LOTRIS_DEFAULTS) {
+    if (patch.hasOwnProperty(key)) {
+      let value = patch[key];
+      if (typeof value === 'number' && isFinite(value)) {
+        switch (key) {
+          case 'LEVELS':
+            LOTRIS_CONFIG[key] = Math.max(1, Math.round(value));
+            break;
+          case 'BASE_INTERVAL':
+          case 'MIN_INTERVAL':
+          case 'POINTS_PER_LEVEL':
+            LOTRIS_CONFIG[key] = Math.max(1, value);
+            break;
+          case 'MAX_SPEEDUP':
+            LOTRIS_CONFIG[key] = Math.max(0, value);
+            break;
+          case 'LOCK_DELAY':
+            LOTRIS_CONFIG[key] = Math.max(0, value);
+            break;
+          case 'SPAWN_Y':
+            LOTRIS_CONFIG[key] = value < 1 ? 0 : 2;
+            break;
+        }
+      }
+    }
+  }
+
+  return LOTRIS_CONFIG;
+}
+
+function resetLotrisConfig() {
+  for (let key in LOTRIS_DEFAULTS) {
+    LOTRIS_CONFIG[key] = LOTRIS_DEFAULTS[key];
+  }
+
+  return LOTRIS_CONFIG;
+}
 
 function cfgOf(cfg) {
   const config = {};
@@ -101,7 +148,7 @@ function createGame(rng = Math.random, opts) {
 
   function spawnNextPiece() {
     serial++;
-    current = { type: queue.shift(), x: 3, y: 0, rot: 0 };
+    current = { type: queue.shift(), x: 3, y: LOTRIS_CONFIG.SPAWN_Y, rot: 0 };
     fillQueue();
     if (collides(current)) {
       gameOver = true;
@@ -141,7 +188,7 @@ function createGame(rng = Math.random, opts) {
       spawnNextPiece();
     } else {
       const oldType = current.type;
-      current = { type: heldPiece, x: 3, y: 0, rot: 0 };
+      current = { type: heldPiece, x: 3, y: LOTRIS_CONFIG.SPAWN_Y, rot: 0 };
       heldPiece = oldType;
       if (collides(current)) {
         gameOver = true;
@@ -290,7 +337,7 @@ function createGame(rng = Math.random, opts) {
     if (isResting()) {
       dropIntervalAccumulator = 0;
       lockTimer += dt;
-      if (lockTimer >= 500) lock();
+      if (lockTimer >= LOTRIS_CONFIG.LOCK_DELAY) lock();
     } else {
       lockTimer = 0;
       dropIntervalAccumulator += dt;
@@ -368,4 +415,4 @@ function createGame(rng = Math.random, opts) {
 }
 
 if (typeof window !== 'undefined') window.LOTRIS_CONFIG = LOTRIS_CONFIG; // the browser test page reads it (a top-level const is not a window property)
-if (typeof module !== 'undefined') module.exports = { createGame, LOTRIS_CONFIG, cfgOf, clampLevel, levelForScore, levelInterval };
+if (typeof module !== 'undefined') module.exports = { createGame, LOTRIS_CONFIG, LOTRIS_DEFAULTS, setLotrisConfig, resetLotrisConfig, cfgOf, clampLevel, levelForScore, levelInterval };

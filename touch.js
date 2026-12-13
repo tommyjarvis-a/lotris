@@ -64,6 +64,14 @@
     return { down, move, up, cancel, tick, get mode() { return mode; }, get active() { return id !== null; } };
   }
 
+  // isGestureBlocked(target): true when a touch that starts on target must not start a board gesture (it belongs to a real control).
+  function isGestureBlocked(target) {
+    if (target == null || typeof target.closest !== 'function') {
+      return false;
+    }
+    return target.closest('button, a, input, select, textarea, label, [role="button"], [role="switch"]') !== null;
+  }
+
   function setupTouch(el, h) {
     const gs = createGestures(h);
     el.style.touchAction = 'none';
@@ -71,6 +79,7 @@
     el.style.webkitUserSelect = 'none';
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      if (h.anywhere && isGestureBlocked(e.target)) return;   // v1.4.1: a touch on a real button (DROP, pause, menu...) stays with that button
       if (gs.down(e.pointerId, e.clientX, e.clientY, performance.now())) {
         e.preventDefault();
         try { el.setPointerCapture(e.pointerId); } catch (err) {}
@@ -85,13 +94,15 @@
     el.addEventListener('pointercancel', function (e) { gs.cancel(e.pointerId); });
     el.addEventListener('lostpointercapture', function (e) { gs.cancel(e.pointerId); });
     const stop = function (e) { e.preventDefault(); };
-    el.addEventListener('touchstart', stop, { passive: false });
-    el.addEventListener('touchmove', stop, { passive: false });
+    // v1.4.1: with h.anywhere the listeners sit on the whole page, so a touch that starts on a real control is left alone (no preventDefault), otherwise buttons could lose their click.
+    const stopFree = function (e) { if (h.anywhere && isGestureBlocked(e.target)) return; e.preventDefault(); };
+    el.addEventListener('touchstart', stopFree, { passive: false });
+    el.addEventListener('touchmove', stopFree, { passive: false });
     el.addEventListener('contextmenu', stop, { passive: false });
     ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach(function (n) { document.addEventListener(n, stop, { passive: false }); });
     return {
       gestures: gs,
-      destroy() { el.removeEventListener('touchstart', stop); el.removeEventListener('touchmove', stop); }
+      destroy() { el.removeEventListener('touchstart', stopFree); el.removeEventListener('touchmove', stopFree); }
     };
   }
 
@@ -117,20 +128,38 @@
   // h: { enabled() -> bool (a game is running and not paused), left(), right(), soft() (one row down, scores as before), cw(), ccw(), hard(), hold(), pause() }
   // keydown(key, repeat) / keyup(key) / update(dtMs) / releaseAll(). Holding Down or S (or both) drops one row at once, then after SOFT_KEY_DELAY ms
   // one row every SOFT_MS ms (20 rows/s) until every soft-drop key is released, the game is paused, or the window loses focus. Both keys together are one repeater.
+  // v1.4.1: an optional h.cfg() -> { softDelay, softMs, dasDelay, dasRate } changes these timings at run time (developer settings). dasDelay 0 (the default) keeps the
+  // system key repeat for Left / Right; above 0 the game drives the Left / Right repeat itself (first move at once, then every dasRate ms after dasDelay ms).
   function createKeyInput(h) {
     const held = new Set();   // soft-drop keys currently down (normalised)
+    const dirs = [];          // left/right keys currently down, oldest first: { key, action }
     let elapsed = 0, nextAt = SOFT_KEY_DELAY;
-    function releaseAll() { held.clear(); elapsed = 0; nextAt = SOFT_KEY_DELAY; }
-    // pressSoft(src): a soft-drop source (a key name, or 'btn' for the drop button) goes down. Returns true if it is now held.
+    let dasElapsed = 0, dasNext = 0;
+    function cfg() {
+      const defaultCfg = { softDelay: SOFT_KEY_DELAY, softMs: SOFT_MS, dasDelay: 0, dasRate: 50 };
+      if (typeof h.cfg === 'function') {
+        const userCfg = h.cfg() || {};
+        return {
+          softDelay: Number.isFinite(userCfg.softDelay) ? userCfg.softDelay : defaultCfg.softDelay,
+          softMs: Number.isFinite(userCfg.softMs) ? userCfg.softMs : defaultCfg.softMs,
+          dasDelay: Number.isFinite(userCfg.dasDelay) ? userCfg.dasDelay : defaultCfg.dasDelay,
+          dasRate: Number.isFinite(userCfg.dasRate) ? userCfg.dasRate : defaultCfg.dasRate
+        };
+      }
+      return defaultCfg;
+    }
+    function releaseAll() {
+      held.clear(); dirs.length = 0; elapsed = 0; nextAt = cfg().softDelay; dasElapsed = 0; dasNext = 0;
+    }
     function pressSoft(src) {
       if (!h.enabled()) return false;
       if (held.has(src)) return true;   // a second press of the same source is ignored
       const first = held.size === 0;
       held.add(src);
-      if (first) { elapsed = 0; nextAt = SOFT_KEY_DELAY; h.soft(); }   // a 2nd source held at the same time joins the running repeater: no extra step
+      if (first) { elapsed = 0; nextAt = cfg().softDelay; h.soft(); }   // a 2nd source held at the same time joins the running repeater: no extra step
       return true;
     }
-    function releaseSoft(src) { held.delete(src); if (held.size === 0) releaseAll(); }
+    function releaseSoft(src) { held.delete(src); if (held.size === 0) { elapsed = 0; nextAt = cfg().softDelay; } }
     function keydown(key, repeat) {
       const action = playKeyAction(key);
       if (!action) return null;
@@ -140,18 +169,56 @@
         if (!repeat) pressSoft(String(key).toLowerCase());   // OS key repeat is ignored: the game drives the repeat
         return action;
       }
+      if (action === 'left' || action === 'right') {
+        const c = cfg();
+        if (c.dasDelay > 0) {
+          if (repeat) return action;
+          const k = String(key).toLowerCase();
+          const index = dirs.findIndex(d => d.key === k);
+          if (index !== -1) dirs.splice(index, 1);
+          dirs.push({ key: k, action: action });
+          h[action]();
+          dasElapsed = 0;
+          dasNext = c.dasDelay;
+          return action;
+        }
+      }
       h[action]();
       return action;
     }
     function keyup(key) {
-      if (playKeyAction(key) === 'soft') releaseSoft(String(key).toLowerCase());
+      const action = playKeyAction(key);
+      if (action === 'soft') releaseSoft(String(key).toLowerCase());
+      else if (action === 'left' || action === 'right') {
+        const k = String(key).toLowerCase();
+        const index = dirs.findIndex(d => d.key === k);
+        if (index !== -1) dirs.splice(index, 1);
+        if (dirs.length > 0) {
+          dasElapsed = 0;
+          dasNext = cfg().dasDelay;
+        }
+      }
     }
     function update(dt) {
-      if (held.size === 0) return;
+      if (held.size === 0 && dirs.length === 0) return;
       if (!h.enabled()) { releaseAll(); return; }
-      elapsed += dt;
+      const c = cfg();
+      if (held.size > 0) {
+        elapsed += dt;
+        let guard = 0;
+        while (elapsed >= nextAt && guard++ < 20) { h.soft(); nextAt += c.softMs; }
+      }
+      if (c.dasDelay <= 0) {
+        dirs.length = 0;
+        return;
+      }
+      if (dirs.length === 0) return;
+      dasElapsed += dt;
       let guard = 0;
-      while (elapsed >= nextAt && guard++ < 20) { h.soft(); nextAt += SOFT_MS; }
+      while (dasElapsed >= dasNext && guard++ < 20) {
+        h[dirs[dirs.length - 1].action]();
+        dasNext += Math.max(1, c.dasRate);
+      }
     }
     return { keydown, keyup, update, releaseAll, pressSoft, releaseSoft, isSoftHeld: (src) => (src === undefined ? held.size > 0 : held.has(src)) };
   }
@@ -213,8 +280,9 @@
 
   root.createGestures = createGestures;
   root.setupTouch = setupTouch;
+  root.isGestureBlocked = isGestureBlocked;
   root.playKeyAction = playKeyAction;
   root.createKeyInput = createKeyInput;
   root.setupDropButton = setupDropButton;
-  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
+  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, isGestureBlocked: isGestureBlocked, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
 })(typeof window !== 'undefined' ? window : globalThis);

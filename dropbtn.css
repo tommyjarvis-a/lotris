@@ -17,8 +17,8 @@
   :root {
     --dropbtn-w: 176px;
     --dropbtn-h: 48px;
-    --dropbtn-edge-y: 6px;
-    --dropbtn-strip: calc(var(--dropbtn-h) + var(--dropbtn-edge-y) + 4px);
+    --dropbtn-edge-y: 0px;        /* v1.4.1: the pill keeps its size and moves down 6 px, flush with the bottom edge, so it clears the board frame */
+    --dropbtn-strip: 58px;        /* unchanged room under the board (was 48 + 6 + 4): the board does not move or grow */
   }
   body { padding-bottom: calc(env(safe-area-inset-bottom) + var(--dropbtn-strip)); }
 }

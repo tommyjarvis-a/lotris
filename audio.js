@@ -274,8 +274,14 @@
   const RATE_PER_LEVEL = 0.03, RATE_MAX = 1.25, RATE_RAMP = 0.5;
 
   // TODO A: rate for a level: Math.min(1 + RATE_PER_LEVEL * (Math.max(level, 1) - 1), RATE_MAX). Level 1 -> 1, level 2 -> 1.03, level 10 -> 1.27 capped to 1.25.
+  // v1.4.1: the tempo step and cap can be changed at run time (developer settings). Defaults are the shipped +3% per level, cap 1.25.
+  let ratePerLevel = RATE_PER_LEVEL, rateMax = RATE_MAX;
+  function setTempoRule(step, cap) {
+    ratePerLevel = (typeof step === 'number' && isFinite(step) && step >= 0) ? step : RATE_PER_LEVEL;
+    rateMax = (typeof cap === 'number' && isFinite(cap) && cap >= 1) ? cap : RATE_MAX;
+  }
   function rateForLevel(level) {
-    return Math.min(1 + RATE_PER_LEVEL * (Math.max(level, 1) - 1), RATE_MAX);
+    return Math.min(1 + ratePerLevel * (Math.max(level, 1) - 1), rateMax);
   }
 
   // ctx is an AudioContext (only ctx.currentTime is used).
@@ -744,10 +750,15 @@
         return scoreId;
       }
       function getScore() { return scoreId; }
-      return { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, listScores };
+      // v1.4.1: change the tempo ramp; the running music follows at once
+      function setTempo(step, cap) {
+        setTempoRule(step, cap);
+        if (ctx && music && scene === 'game') music.setLevel(level);
+      }
+      return { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, listScores, setTempo };
   }
 
-  const api = { SCORES, scoreIds, listScores, sanitizeScore, groupsFor, createAudio, createLoader, createMusic, createMusicClock, createSfx, SFX, STEMS, TITLE, STING, PAD, GAME_LOOP, TITLE_LOOP, RATE_PER_LEVEL, RATE_MAX, RATE_RAMP, pickFormat, urlFor, stemTargets, pickVariant, semisToRate, planEvent, rateForLevel };
+  const api = { SCORES, scoreIds, listScores, sanitizeScore, groupsFor, createAudio, createLoader, createMusic, createMusicClock, createSfx, SFX, STEMS, TITLE, STING, PAD, GAME_LOOP, TITLE_LOOP, RATE_PER_LEVEL, RATE_MAX, RATE_RAMP, pickFormat, urlFor, stemTargets, pickVariant, semisToRate, planEvent, rateForLevel, setTempoRule };
   root.LotrisAudio = api;
   root.createAudio = createAudio;
   if (typeof module !== 'undefined') module.exports = api;

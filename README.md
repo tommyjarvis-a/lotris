@@ -48,6 +48,17 @@ Each level also has its own look (the old "stages"): at each level-up the tile a
 
 Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it does not touch the best score). The old ?scores=all preview flag still does nothing harmful: since v1.3.1 B and C are selectable without it, so it is simply ignored.
 
+## Performance options and developer settings (v1.4.1)
+
+**Options > Performance** has two switches, both saved on the device (localStorage key `lotris.perf`):
+
+- **Background animation**: off paints the city background once as a still frame (no 30 fps canvas loop) and stops the title screen's drifting blocks and rain. The first-run default follows the system's reduced-motion setting; after you touch the switch your choice wins.
+- **Visual effects (shaders)**: off switches the WebGL pass off at once (no reload) and the game uses the plain 2D look, the same as `?nogl=1`. `?nogl=1` always wins over the switch.
+
+On a computer with no GPU the animated background is the expensive part: measured in a software-rendered browser, the page went from 2 to 8 frames per second with everything on to 48 to 60 with the background animation off.
+
+**Developer settings.** Options > About > tap the version number 7 times (within 1.5 s) unlocks a Developer settings button (the unlock is saved too). It lists: base gravity (ms per row at level 1), MAX_SPEEDUP, number of levels, points per level, soft-drop delay and rate, left/right repeat delay (0 = the system key repeat) and rate, lock delay, spawn row (hidden or visible), board opacity, background brightness, and the music tempo step and cap. Every row says LIVE (applies at once) or NEXT GAME (the number of levels). Values are saved in `lotris.dev`; **Reset to defaults** clears them and **Copy settings** puts the whole thing (version, performance and developer values) on the clipboard as JSON. The table of rows, ranges and defaults is in settings.js (DEV_DEFS). The speed of every level still comes from the formula `interval(n) = base / (1 + MAX_SPEEDUP)^((n-1)/(LEVELS-1))` with a 50 ms floor: no table.
+
 ## Pause menu (v1.3.0)
 
 The three-bar button in the top-left corner (48 px, clear of the board and the HUD) pauses the game and opens a menu: Resume, Exit to title (saves the best score first), a music volume slider and an FX volume slider (both applied live and saved in localStorage), and the credit "Made by Steven Moran". P and Esc open and close it too. A paused game is never reloaded by the auto-update (the v1.2.1 rule).
@@ -90,9 +101,11 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | stages.js | pure level data (10 palettes, asset paths, banner schedule), createStageController() (with next-level preload) and createBanner() |
 | menu.js, menu.css | title options (load/save, step functions) and the pause-menu state machine, plus their styles |
 | stages.css | per-stage frame/panel/grid accents (body.stage-N) and the STAGE N banner overlay |
-| art.css | fonts, synthwave background, neon board frame and panels |
+| art.css | fonts, neon board frame and panels |
 | effects.css | well inner shadow, WebGL layer, 44 px corner-button tap targets |
 | post.js | createPost(): WebGL bloom, vignette, scanlines, chromatic aberration and 4-line shockwave ripple. Every texture is defined from the start, the backing size is clamped to the GPU limits and a memory budget, and a runtime self-check (GL error, lost context, exception, or blank output while the board has content; time-window sampling that works in WebKit) tears the layer down to the plain 2D look |
+| settings.js | LotrisSettings: the developer-settings table (DEV_DEFS), clamp / sanitize / load / save, the performance flags, mappers to the game, touch and tempo settings, the 7-tap counter. No DOM |
+| settings-ui.js | the Performance switches, the About taps and the developer menu (DOM), and the window.lotrisSettings API |
 | update.js | LOTRIS_VERSION (baked in), version compare, isIdlePhase() and createUpdater(): checks version.json on load, when the app becomes visible, on pageshow and after a game over, and reloads once if the deployed version differs and no game is in progress (loop guard in sessionStorage/localStorage) |
 | version.json | `version` (read by update.js; the only field it uses), `tag` (vX.Y.Z of this release) and `parent` (full SHA of the commit the release was built on). A commit cannot contain its own SHA, so there is deliberately no `commit` field: resolve the release commit from the tag (`git rev-parse vX.Y.Z^{commit}`). Before v1.4.0 the `commit` field held the parent SHA, which was misleading. |
 | audio.js | createAudio(env): music and sound effects on the Web Audio API (ogg, m4a fallback for iOS), unlocks on the first tap or key press, title loop, 4 gameplay layers that stack by level and speed up 3% per level, game-over sting, 15 sound-effect events, mute and volume saved in localStorage, pauses when the tab is hidden |

@@ -1,7 +1,8 @@
 (function() {
   const enabled = () => phase === 'play' && !g.state.paused;
   // Touch setup
-  setupTouch(document.querySelector('.well'), {
+  // v1.4.1: gestures may start anywhere on the game screen (phones and tablets), except on real buttons (h.anywhere + isGestureBlocked in touch.js).
+  setupTouch(document.documentElement, { anywhere: true,
     left: () => { if (enabled()) { g.moveLeft(); } },
     right: () => { if (enabled()) { g.moveRight(); } },
     rotate: () => { if (enabled()) { g.rotateCW(); } },
@@ -193,10 +194,43 @@
   };
 
   // Post-process setup
-  const noGL = /[?&]nogl\b/.test(location.search) || localStorage.getItem('lotris.nogl') === '1';
-  const post = createPost(document.querySelector('.well'), document.getElementById('board'), document.getElementById('fx'), { disabled: noGL, forceBlank: /[?&]glblank\b/.test(location.search), onLost: (why) => { document.body.classList.remove('gl-on'); window.postFallbackReason = why || 'lost'; } });
+  const urlNoGL = /[?&]nogl\b/.test(location.search) || localStorage.getItem('lotris.nogl') === '1';   // ?nogl=1 or the old switch: always the 2D path
+  let quiet = false;   // true while we switch the shaders off ourselves: that is not a failure, so no fallback reason is recorded
+  function shadersWanted() {
+    return !urlNoGL && (window.LotrisSettings ? LotrisSettings.loadPerf(window.localStorage, false).fx : true);
+  }
+  function makePost() {
+    return createPost(document.querySelector('.well'), document.getElementById('board'), document.getElementById('fx'), { disabled: false, forceBlank: /[?&]glblank\b/.test(location.search), onLost: function (why) { document.body.classList.remove('gl-on'); if (!quiet) window.postFallbackReason = why || 'lost'; } });
+  }
+  let post = shadersWanted() ? makePost() : null;
   window.post = post;
   if (post) document.body.classList.add('gl-on');
+
+  // v1.4.1: switch the shaders (the WebGL bloom/vignette pass) on or off while the game runs. Returns true when they are running afterwards.
+  window.lotrisSetShaders = function (on) {
+    if (!on) {
+      if (post && post.active) {
+        quiet = true;
+        post.destroy();
+        quiet = false;
+      }
+      post = null;
+      window.post = null;
+      document.body.classList.remove('gl-on');
+      return false;
+    } else {
+      if (urlNoGL) return false;
+      if (post && post.active) return true;
+      post = makePost();
+      window.post = post;
+      if (!post) return false;
+      document.body.classList.add('gl-on');
+      resizeBoard();
+      window.lotrisArt && window.lotrisArt.invalidate();
+      drawBoard();
+      return true;
+    }
+  };
 
   // Wrap drawBoard
   const baseDraw = drawBoard;

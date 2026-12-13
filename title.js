@@ -19,7 +19,9 @@
   function items() {
     switch (view) {
       case 'title': return Array.from(views.title.querySelectorAll('.tv-btn'));
-      case 'options': return [$('scoreSelect'), $('levelSelect'), musicVol, sfxVol, views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=back]')];
+      case 'options': return [$('scoreSelect'), $('levelSelect'), musicVol, sfxVol, $('perfBg'), $('perfFx'), views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=about]'), views.options.querySelector('[data-act=back]')];
+      case 'about': return [$('aboutVersion')].concat($('devOpen') && !$('devOpen').hidden ? [$('devOpen')] : [], [views.about.querySelector('[data-act=back]')]);
+      case 'dev': return Array.from($('devList').querySelectorAll('input[type=range], button.tv-switch')).concat([$('devReset'), $('devCopy'), views.dev.querySelector('[data-act=back]')]);
       default: return [views[view].querySelector('[data-act=back]')];
     }
   }
@@ -48,9 +50,10 @@
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== v; });
     if (v === 'options') syncSliders();
     paintCursor();
+    update();   // v1.4.1 (L-2): the drifting blocks and rain belong to the title view only: stop them (and clear the canvas) behind the see-through panels
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
   }
-  function back() { setView(view === 'howto' ? 'options' : 'title'); }
+  function back() { setView(view === 'howto' || view === 'about' ? 'options' : view === 'dev' ? 'about' : 'title'); }
   function act(name) {
     if (name === 'start') startGame();
     else if (name === 'back') back();
@@ -97,10 +100,14 @@
       case 'ArrowLeft': case 'a': case 'ArrowRight': case 'd': {
         const d = (k === 'ArrowLeft' || k === 'a') ? -1 : 1;
         const it = list[cur];
-        if (view === 'options' && it) {
+        if ((view === 'options' || view === 'dev') && it) {
           kbd = true;
           if (it.classList && it.classList.contains('opt-group')) stepGroup(it, d);
-          else if (it.type === 'range') { it.value = String(Math.max(0, Math.min(100, Number(it.value) + d * 5))); it.dispatchEvent(new Event('input', { bubbles: true })); }
+          else if (it.type === 'range') {
+            const lo = Number(it.min), hi = Number(it.max), st = (it.id === 'tvMusicVol' || it.id === 'tvSfxVol') ? 5 : (Number(it.step) || 1);   // volume sliders keep their +-5; the developer sliders step by their own step
+            it.value = String(Math.max(lo, Math.min(hi, Number(it.value) + d * st)));
+            it.dispatchEvent(new Event('input', { bubbles: true }));
+          } else if (it.classList && it.classList.contains('tv-switch')) it.click();   // switches toggle (or cycle, like Spawn) on Left / Right
           paintCursor();
         }
         return true;
@@ -108,6 +115,7 @@
       case 'Enter': case ' ': {
         const it = list[cur];
         if (it && it.dataset && it.dataset.act) { act(it.dataset.act); return true; }
+        if (it && it.tagName === 'BUTTON' && view !== 'title') { it.click(); return true; }   // a switch, the version number, Reset, Copy
         if (view === 'title') { startGame(); return true; }
         return true;
       }
@@ -122,7 +130,7 @@
   let sheetOk = false;
   const SPR = [[0, 0, 94, 72], [94, 0, 103, 80], [197, 0, 100, 100], [297, 0, 71, 74], [368, 0, 102, 74], [470, 0, 103, 77], [573, 0, 97, 103]];   // x, y, w, h of each block in blocks.webp
   sheet.onload = function () { sheetOk = true; if (isStatic()) drawStatic(); };
-  sheet.src = 'assets/title/blocks.webp?v=1.4.0';
+  sheet.src = 'assets/title/blocks.webp?v=1.4.1';
 
   let W = 0, H = 0, dpr = 1, drops = [], blocks = [], ripples = [], seed = 7;
   const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };   // seeded: the clip and the shots are repeatable
@@ -214,6 +222,7 @@
   function draw(dt, t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    if (view !== 'title') return;   // L-2: nothing drifts behind Options / How to play / Credits / About
     // falling blocks (additive, like the neon in the artwork)
     if (sheetOk) {
       refreshZones(performance.now());
@@ -265,7 +274,7 @@
   // reduced motion: one still frame (a few blocks hanging in the air, no rain)
   function drawStatic() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (!sheetOk) return;
+    if (!sheetOk || view !== 'title') return;
     zonesAt = -1e9; refreshZones(0);
     ctx.globalCompositeOperation = 'lighter';
     for (let k = 0; k < blocks.length; k++) {
@@ -319,11 +328,11 @@
     frame(ts, dt);
   }
   function update() {
-    const run = !manual && overlayOpen() && !document.hidden && !isStatic();
+    const run = !manual && overlayOpen() && view === 'title' && !document.hidden && !isStatic();
     if (run && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
     else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
     if (isStatic() && overlayOpen()) { drawStatic(); if (tapEl) tapEl.style.opacity = ''; sgn.forEach(function (s) { setSign(s, 0); }); }
-    else if (!overlayOpen()) ctx.clearRect(0, 0, W, H);
+    else if (!overlayOpen() || view !== 'title') ctx.clearRect(0, 0, W, H);
   }
   document.addEventListener('visibilitychange', update);
   if (reduceMq.addEventListener) reduceMq.addEventListener('change', update);

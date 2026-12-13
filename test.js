@@ -1,3 +1,4 @@
+var Dust = (typeof require === 'function') ? require('./dust.js') : window.LotrisDust; // landing dust (dust.js adds its developer row to settings.js)
 var { createGame } = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines the global createGame
 var { createGestures, playKeyAction, createKeyInput } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the globals createGestures, playKeyAction and createKeyInput
 var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio;
@@ -1537,12 +1538,12 @@ function tetrisOnce(g) {
 
 {
   for (let n = 2; n <= 10; n++) {
-    const assets = S.stageAssets(n, '1.4.0');
+    const assets = S.stageAssets(n, '1.4.1');
     ok(assets.bodyClass === 'stage-' + n, `Level ${n} bodyClass is 'stage-${n}'`);
-    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.4.0`, `Level ${n} strip is correct`);
-    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.4.0`, `Level ${n} tiles is correct`);
-    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.4.0`, `Level ${n} frame is correct`);
-    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.4.0`, `Level ${n} panel is correct`);
+    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.4.1`, `Level ${n} strip is correct`);
+    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.4.1`, `Level ${n} tiles is correct`);
+    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.4.1`, `Level ${n} frame is correct`);
+    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.4.1`, `Level ${n} panel is correct`);
   }
   const level1Assets = S.stageAssets(1, '1');
   ok(level1Assets.frame === 'assets/frame/well_frame_9slice@3x.png?v=1', 'Level 1 frame is correct');
@@ -2512,6 +2513,393 @@ if (typeof require === 'function') {
   ok(/@media \(pointer: coarse\) \{\s*body\[data-overlay=""\] \.drop-btn \{ display: flex; \}/.test(cssSrc), 'drop button only shows on coarse pointers while playing');
   ok(/safe-area-inset-bottom/.test(cssSrc) && /safe-area-inset-right/.test(cssSrc), 'drop button position respects the safe areas');
 }
+
+// ---- v1.4.1 settings.js ----
+try {
+  const S = (typeof require === 'function') ? require('./settings.js') : window.LotrisSettings;
+  const mem = () => { const d = {}; return { d: d, getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; } }; };
+  // TODO 1 (defs): S.DEV_DEFS.length === 14; every def has a string key, label, group and a when of 'live' or 'next'; S.devDef('nope') === null; S.devDef('levels').when === 'next'; with d = S.devDefaults(): d.baseGravity 1000, d.maxSpeedup 0.7, d.levels 10, d.pointsPerLevel 10000, d.softDelay 150, d.softRate 20, d.dasDelay 0, d.lockDelay 500, d.spawn 'hidden', d.boardOpacity 55, d.bgBrightness 100; two calls to devDefaults() return different objects (no shared state).
+  ok(S.DEV_DEFS.length === 15, 'settings: DEV_DEFS length is 15 (14 + landing dust)');
+  ok(S.DEV_DEFS.every(def => typeof def.key === 'string' && typeof def.label === 'string' && typeof def.group === 'string' && ['live', 'next'].includes(def.when)), 'settings: Every def has a string key, label, group and a when of \'live\' or \'next\'');
+  ok(S.devDef('nope') === null, 'settings: devDef(\'nope\') returns null');
+  ok(S.devDef('levels').when === 'next', 'settings: devDef(\'levels\').when is \'next\'');
+  const d = S.devDefaults();
+  ok(d.baseGravity === 1000, 'settings: d.baseGravity is 1000');
+  ok(d.maxSpeedup === 0.7, 'settings: d.maxSpeedup is 0.7');
+  ok(d.levels === 10, 'settings: d.levels is 10');
+  ok(d.pointsPerLevel === 10000, 'settings: d.pointsPerLevel is 10000');
+  ok(d.softDelay === 150, 'settings: d.softDelay is 150');
+  ok(d.softRate === 20, 'settings: d.softRate is 20');
+  ok(d.dasDelay === 0, 'settings: d.dasDelay is 0');
+  ok(d.lockDelay === 500, 'settings: d.lockDelay is 500');
+  ok(d.spawn === 'hidden', 'settings: d.spawn is \'hidden\'');
+  ok(d.boardOpacity === 55, 'settings: d.boardOpacity is 55');
+  ok(d.bgBrightness === 100, 'settings: d.bgBrightness is 100');
+  const d2 = S.devDefaults();
+  ok(d !== d2, 'settings: devDefaults() returns different objects');
+
+  // TODO 2 (clamp): const g = S.devDef('baseGravity'): S.clampDevValue(g, 5000) === 3000; (g, -5) === 200; (g, '800') === 1000 (a string is not a number: default); (g, null) === 1000; (g, NaN) === 1000; (g, 1234) === 1250 (snaps to the step); const sp = S.devDef('spawn'): S.clampDevValue(sp, 'visible') === 'visible'; (sp, 'x') === 'hidden'; (sp, 1) === 'hidden'.
+  const g = S.devDef('baseGravity');
+  ok(S.clampDevValue(g, 5000) === 3000, 'settings: clampDevValue(baseGravity, 5000) is 3000');
+  ok(S.clampDevValue(g, -5) === 200, 'settings: clampDevValue(baseGravity, -5) is 200');
+  ok(S.clampDevValue(g, '800') === 1000, 'settings: clampDevValue(baseGravity, \'800\') is 1000');
+  ok(S.clampDevValue(g, null) === 1000, 'settings: clampDevValue(baseGravity, null) is 1000');
+  ok(S.clampDevValue(g, NaN) === 1000, 'settings: clampDevValue(baseGravity, NaN) is 1000');
+  ok(S.clampDevValue(g, 1234) === 1250, 'settings: clampDevValue(baseGravity, 1234) is 1250');
+  const sp = S.devDef('spawn');
+  ok(S.clampDevValue(sp, 'visible') === 'visible', 'settings: clampDevValue(spawn, \'visible\') is \'visible\'');
+  ok(S.clampDevValue(sp, 'x') === 'hidden', 'settings: clampDevValue(spawn, \'x\') is \'hidden\'');
+  ok(S.clampDevValue(sp, 1) === 'hidden', 'settings: clampDevValue(spawn, 1) is \'hidden\'');
+
+  // TODO 3 (sanitize): const sd = S.sanitizeDev({ baseGravity: 99999, bogus: 1, spawn: 'visible' }): sd.baseGravity === 3000, sd.spawn === 'visible', !('bogus' in sd), Object.keys(sd).length === 14; S.sanitizeDev(null).levels === 10; S.sanitizeDev('x').levels === 10.
+  const sd = S.sanitizeDev({ baseGravity: 99999, bogus: 1, spawn: 'visible' });
+  ok(sd.baseGravity === 3000, 'settings: sd.baseGravity is 3000');
+  ok(sd.spawn === 'visible', 'settings: sd.spawn is \'visible\'');
+  ok(!('bogus' in sd), 'settings: \'bogus\' is not in sd');
+  ok(Object.keys(sd).length === 15, 'settings: sd has 15 keys');
+  ok(S.sanitizeDev(null).levels === 10, 'settings: sanitizeDev(null).levels is 10');
+  ok(S.sanitizeDev('x').levels === 10, 'settings: sanitizeDev(\'x\').levels is 10');
+
+  // TODO 4 (format): S.formatDevValue(S.devDef('maxSpeedup'), 0.7) === '0.7x'; (g, 1000) === '1000 ms'; (sp, 'visible') === 'visible'; (S.devDef('boardOpacity'), 55) === '55%'.
+  ok(S.formatDevValue(S.devDef('maxSpeedup'), 0.7) === '0.7x', 'settings: formatDevValue(maxSpeedup, 0.7) is \'0.7x\'');
+  ok(S.formatDevValue(g, 1000) === '1000 ms', 'settings: formatDevValue(baseGravity, 1000) is \'1000 ms\'');
+  ok(S.formatDevValue(sp, 'visible') === 'visible', 'settings: formatDevValue(spawn, \'visible\') is \'visible\'');
+  ok(S.formatDevValue(S.devDef('boardOpacity'), 55) === '55%', 'settings: formatDevValue(boardOpacity, 55) is \'55%\'');
+
+  // TODO 5 (perf): const m = mem(); S.loadPerf(m, false) deep equals { bgAnim: true, fx: true } (check both fields); S.loadPerf(m, true).bgAnim === false and .fx === true (reduced motion is the first-run default for the background); S.savePerf(m, { bgAnim: false, fx: true }); m.d['lotris.perf'] === '{"bgAnim":false,"fx":true}'; after saving { bgAnim: true, fx: false } loadPerf(m, true) gives bgAnim true and fx false (a saved choice beats reduced motion); a broken value m.d['lotris.perf'] = '{bad' loads as the defaults (bgAnim true, fx true) without throwing.
+  const m = mem();
+  ok(JSON.stringify(S.loadPerf(m, false)) === '{"bgAnim":true,"fx":true}', 'settings: loadPerf(m, false) is { bgAnim: true, fx: true }');
+  const perfReduced = S.loadPerf(m, true);
+  ok(perfReduced.bgAnim === false && perfReduced.fx === true, 'settings: loadPerf(m, true) is { bgAnim: false, fx: true }');
+  S.savePerf(m, { bgAnim: false, fx: true });
+  ok(m.d['lotris.perf'] === '{"bgAnim":false,"fx":true}', 'settings: m.d[\'lotris.perf\'] is \'{\\"bgAnim\\":false,\\"fx\\":true}\'');
+  S.savePerf(m, { bgAnim: true, fx: false });
+  const perfSaved = S.loadPerf(m, true);
+  ok(perfSaved.bgAnim === true && perfSaved.fx === false, 'settings: loadPerf(m, true) after save is { bgAnim: true, fx: false }');
+  m.d['lotris.perf'] = '{bad';
+  const perfBroken = S.loadPerf(m, false);
+  ok(perfBroken.bgAnim === true && perfBroken.fx === true, 'settings: loadPerf(m, false) with a broken value is { bgAnim: true, fx: true }');
+  const perfBrokenRm = S.loadPerf(m, true);
+  ok(perfBrokenRm.bgAnim === false && perfBrokenRm.fx === true, 'settings: a broken value falls back to the first-run defaults (reduced motion turns the background animation off)');
+
+  // TODO 6 (dev storage): const m2 = mem(); S.saveDev(m2, { levels: 12, spawn: 'visible' }); S.loadDev(m2).levels === 12; S.loadDev(m2).spawn === 'visible'; S.loadDev(m2).baseGravity === 1000 (missing keys come back as defaults); m2.d['lotris.dev'] = '{bad'; S.loadDev(m2).levels === 10; S.saveDev(m2, { levels: 12 }); const rd = S.resetDev(m2); rd.levels === 10 and m2.d['lotris.dev'] === undefined (the stored value is removed).
+  const m2 = mem();
+  S.saveDev(m2, { levels: 12, spawn: 'visible' });
+  ok(S.loadDev(m2).levels === 12, 'settings: loadDev(m2).levels is 12');
+  ok(S.loadDev(m2).spawn === 'visible', 'settings: loadDev(m2).spawn is \'visible\'');
+  ok(S.loadDev(m2).baseGravity === 1000, 'settings: loadDev(m2).baseGravity is 1000');
+  m2.d['lotris.dev'] = '{bad';
+  ok(S.loadDev(m2).levels === 10, 'settings: loadDev(m2).levels is 10 after bad value');
+  S.saveDev(m2, { levels: 12 });
+  const rd = S.resetDev(m2);
+  ok(rd.levels === 10, 'settings: resetDev(m2).levels is 10');
+  ok(m2.d['lotris.dev'] === undefined, 'settings: m2.d[\'lotris.dev\'] is undefined after reset');
+
+  // TODO 7 (unlock): const m3 = mem(); S.isDevUnlocked(m3) === false; S.setDevUnlocked(m3, true); S.isDevUnlocked(m3) === true; m3.d['lotris.dev.unlocked'] === '1'; S.setDevUnlocked(m3, false); S.isDevUnlocked(m3) === false.
+  const m3 = mem();
+  ok(S.isDevUnlocked(m3) === false, 'settings: isDevUnlocked(m3) is false');
+  S.setDevUnlocked(m3, true);
+  ok(S.isDevUnlocked(m3) === true, 'settings: isDevUnlocked(m3) is true after set');
+  ok(m3.d['lotris.dev.unlocked'] === '1', 'settings: m3.d[\'lotris.dev.unlocked\'] is \'1\'');
+  S.setDevUnlocked(m3, false);
+  ok(S.isDevUnlocked(m3) === false, 'settings: isDevUnlocked(m3) is false after reset');
+
+  // TODO 8 (mappers): const dv = S.devDefaults(); dv.levels = 12; dv.softRate = 25; dv.spawn = 'visible'; const cc = S.coreConfig(dv): cc.BASE_INTERVAL === 1000, cc.MAX_SPEEDUP === 0.7, cc.LEVELS === 12, cc.POINTS_PER_LEVEL === 10000, cc.LOCK_DELAY === 500, cc.SPAWN_Y === 2; S.coreConfig(S.devDefaults()).SPAWN_Y === 0; const tc = S.touchConfig(dv): tc.softMs === 40 and tc.softDelay === 150 and tc.dasDelay === 0 and tc.dasRate === 50; S.tempoConfig(dv).step === 0.03 and .cap === 1.25; S.lookConfig(dv).boardFill === 0.55 and .bgBrightness === 1.
+  const dv = S.devDefaults();
+  dv.levels = 12;
+  dv.softRate = 25;
+  dv.spawn = 'visible';
+  const cc = S.coreConfig(dv);
+  ok(cc.BASE_INTERVAL === 1000, 'settings: cc.BASE_INTERVAL is 1000');
+  ok(cc.MAX_SPEEDUP === 0.7, 'settings: cc.MAX_SPEEDUP is 0.7');
+  ok(cc.LEVELS === 12, 'settings: cc.LEVELS is 12');
+  ok(cc.POINTS_PER_LEVEL === 10000, 'settings: cc.POINTS_PER_LEVEL is 10000');
+  ok(cc.LOCK_DELAY === 500, 'settings: cc.LOCK_DELAY is 500');
+  ok(cc.SPAWN_Y === 2, 'settings: cc.SPAWN_Y is 2');
+  ok(S.coreConfig(S.devDefaults()).SPAWN_Y === 0, 'settings: coreConfig(S.devDefaults()).SPAWN_Y is 0');
+  const tc = S.touchConfig(dv);
+  ok(tc.softMs === 40, 'settings: tc.softMs is 40');
+  ok(tc.softDelay === 150, 'settings: tc.softDelay is 150');
+  ok(tc.dasDelay === 0, 'settings: tc.dasDelay is 0');
+  ok(tc.dasRate === 50, 'settings: tc.dasRate is 50');
+  const tempo = S.tempoConfig(dv);
+  ok(tempo.step === 0.03, 'settings: tempo.step is 0.03');
+  ok(tempo.cap === 1.25, 'settings: tempo.cap is 1.25');
+  const look = S.lookConfig(dv);
+  ok(look.boardFill === 0.55, 'settings: look.boardFill is 0.55');
+  ok(look.bgBrightness === 1, 'settings: look.bgBrightness is 1');
+
+  // TODO 9 (json): const js = JSON.parse(S.settingsJson(dv, { bgAnim: true, fx: false }, '1.4.1')): js.version === '1.4.1', js.perf.fx === false, js.perf.bgAnim === true, js.dev.levels === 12, js.dev.spawn === 'visible', Object.keys(js.dev).length === 14.
+  const js = JSON.parse(S.settingsJson(dv, { bgAnim: true, fx: false }, '1.4.1'));
+  ok(js.version === '1.4.1', 'settings: js.version is \'1.4.1\'');
+  ok(js.perf.fx === false, 'settings: js.perf.fx is false');
+  ok(js.perf.bgAnim === true, 'settings: js.perf.bgAnim is true');
+  ok(js.dev.levels === 12, 'settings: js.dev.levels is 12');
+  ok(js.dev.spawn === 'visible', 'settings: js.dev.spawn is \'visible\'');
+  ok(Object.keys(js.dev).length === 15, 'settings: js.dev has 15 keys');
+
+  // TODO 10 (taps): const tp = S.createTapCounter(3, 1000): the calls tp.tap(0), tp.tap(100), tp.tap(200) return false, false, true; then tp.tap(300) returns false (the count restarts after a success) and tp.left() === 2; const tq = S.createTapCounter(3, 1000): tq.tap(0) false, tq.tap(100) false, tq.tap(5000) false (the window passed, the count restarted), tq.tap(5100) false, tq.tap(5200) true.
+  const tp = S.createTapCounter(3, 1000);
+  ok(tp.tap(0) === false, 'settings: tp.tap(0) is false');
+  ok(tp.tap(100) === false, 'settings: tp.tap(100) is false');
+  ok(tp.tap(200) === true, 'settings: tp.tap(200) is true');
+  ok(tp.tap(300) === false, 'settings: tp.tap(300) is false after success');
+  ok(tp.left() === 2, 'settings: tp.left() is 2 after success');
+  const tq = S.createTapCounter(3, 1000);
+  ok(tq.tap(0) === false, 'settings: tq.tap(0) is false');
+  ok(tq.tap(100) === false, 'settings: tq.tap(100) is false');
+  ok(tq.tap(5000) === false, 'settings: tq.tap(5000) is false after window pass');
+  ok(tq.tap(5100) === false, 'settings: tq.tap(5100) is false after window pass');
+  ok(tq.tap(5200) === true, 'settings: tq.tap(5200) is true after window pass');
+} catch (e) { fail++; console.log('CRASH v1.4.1 settings', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+
+// ---- v1.4.1 config, key timings, tempo ----
+try {
+  const CC = (typeof require === 'function') ? require('./core.js') : window;   // setLotrisConfig, resetLotrisConfig, levelInterval, levelForScore, LOTRIS_CONFIG (window.LOTRIS_CONFIG in the browser)
+  const CFG = CC.LOTRIS_CONFIG || window.LOTRIS_CONFIG;
+  const filled = (g) => g.state.board.flat().filter((c) => c).length;   // locked cells on the board
+  const restGame = () => { const g = createGame(seeded(5)); let n = 0; while (g.softDrop() && n++ < 40) {} return g; };   // a game whose first piece sits on the floor
+  CC.resetLotrisConfig();
+  // TODO 1 (defaults): CC.levelInterval(1) === 1000; CC.levelInterval(10) === 588; CC.levelForScore(190000) === 10; CFG.LOCK_DELAY === 500; CFG.SPAWN_Y === 0; CFG.MAX_SPEEDUP === 0.7.
+  ok(CC.levelInterval(1) === 1000, 'config: default level interval for level 1');
+  ok(CC.levelInterval(10) === 588, 'config: default level interval for level 10');
+  ok(CC.levelForScore(190000) === 10, 'config: default level for score 190000');
+  ok(CFG.LOCK_DELAY === 500, 'config: default lock delay');
+  ok(CFG.SPAWN_Y === 0, 'config: default spawn y');
+  ok(CFG.MAX_SPEEDUP === 0.7, 'config: default max speedup');
+  // TODO 2 (speed curve is a formula, no table): CC.setLotrisConfig({ MAX_SPEEDUP: 1 }); levelInterval(10) === 500; CC.setLotrisConfig({ BASE_INTERVAL: 100, MAX_SPEEDUP: 3 }); levelInterval(10) === 50 (the 50 ms floor) and levelInterval(5) === 54; CC.resetLotrisConfig(); levelInterval(10) === 588 again.
+  CC.setLotrisConfig({ MAX_SPEEDUP: 1 });
+  ok(CC.levelInterval(10) === 500, 'config: level interval for level 10 with MAX_SPEEDUP 1');
+  CC.setLotrisConfig({ BASE_INTERVAL: 100, MAX_SPEEDUP: 3 });
+  ok(CC.levelInterval(10) === 50, 'config: level interval for level 10 with BASE_INTERVAL 100 and MAX_SPEEDUP 3');
+  ok(CC.levelInterval(5) === 54, 'config: level interval for level 5 with BASE_INTERVAL 100 and MAX_SPEEDUP 3');
+  CC.resetLotrisConfig();
+  ok(CC.levelInterval(10) === 588, 'config: default level interval for level 10 after reset');
+  // TODO 3 (levels and points): CC.setLotrisConfig({ LEVELS: 20 }); CC.levelForScore(190000) === 20; CC.levelForScore(500000) === 20 (clamped); CC.levelInterval(20) === 588 (the last level is always base/(1+MAX)); CC.resetLotrisConfig(); CC.setLotrisConfig({ POINTS_PER_LEVEL: 1000 }); CC.levelForScore(5000) === 6; reset.
+  CC.setLotrisConfig({ LEVELS: 20 });
+  ok(CC.levelForScore(190000) === 20, 'config: level for score 190000 with LEVELS 20');
+  ok(CC.levelForScore(500000) === 20, 'config: level for score 500000 with LEVELS 20');
+  ok(CC.levelInterval(20) === 588, 'config: level interval for level 20 with LEVELS 20');
+  CC.resetLotrisConfig();
+  CC.setLotrisConfig({ POINTS_PER_LEVEL: 1000 });
+  ok(CC.levelForScore(5000) === 6, 'config: level for score 5000 with POINTS_PER_LEVEL 1000');
+  CC.resetLotrisConfig();
+  // TODO 4 (bad input is ignored): const r = CC.setLotrisConfig({ SPAWN_Y: 2, bogus: 5, LEVELS: 'x' }); r.SPAWN_Y === 2; CFG.LEVELS === 10; !('bogus' in CFG); CC.setLotrisConfig(null) does not throw and returns an object; CC.resetLotrisConfig(); CFG.SPAWN_Y === 0 and JSON.stringify(CFG) deep-equals the defaults: use CFG.LEVELS === 10 && CFG.MAX_SPEEDUP === 0.7 && CFG.BASE_INTERVAL === 1000 && CFG.POINTS_PER_LEVEL === 10000 && CFG.LOCK_DELAY === 500.
+  const r = CC.setLotrisConfig({ SPAWN_Y: 2, bogus: 5, LEVELS: 'x' });
+  ok(r.SPAWN_Y === 2, 'config: SPAWN_Y set to 2');
+  ok(CFG.LEVELS === 10, 'config: LEVELS remains 10 after bad input');
+  ok(!('bogus' in CFG), 'config: bogus key ignored');
+  ok(typeof CC.setLotrisConfig(null) === 'object', 'config: setLotrisConfig(null) does not throw');
+  CC.resetLotrisConfig();
+  ok(CFG.SPAWN_Y === 0, 'config: SPAWN_Y reset to 0');
+  ok(CFG.LEVELS === 10 && CFG.MAX_SPEEDUP === 0.7 && CFG.BASE_INTERVAL === 1000 && CFG.POINTS_PER_LEVEL === 10000 && CFG.LOCK_DELAY === 500, 'config: reset to defaults');
+  // TODO 5 (spawn row, settles L-1): createGame(seeded(5)).state.current.y === 0; CC.setLotrisConfig({ SPAWN_Y: 2 }); a new createGame(seeded(5)).state.current.y === 2; after one hardDrop() on that game the next piece also spawns at y === 2 (g.state.current.y); with SPAWN_Y 2 a hold() swap puts a piece at y === 2 too (call g.hold() on a fresh game, check g.state.current.y); reset.
+  ok(createGame(seeded(5)).state.current.y === 0, 'config: default spawn y is 0');
+  CC.setLotrisConfig({ SPAWN_Y: 2 });
+  ok(createGame(seeded(5)).state.current.y === 2, 'config: spawn y set to 2');
+  const g = createGame(seeded(5));
+  g.hardDrop();
+  ok(g.state.current.y === 2, 'config: next piece spawns at y 2 after hard drop');
+  g.hold();
+  ok(g.state.current.y === 2, 'config: hold puts piece at y 2');
+  CC.resetLotrisConfig();
+  // TODO 6 (lock delay): for ld of [500, 1000, 100]: CC.setLotrisConfig({ LOCK_DELAY: ld }); const g = restGame(); g.tick(ld - 1); filled(g) === 0 (message 'config: lock delay ' + ld + ' ms: not locked 1 ms early'); g.tick(1); filled(g) === 4 (locked on time). Finally CC.resetLotrisConfig().
+  for (const ld of [500, 1000, 100]) {
+    CC.setLotrisConfig({ LOCK_DELAY: ld });
+    const g = restGame();
+    g.tick(ld - 1);
+    ok(filled(g) === 0, 'config: lock delay ' + ld + ' ms: not locked 1 ms early');
+    g.tick(1);
+    ok(filled(g) === 4, 'config: lock delay ' + ld + ' ms: locked on time');
+  }
+  CC.resetLotrisConfig();
+  // TODO 7 (soft drop timings): helper const mk = (cfg) => { const log = []; const h = { enabled: () => true, cfg: () => cfg }; for (const n of ['left', 'right', 'soft', 'cw', 'ccw', 'hard', 'hold', 'pause']) h[n] = () => log.push(n); return { log, ki: createKeyInput(h) }; }; then: t = mk({ softDelay: 0, softMs: 25, dasDelay: 0, dasRate: 50 }); keydown('s', false); update(100); log.length === 6 (one at once + 5 at 25 ms); t = mk({ softDelay: 300, softMs: 50, dasDelay: 0, dasRate: 50 }); keydown('s', false); update(299); log.length === 1; update(1); log.length === 2; t = mk(null) (cfg returns null): keydown('s', false); update(150); log.length === 2 (the shipped defaults); t = mk({ softDelay: 'x', softMs: NaN }) : keydown('s', false); update(150); log.length === 2 (junk values fall back to the defaults).
+  const mk = (cfg) => {
+    const log = [];
+    const h = { enabled: () => true, cfg: () => cfg };
+    for (const n of ['left', 'right', 'soft', 'cw', 'ccw', 'hard', 'hold', 'pause']) h[n] = () => log.push(n);
+    return { log, ki: createKeyInput(h) };
+  };
+  let t = mk({ softDelay: 0, softMs: 25, dasDelay: 0, dasRate: 50 });
+  t.ki.keydown('s', false);
+  t.ki.update(100);
+  ok(t.log.length === 6, 'keys: soft drop with softDelay 0 and softMs 25');
+  t = mk({ softDelay: 300, softMs: 50, dasDelay: 0, dasRate: 50 });
+  t.ki.keydown('s', false);
+  t.ki.update(299);
+  ok(t.log.length === 1, 'keys: soft drop with softDelay 300 and softMs 50');
+  t.ki.update(1);
+  ok(t.log.length === 2, 'keys: soft drop with softDelay 300 and softMs 50');
+  t = mk(null);
+  t.ki.keydown('s', false);
+  t.ki.update(150);
+  ok(t.log.length === 2, 'keys: soft drop with null config');
+  t = mk({ softDelay: 'x', softMs: NaN });
+  t.ki.keydown('s', false);
+  t.ki.update(150);
+  ok(t.log.length === 2, 'keys: soft drop with junk config');
+  // TODO 8 (left/right repeat): t = mk({ dasDelay: 200, dasRate: 100, softDelay: 150, softMs: 50 }); t.ki.keydown('a', false); t.log.join() === 'left'; update(199); length 1; update(1); length 2; update(100); length 3; t.ki.keydown('a', true) (an OS key repeat event) leaves length at 3; t.ki.keyup('a'); update(500); length stays 3. Then t = mk({ dasDelay: 0, dasRate: 50, softDelay: 150, softMs: 50 }); keydown('a', false); update(1000); log.length === 1 (dasDelay 0 keeps the system repeat: the game adds nothing); t.ki.keydown('a', true); log.length === 2.
+  t = mk({ dasDelay: 200, dasRate: 100, softDelay: 150, softMs: 50 });
+  t.ki.keydown('a', false);
+  ok(t.log.join() === 'left', 'keys: left keydown');
+  t.ki.update(199);
+  ok(t.log.length === 1, 'keys: left repeat after 199 ms');
+  t.ki.update(1);
+  ok(t.log.length === 2, 'keys: left repeat after 200 ms');
+  t.ki.update(100);
+  ok(t.log.length === 3, 'keys: left repeat after 300 ms');
+  t.ki.keydown('a', true);
+  ok(t.log.length === 3, 'keys: left repeat after OS key repeat');
+  t.ki.keyup('a');
+  t.ki.update(500);
+  ok(t.log.length === 3, 'keys: left repeat after keyup');
+  t = mk({ dasDelay: 0, dasRate: 50, softDelay: 150, softMs: 50 });
+  t.ki.keydown('a', false);
+  t.ki.update(1000);
+  ok(t.log.length === 1, 'keys: left repeat with dasDelay 0');
+  t.ki.keydown('a', true);
+  ok(t.log.length === 2, 'keys: left repeat after OS key repeat with dasDelay 0');
+  // TODO 9 (tempo): A.setTempoRule(); A.rateForLevel(2) === 1.03 and A.rateForLevel(10) === 1.25; A.setTempoRule(0.05, 1.5); rateForLevel(2) === 1.05, rateForLevel(10) === 1.45, rateForLevel(20) === 1.5; A.setTempoRule(-1, 0.5) (junk) restores the defaults: rateForLevel(10) === 1.25; finally A.setTempoRule().
+  A.setTempoRule();
+  ok(A.rateForLevel(2) === 1.03, 'tempo: default rate for level 2');
+  ok(A.rateForLevel(10) === 1.25, 'tempo: default rate for level 10');
+  A.setTempoRule(0.05, 1.5);
+  ok(A.rateForLevel(2) === 1.05, 'tempo: rate for level 2 with custom rule');
+  ok(A.rateForLevel(10) === 1.45, 'tempo: rate for level 10 with custom rule');
+  ok(A.rateForLevel(20) === 1.5, 'tempo: rate for level 20 with custom rule');
+  A.setTempoRule(-1, 0.5);
+  ok(A.rateForLevel(10) === 1.25, 'tempo: rate for level 10 with junk rule');
+  A.setTempoRule();
+} catch (e) { fail++; console.log('CRASH v1.4.1 config', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+
+
+// ---- v1.4.1 settings UI helpers (fake DOM) and static checks (node only) ----
+if (typeof require === 'function') {
+  try {
+    const fs = require('fs'), path = require('path');
+    const rd = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+    const UI = require('./settings-ui.js'), SS = require('./settings.js');
+    // a tiny fake DOM: enough for the helpers
+    const mkEl = (tag) => { const el = { tag, children: [], attrs: {}, dataset: {}, style: {}, listeners: {}, className: '', textContent: '', value: '', _text: '',
+      appendChild(c) { this.children.push(c); c.parent = this; return c; }, removeChild(c) { this.children = this.children.filter((x) => x !== c); },
+      setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; }, addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); },
+      fire(t) { (this.listeners[t] || []).forEach((fn) => fn({})); }, click() { this.fire('click'); }, select() {},
+      querySelector(sel) { const cls = sel.replace('.', ''); const walk = (n) => { for (const c of n.children) { if ((c.className || '').split(' ').indexOf(cls) >= 0) return c; const r = walk(c); if (r) return r; } return null; }; return walk(this); } };
+      return el; };
+    global.document = { createElement: mkEl, body: mkEl('body'), execCommand: () => true };
+    const sw = mkEl('button'); const swv = mkEl('span'); swv.className = 'sw-v'; sw.appendChild(swv);
+    UI.paintSwitch(sw, true); ok(sw.getAttribute('aria-checked') === 'true' && swv.textContent === 'ON', 'ui: paintSwitch on');
+    UI.paintSwitch(sw, false); ok(sw.getAttribute('aria-checked') === 'false' && swv.textContent === 'OFF', 'ui: paintSwitch off');
+    const box = mkEl('div'); const changes = [];
+    const list = UI.buildDevList(box, SS, (k, v) => changes.push([k, v]));
+    ok(Object.keys(list.refs).length === 15 && Object.keys(list.refs).every((k) => SS.devDef(k)), 'ui: the developer list has one control per setting (15)');
+    const rows = []; (function walk(n) { n.children.forEach((c) => { if ((c.className || '') === 'dev-row') rows.push(c); walk(c); }); })(box);
+    ok(rows.length === 15 && rows.every((r) => r.dataset.key), 'ui: 15 rows, each carrying its setting key');
+    list.sync(SS.devDefaults());
+    ok(list.refs.baseGravity.input.value === '1000' && list.refs.baseGravity.out.textContent === '1000 ms', 'ui: sync fills a range and its text');
+    ok(list.refs.spawn.input.dataset.value === 'hidden' && list.refs.spawn.out.textContent === 'HIDDEN', 'ui: sync fills the Spawn choice');
+    list.refs.levels.input.value = '14'; list.refs.levels.input.fire('input'); ok(changes.length === 1 && changes[0][0] === 'levels' && changes[0][1] === 14, 'ui: moving a slider reports (key, number)');
+    list.refs.spawn.input.click(); ok(changes[1][0] === 'spawn' && changes[1][1] === 'visible', 'ui: the Spawn switch cycles hidden -> visible');
+    list.refs.spawn.input.click(); ok(changes[2][1] === 'hidden', 'ui: ... and wraps back to hidden');
+    ok(list.refs.baseGravity.input.min === '200' && list.refs.baseGravity.input.max === '3000' && list.refs.baseGravity.input.step === '50', 'ui: range inputs carry min / max / step from the table');
+    ok(list.refs.baseGravity.input.attrs['aria-label'] === 'Base gravity: ms per row at level 1' || !!list.refs.baseGravity.input.attrs['aria-label'], 'ui: range inputs are labelled for screen readers');
+    // copyText: clipboard API, then the textarea fallback
+    let copied = null;
+    const r1 = await UI.copyText('abc', { navigator: { clipboard: { writeText: (t) => { copied = t; return Promise.resolve(); } } }, document: global.document });
+    ok(r1 === true && copied === 'abc', 'ui: copyText uses the clipboard API');
+    const r2 = await UI.copyText('abc', { navigator: { clipboard: { writeText: () => Promise.reject(new Error('no')) } }, document: global.document });
+    ok(r2 === false, 'ui: copyText resolves false when the clipboard API rejects');
+    const r3 = await UI.copyText('abc', { navigator: {}, document: global.document });
+    ok(r3 === true && global.document.body.children.length === 0, 'ui: copyText falls back to a hidden textarea and removes it again');
+    delete global.document;
+    // static checks
+    const html = rd('index.html'), titleJs = rd('title.js'), artCss = rd('art.css'), ver = JSON.parse(rd('version.json')).version;
+    const tags = html.match(/\?v=[0-9.]+/g) || [];
+    ok(tags.length > 20 && tags.every((t) => t === '?v=' + ver), 'version: every ?v= tag in index.html is ' + ver + ' (' + tags.length + ' tags)');
+    ok(/settings\.js\?v=/.test(html) && html.indexOf('settings.js') < html.indexOf('core.js') && html.indexOf('settings-ui.js') > html.indexOf('title.js'), 'settings.js loads before the game, settings-ui.js after the title screen');
+    ok(!/assets\/bg\//.test(artCss + rd('title.css') + rd('backgrounds.css') + html + rd('glue.js') + titleJs) && !fs.existsSync(path.join(__dirname, 'assets/bg')), 'L-3: the old unused background images are gone (no references, no files)');
+    ok(/if \(view !== 'title'\) return;/.test(titleJs) && /view === 'title' && !document\.hidden/.test(titleJs), 'L-2: the drifting blocks only draw (and the loop only runs) on the title view');
+    ok(/window\.lotrisSetShaders = function/.test(rd('glue.js')) && /let post = shadersWanted\(\)/.test(rd('glue.js')), 'shaders can be switched live (glue.js)');
+    ok(/cfg: \(\) =>/.test(html), 'index.html passes the developer timings to the key repeater');
+    ok(/id="perfBg"/.test(html) && /id="perfFx"/.test(html) && /id="aboutVersion"/.test(html) && /id="devList"/.test(html), 'Options has the Performance switches; About and the developer list exist');
+  } catch (e) { fail++; console.log('CRASH v1.4.1 ui', e.stack.split('\n').slice(0, 4).join(' | ')); }
+}
+
+// ---- v1.4.1 gestures anywhere on the screen, DROP placement, font ----
+if (typeof require === 'function') {
+  try {
+    const fs = require('fs'), path = require('path');
+    const rd = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+    const T = require('./touch.js');
+    const fake = (hit) => ({ closest: (sel) => (hit ? { sel: sel } : null), sel: null });
+    ok(typeof T.isGestureBlocked === 'function', 'gestures: isGestureBlocked is exported');
+    ok(T.isGestureBlocked(null) === false && T.isGestureBlocked(undefined) === false && T.isGestureBlocked({}) === false && T.isGestureBlocked('x') === false, 'gestures: no target / not an element is not blocked');
+    ok(T.isGestureBlocked(fake(false)) === false, 'gestures: a plain area (board, panel, background) starts a gesture');
+    let seen = '';
+    T.isGestureBlocked({ closest: (sel) => { seen = sel; return {}; } });
+    ok(['button', 'a', 'input', 'select', 'textarea', 'label', '[role="button"]', '[role="switch"]'].every((s) => seen.split(', ').indexOf(s) >= 0), 'gestures: buttons, links, inputs, labels and role=button/switch are controls');
+    ok(T.isGestureBlocked(fake(true)) === true, 'gestures: a touch that starts on a control is blocked');
+    const touch = rd('touch.js'), glue = rd('glue.js'), drop = rd('dropbtn.css'), title = rd('title.css');
+    ok(/setupTouch\(document\.documentElement, \{ anywhere: true,/.test(glue), 'gestures: the page listens on the whole screen (glue.js)');
+    ok(/if \(h\.anywhere && isGestureBlocked\(e\.target\)\) return;/.test(touch), 'gestures: pointerdown on a control does not start a gesture');
+    ok(/const stopFree = function \(e\) \{ if \(h\.anywhere && isGestureBlocked\(e\.target\)\) return;/.test(touch), 'gestures: touchstart/touchmove on a control are not cancelled, so buttons keep their click');
+    ok(/const TAP_MS = 250;/.test(touch) && !/DOUBLE_MS|lastTap/.test(touch.replace(/\/\/.*$/gm, '')), 'gestures: the 250 ms tap limit stays and there is still no double-tap drop');
+    const phone = drop.slice(drop.indexOf('@media (max-width: 700px) and (orientation: portrait)'));
+    ok(/--dropbtn-h: 48px;/.test(phone) && /--dropbtn-w: 176px;/.test(phone), 'drop button: phone pill keeps its size (176 x 48)');
+    ok(/--dropbtn-edge-y: 0px;/.test(phone) && /--dropbtn-strip: 58px;/.test(phone), 'drop button: phone pill moved down 6 px, room under the board unchanged');
+    ok(!/'Pixelify Sans', /.test(title), 'font: no UI text uses Pixelify Sans any more (C looked like O, 5 like S)');
+  } catch (e) { fail++; console.log('CRASH v1.4.1 gestures', e.stack.split('\n').slice(0, 4).join(' | ')); }
+}
+
+// ---- landing dust (dust.js): developer row, variants, pool ----
+try {
+  const D = Dust, SS2 = (typeof require === 'function') ? require('./settings.js') : window.LotrisSettings;
+  const mem2 = () => { const d = {}; return { d: d, getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; } }; };
+  const ld = SS2.devDef('landingDust');
+  ok(!!ld && ld.label === 'Landing dust' && ld.type === 'choice' && ld.when === 'live', 'dust: the Landing dust developer row exists, is a choice and is LIVE');
+  ok(!!ld && JSON.stringify(ld.choices) === '["off","a","b","c"]', 'dust: choices are off / a / b / c');
+  ok(SS2.devDefaults().landingDust === 'a', 'dust: default is A');
+  ok(D.registerDev(SS2) && SS2.DEV_DEFS.filter(d => d.key === 'landingDust').length === 1, 'dust: registering twice does not add a second row');
+  ok(SS2.clampDevValue(ld, 'c') === 'c' && SS2.clampDevValue(ld, 'x') === 'a' && SS2.clampDevValue(ld, 2) === 'a', 'dust: bad saved values fall back to A');
+  const md = mem2();
+  ok(SS2.loadDev(md).landingDust === 'a', 'dust: nothing saved loads as A');
+  SS2.saveDev(md, { landingDust: 'b' });
+  ok(SS2.loadDev(md).landingDust === 'b' && JSON.parse(md.d['lotris.dev']).landingDust === 'b', 'dust: the choice is saved with the other developer settings');
+  SS2.saveDev(md, Object.assign(SS2.loadDev(md), { landingDust: 'off' }));
+  ok(SS2.loadDev(md).landingDust === 'off', 'dust: Off is saved too');
+  ok(SS2.resetDev(md).landingDust === 'a' && SS2.loadDev(md).landingDust === 'a', 'dust: Reset to defaults goes back to A');
+  ok(JSON.parse(SS2.settingsJson(SS2.sanitizeDev({ landingDust: 'c' }), { bgAnim: true, fx: true }, '1.4.1')).dev.landingDust === 'c', 'dust: Copy settings includes the Landing dust choice');
+  ok(JSON.parse(SS2.settingsJson(SS2.devDefaults(), { bgAnim: true, fx: true }, '1.4.1')).dev.landingDust === 'a', 'dust: Copy settings shows A by default');
+  ok(D.effectiveVariant('b', null, true, false) === 'b' && D.effectiveVariant(undefined, null, true, false) === 'a', 'dust: the saved choice is used, A when missing');
+  ok(D.effectiveVariant('c', null, false, false) === 'off' && D.effectiveVariant('a', 'c', false, false) === 'off', 'dust: Visual effects off suppresses it, even with a URL override');
+  ok(D.effectiveVariant('c', null, true, true) === 'off', 'dust: reduced motion suppresses it');
+  ok(D.effectiveVariant('a', 'c', true, false) === 'c' && D.effectiveVariant('a', 'off', true, false) === 'off', 'dust: the override (?dust= / setVariant) wins over the saved choice');
+  ok(D.urlVariant('?bg=koi&dust=b') === 'b' && D.urlVariant('?dust=OFF') === 'off' && D.urlVariant('?dust=z') === null && D.urlVariant('') === null, 'dust: ?dust=a|b|c|off is read, anything else ignored');
+  const tee = [[4, 20], [3, 21], [4, 21], [5, 21]];
+  const bc = D.baseCells(tee);
+  ok(bc.length === 3 && bc[0].x === 3 && bc[0].left && bc[2].right && !bc[1].left && bc.every(c => c.y === 21), 'dust: base cells are the bottom-most cell of each column, outer edges marked');
+  const vt = D.baseCells([[4, 19], [4, 20], [4, 21], [5, 21]]);
+  ok(vt.length === 2 && vt[0].y === 21, 'dust: a vertical piece has one bottom cell per column');
+  for (const v of ['a', 'b', 'c']) {
+    const pool = D.createPool(D.TUNE.MAX_PUFFS * D.TUNE.PER_LANDING);
+    const n = D.spawnLanding(pool, tee, v, '#c040ff', seeded(3));
+    let leftN = 0, rightN = 0; for (let i = 0; i < pool.n; i++) if (pool.active[i]) { if (pool.side[i] < 0) leftN++; else rightN++; }
+    ok(n > 0 && leftN > 0 && rightN > 0, 'dust ' + v + ': a landing spawns puffs on both sides (' + leftN + ' left, ' + rightN + ' right)');
+    let maxLife = 0; for (let i = 0; i < pool.n; i++) if (pool.active[i]) maxLife = Math.max(maxLife, pool.life[i]);
+    ok(maxLife <= 400, 'dust ' + v + ': puffs live at most 400 ms');
+    ok(D.stepPool(pool, 200) === n && D.stepPool(pool, 250) === 0, 'dust ' + v + ': all puffs are gone after 450 ms');
+  }
+  { const pool = D.createPool(40); ok(D.spawnLanding(pool, tee, 'off', '#fff', seeded(1)) === 0 && D.countActive(pool) === 0, 'dust: Off spawns no particles'); }
+  { const pool = D.createPool(D.TUNE.MAX_PUFFS * D.TUNE.PER_LANDING); const buf = pool.x;
+    for (let k = 0; k < 50; k++) { D.spawnLanding(pool, tee, 'a', '#fff', seeded(k + 1)); D.stepPool(pool, 16); }
+    ok(pool.x === buf && D.countActive(pool) <= pool.n, 'dust: the pool is reused, never grown');
+    D.clearPool(pool); ok(D.countActive(pool) === 0, 'dust: clearPool empties it'); }
+  { const pool = D.createPool(40); D.spawnLanding(pool, [[0, 21], [1, 21], [2, 21], [3, 21]], 'c', '#00f0ff', seeded(5));
+    let i0 = -1; for (let i = 0; i < pool.n; i++) if (pool.active[i]) { i0 = i; break; }
+    ok(pool.r[i0] === 0 && pool.g[i0] === 240 && pool.b[i0] === 255, 'dust c: puffs take the piece colour'); }
+} catch (e) { fail++; console.log('CRASH dust', e.stack.split('\n').slice(0, 4).join(' | ')); }
 
 console.log(`pass ${pass} fail ${fail}`);
 })();

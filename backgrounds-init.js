@@ -17,6 +17,8 @@
   LotrisBG.config = { boardFill: fill, boardDim: dim, background: bg };
   LotrisBG.setBoardFill = function (v) { v = clamp01(v); if (v == null) return; LotrisBG.config.boardFill = v; root.style.setProperty('--board-fill-opacity', String(v)); };
   LotrisBG.setBoardDim = function (v) { v = clamp01(v); if (v == null) return; LotrisBG.config.boardDim = v; root.style.setProperty('--board-dim', String(v)); startBg(LotrisBG.current() || bg); };
+  // v1.4.1: background brightness (1 = as painted). A black layer over the canvas (CSS var --bg-brightness, see backgrounds.css) dims it: no filter, so it costs nothing per frame.
+  LotrisBG.setBrightness = function (v) { v = clamp01(v); if (v == null) return; LotrisBG.config.bgBrightness = v; root.style.setProperty('--bg-brightness', String(v)); };
   LotrisBG.setBoardFill(fill);
   function startBg(id) { LotrisBG.start(id, null, { avoid: '.well', boardDim: LotrisBG.config.boardDim }); LotrisBG.config.background = id; }
   LotrisBG.startBackground = startBg;   // e.g. tie a background to a stage later: LotrisBG.startBackground('fuji')
