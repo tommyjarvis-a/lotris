@@ -49,5 +49,17 @@ ok(!g.moveLeft(),'no move when over');
 g.reset(); ok(!g.state.gameOver && g.state.score===0,'reset');
 // pause
 g.togglePause(); ok(!g.moveLeft()&&g.state.paused,'paused blocks'); g.togglePause();
+// SRS shapes: all 28 rotations
+{ const types=['I','O','T','S','Z','J','L']; const sig={};
+  for(const ty of types){ g=createGame(seeded(9)); const rots=[0,1,2,3].map(r=>g.getCells({type:ty,rot:r,x:0,y:0}));
+    const N = ty==='I'?4:3;
+    rots.forEach((c,r)=>ok(new Set(c.map(p=>p.join())).size===4, ty+' rot'+r+' has 4 distinct cells'));
+    if(ty==='O'){ rots.forEach((c,r)=>ok(JSON.stringify(c.map(p=>p.join()).sort())===JSON.stringify(rots[0].map(p=>p.join()).sort()),'O rot'+r+' same as rot0')); }
+    else for(let r=0;r<4;r++){ const cw=rots[r].map(([x,y])=>[N-1-y,x].join()).sort(); const nx=rots[(r+1)%4].map(p=>p.join()).sort();
+      ok(JSON.stringify(cw)===JSON.stringify(nx), ty+' rot'+r+' -> rot'+((r+1)%4)+' is a 90deg CW rotation'); }
+    sig[ty]=new Set(rots.map(c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my].join()).sort().join('|');}));
+  }
+  for(let i=0;i<types.length;i++) for(let j=i+1;j<types.length;j++) for(const s of sig[types[i]]) ok(!sig[types[j]].has(s), types[i]+' and '+types[j]+' share a rotation shape');
+}
 } catch(e){ fail++; console.log('CRASH', e.stack.split('\n').slice(0,3).join(' | ')); }
 console.log(`pass ${pass} fail ${fail}`);

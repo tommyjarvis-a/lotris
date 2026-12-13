@@ -1,0 +1,242 @@
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+#board {
+  display: block;
+}
+
+#tetrisText {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-size: 2.2em;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 12px #00f0ff, 0 0 28px #c040ff;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.corner-btn {
+  position: fixed;
+  z-index: 20;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+  color: #00f0ff;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.65;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#pauseBtn {
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+}
+
+#soundLabel {
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  html, body {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+  }
+
+  body {
+    display: block;
+    box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 46px) calc(env(safe-area-inset-left) + 6px);
+  }
+
+  .container {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "left right" "well well";
+    column-gap: 6px;
+    row-gap: 6px;
+    align-items: start;
+    justify-items: stretch;
+    position: relative;
+  }
+
+  .panel.left {
+    grid-area: left;
+  }
+
+  .panel.right {
+    grid-area: right;
+  }
+
+  .well {
+    grid-area: well;
+    justify-self: center;
+    align-self: center;
+    border-width: 3px;
+    border-radius: 8px;
+  }
+
+  .panel {
+    margin: 0;
+    width: auto;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  .panel.left {
+    display: grid;
+    grid-template-columns: auto repeat(3, 1fr);
+    column-gap: 8px;
+    align-items: center;
+  }
+
+  .panel.left label:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .panel.left canvas.mini:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .panel.left label:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .panel.left div:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .panel.left label:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .panel.left div:nth-child(6) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .panel.left label:nth-child(7) {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .panel.left div:nth-child(8) {
+    grid-column: 4;
+    grid-row: 2;
+  }
+
+  .panel.left label:nth-child(9),
+  .panel.left div:nth-child(10) {
+    display: none;
+  }
+
+  .panel.left label {
+    font-size: 0.6em;
+    margin: 0 0 2px 0;
+    text-align: center;
+  }
+
+  .panel.left > div {
+    font-size: 1.1em;
+    margin: 0;
+  }
+
+  .panel.right {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    column-gap: 4px;
+  }
+
+  .panel.right label {
+    grid-column: 1 / -1;
+  }
+
+  .panel.right canvas.mini {
+    display: block;
+  }
+
+  .panel.right canvas.mini:nth-of-type(n+4) {
+    display: none;
+  }
+
+  .mini {
+    width: 44px;
+    height: 36px;
+    margin: 0 auto;
+  }
+
+  #pauseBtn {
+    top: auto;
+    left: calc(env(safe-area-inset-left) + 12px);
+    bottom: calc(env(safe-area-inset-bottom) + 6px);
+    width: 32px;
+    height: 32px;
+    opacity: 0.5;
+  }
+
+  #soundLabel {
+    top: auto;
+    right: calc(env(safe-area-inset-right) + 12px);
+    bottom: calc(env(safe-area-inset-bottom) + 6px);
+    width: 32px;
+    height: 32px;
+    opacity: 0.5;
+  }
+
+  .overlay {
+    font-size: 1em;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+
+  .overlay h1 {
+    font-size: 1.9em;
+    margin: 0 0 12px;
+  }
+
+  .controls {
+    font-size: 0.75em;
+    margin-top: 10px;
+  }
+
+  .controls p {
+    margin: 4px 0;
+  }
+}

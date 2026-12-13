@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#07070f">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <title>NEON STACK</title>
     <style>
         body {
@@ -127,10 +129,11 @@
             color: #00f0ff;
         }
     </style>
+    <link rel="stylesheet" href="mobile.css">
 </head>
 <body>
     <div class="container">
-        <div class="panel">
+        <div class="panel left">
             <label>HOLD</label>
             <canvas class="mini hold" width="80" height="64"></canvas>
             <label>SCORE</label>
@@ -144,8 +147,10 @@
         </div>
         <div class="well">
             <canvas id="board"></canvas>
+            <canvas id="fx"></canvas>
+            <div id="tetrisText"></div>
         </div>
-        <div class="panel">
+        <div class="panel right">
             <label>NEXT</label>
             <canvas class="mini next" width="80" height="64"></canvas>
             <canvas class="mini next" width="80" height="64"></canvas>
@@ -157,7 +162,7 @@
     <div class="overlay start" id="startOverlay">
         <h1>NEON STACK</h1>
         <p>PRESS ENTER / TAP TO PLAY</p>
-        <div class="controls">
+        <div class="controls" id="controlsText">
             <p>Controls:</p>
             <p>MOVE: Arrow Keys / Swipe</p>
             <p>ROTATE: ArrowUp / X / Z / Control</p>
@@ -174,8 +179,11 @@
         <div id="bestMessage"></div>
         <p>ENTER / TAP TO RETRY</p>
     </div>
-    <div class="sound-label" id="soundLabel">SOUND ON</div>
+    <button class="corner-btn" id="pauseBtn" aria-label="Pause">&#10074;&#10074;</button>
+    <button class="corner-btn" id="soundLabel" aria-label="Sound">&#128266;</button>
     <script src="core.js"></script>
+    <script src="touch.js"></script>
+    <script src="fx.js"></script>
     <script>
         'use strict';
 
@@ -209,7 +217,6 @@
         let phase = 'start';
         let lastTimestamp = 0;
         let muted = false;
-        let touchControlsBuilt = false;
         let cellSize = 24;
 
         function resizeBoard() {
@@ -320,6 +327,7 @@
 
         function attachEvents(game) {
             game.onEvent = (name, data) => {
+                if (window.onNeonEvent) window.onNeonEvent(name, data);
                 switch (name) {
                     case 'lock':
                         tone(90, 0.06, 'sine', 0.06);
@@ -437,7 +445,7 @@
 
         function toggleMute() {
             muted = !muted;
-            soundLabel.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+            soundLabel.textContent = muted ? '\uD83D\uDD07' : '\uD83D\uDD0A';
         }
 
         document.addEventListener('keydown', (e) => {
@@ -497,67 +505,6 @@
             }
         });
 
-        document.addEventListener('touchstart', () => {
-            if (!touchControlsBuilt) {
-                touchControlsBuilt = true;
-                const container = document.querySelector('.container');
-                container.style.display = 'flex';
-                container.style.flexDirection = 'column';
-                container.style.alignItems = 'center';
-                container.style.justifyContent = 'center';
-                container.style.gap = '10px';
-                const controls = document.createElement('div');
-                controls.style.display = 'flex';
-                controls.style.gap = '10px';
-                const left = document.createElement('button');
-                left.textContent = '◀';
-                left.addEventListener('pointerdown', () => {
-                    if (phase === 'play') {
-                        g.moveLeft();
-                        tone(220, 0.03, 'square', 0.015);
-                    }
-                });
-                const right = document.createElement('button');
-                right.textContent = '▶';
-                right.addEventListener('pointerdown', () => {
-                    if (phase === 'play') {
-                        g.moveRight();
-                        tone(220, 0.03, 'square', 0.015);
-                    }
-                });
-                const rotate = document.createElement('button');
-                rotate.textContent = '⟳';
-                rotate.addEventListener('pointerdown', () => {
-                    if (phase === 'play') {
-                        g.rotateCW();
-                        tone(440, 0.05, 'triangle', 0.04);
-                    }
-                });
-                const down = document.createElement('button');
-                down.textContent = '▼';
-                down.addEventListener('pointerdown', () => {
-                    if (phase === 'play') {
-                        g.softDrop();
-                        tone(220, 0.03, 'square', 0.015);
-                    }
-                });
-                const hold = document.createElement('button');
-                hold.textContent = 'HOLD';
-                hold.addEventListener('pointerdown', () => {
-                    if (phase === 'play' && g.state.canHold) {
-                        g.hold();
-                        tone(220, 0.03, 'square', 0.015);
-                    }
-                });
-                controls.appendChild(left);
-                controls.appendChild(right);
-                controls.appendChild(rotate);
-                controls.appendChild(down);
-                controls.appendChild(hold);
-                container.appendChild(controls);
-            }
-        });
-
         startOverlay.addEventListener('click', startGame);
         pauseOverlay.addEventListener('click', () => {
             if (phase === 'play') {
@@ -567,12 +514,14 @@
         });
         gameoverOverlay.addEventListener('click', startGame);
 
-        window.addEventListener('resize', resizeBoard);
+        window.addEventListener('resize', () => resizeBoard());
 
         attachEvents(g);
         resizeBoard();
         showOverlay('start');
         requestAnimationFrame(gameLoop);
     </script>
+    <script src="layout.js"></script>
+    <script src="glue.js"></script>
 </body>
 </html>
