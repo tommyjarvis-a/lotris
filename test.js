@@ -1,6 +1,7 @@
 var { createGame } = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines the global createGame
 var { createGestures } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the global createGestures
-var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio; // browser: audio.js defines window.LotrisAudio
+var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio;
+var { createPost } = (typeof require === 'function') ? require('./post.js') : window; // browser: post.js defines the global createPost // browser: audio.js defines window.LotrisAudio
 let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('FAIL', m);} };
 function seeded(s){ return ()=>{ s=(s*1664525+1013904223)%4294967296; return s/4294967296; }; }
 try {
@@ -966,5 +967,148 @@ try {
 }
 
 } catch (e) { fail++; console.log('CRASH audio', e.stack.split('\n').slice(0, 3).join(' | ')); }
+
+// ---- v1.1.1: post-process fallback (post.js) and auto-update (update.js) ----
+try {
+{
+  const g0 = (typeof window !== 'undefined') ? window : globalThis;
+  function makeGl(cfg) {
+    const created = []; let cur = null; let firstDrawUndefined = null;
+    const base = {
+      cfg, created,
+      get undefinedAtFirstDraw() { return firstDrawUndefined; },
+      createTexture() { const t = { defined: false }; created.push(t); return t; },
+      bindTexture(_t, tex) { cur = tex; },
+      texImage2D() { if (cur) cur.defined = true; if (cfg.texCalls) cfg.texCalls.push(arguments.length); },
+      getShaderParameter() { return true; }, getProgramParameter() { return true; }, getUniformLocation() { return {}; },
+      createShader() { return {}; }, createProgram() { return {}; }, createBuffer() { return {}; }, createFramebuffer() { return {}; },
+      getError() { return cfg.err || 0; }, isContextLost() { return !!cfg.lost; }, getExtension() { return null; },
+      getParameter(p) { return p === proxy.MAX_TEXTURE_SIZE ? (cfg.maxTex || 8192) : [cfg.maxTex || 8192, cfg.maxTex || 8192]; },
+      readPixels(x, y, w, h, f, t, px) { const o = cfg.out || [0, 0, 0]; px[0] = o[0]; px[1] = o[1]; px[2] = o[2]; px[3] = 255; },
+      drawArrays() { if (cfg.drawThrows) throw new Error('boom'); if (firstDrawUndefined === null) firstDrawUndefined = created.filter(t => !t.defined).length; }
+    };
+    const proxy = new Proxy(base, { get(t, p) { if (p in t) return t[p]; if (typeof p === 'string' && /^[A-Z0-9_]+$/.test(p)) { let h = 7; for (const c of p) h = (h * 31 + c.charCodeAt(0)) % 65521; return h + 1000; } return function () {}; } });
+    return proxy;
+  }
+  function makeCanvas(tag, cfg) {
+    const c = { tag, width: 0, height: 0, style: { cssText: '' }, id: '', parentNode: null, listeners: {},
+      addEventListener(t, f) { this.listeners[t] = f; },
+      getContext(type) {
+        if (type === 'webgl') return cfg.gl;
+        return { clearRect() {}, drawImage() {}, getImageData() {
+          const d = new Uint8ClampedArray(40 * 80 * 4);   // built per call so a test can switch cfg.lit on later
+          if (cfg.lit) for (let i = 0; i < 40 * 80; i += 7) { d[i * 4] = 255; d[i * 4 + 1] = 200; d[i * 4 + 2] = 40; d[i * 4 + 3] = 255; }
+          return { data: d };
+        } };
+      } };
+    return c;
+  }
+  // Runs fn(helpers) with a mock document / requestAnimationFrame so createPost never touches a real GL context.
+  function withMock(cfg, fn) {
+    const queue = []; const savedRaf = g0.requestAnimationFrame, savedCaf = g0.cancelAnimationFrame;
+    const hadDoc = typeof document !== 'undefined'; const origCreate = hadDoc ? document.createElement : null;
+    const hadWin = typeof window !== 'undefined';
+    if (!hadDoc) globalThis.document = { createElement: t => makeCanvas(t, cfg) }; else document.createElement = t => makeCanvas(t, cfg);
+    if (!hadWin) globalThis.window = { fx: null };
+    g0.requestAnimationFrame = cb => { queue.push(cb); return queue.length; };
+    g0.cancelAnimationFrame = () => { queue.length = 0; };
+    let t = 1000;
+    const step = n => { for (let i = 0; i < n; i++) { const q = queue.splice(0); t += 16; q.forEach(cb => cb(t)); } };
+    const inserted = [];
+    const well = { insertBefore(el) { el.parentNode = well; inserted.push(el); }, removeChild(el) { el.parentNode = null; } };
+    const src = () => ({ width: 100, height: 200 });
+    const lostCalls = [];
+    const mk = o => createPost(well, src(), src(), Object.assign({ onLost: why => lostCalls.push(why) }, o || {}));
+    try { return fn({ step, mk, well, inserted, lostCalls }); }
+    finally {
+      if (!hadDoc) delete globalThis.document; else delete document.createElement;
+      if (!hadWin) delete globalThis.window;
+      g0.requestAnimationFrame = savedRaf; g0.cancelAnimationFrame = savedCaf;
+    }
+  }
+  const mkcfg = o => { const c = Object.assign({ lit: true, out: [30, 200, 255] }, o || {}); c.gl = makeGl(c); return c; };
+
+  // Root cause (v1.1.0 black board): every texture must be defined before the first draw, or an undefined fx texture samples opaque black.
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(cfg.gl.undefinedAtFirstDraw === 0, 'post: all textures are defined before the first draw (undefined at first draw: ' + cfg.gl.undefinedAtFirstDraw + ')'); ok(cfg.gl.created.length >= 4, 'post: created board, fx and two bloom textures'); }); }
+  // Healthy output stays on
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); ok(!!p && p.active === true, 'post: created active'); p.setSize(35, 3); h.step(6); ok(p.active === true && p.reason === null, 'post: good readback keeps the post layer'); ok(h.lostCalls.length === 0, 'post: onLost not called when output is fine'); ok(h.inserted.length === 1 && h.inserted[0].parentNode === h.well, 'post: canvas is inserted in the well'); }); }
+  // Blank output while the source has content -> tear down (same state as ?nogl=1)
+  { const cfg = mkcfg({ out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(4); ok(p.active === false, 'post: blank readback with lit source disables the layer'); ok(p.reason === 'blank', 'post: reason is blank (' + p.reason + ')'); ok(h.lostCalls.length === 1 && h.lostCalls[0] === 'blank', 'post: onLost called once with blank'); ok(h.inserted[0].parentNode === null, 'post: canvas removed from the well'); p.markBoard(); p.ripple(0.5); p.setSize(35, 3); h.step(3); ok(h.lostCalls.length === 1, 'post: calls after teardown are harmless and do not re-fire onLost'); }); }
+  // Nothing bright in the source yet (title screen): do not decide, do not fail; later blank output is caught
+  { const cfg = mkcfg({ lit: false, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(5); ok(p.active === true, 'post: empty source is not judged blank'); cfg.lit = true; p.markBoard(); h.step(3); ok(p.active === false && p.reason === 'blank', 'post: caught once the source has content'); }); }
+  // getError non-zero
+  { const cfg = mkcfg({ err: 1282 }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === false && /^glerror 1282/.test(p.reason), 'post: non-zero getError disables the layer (' + p.reason + ')'); }); }
+  // context already lost at check time
+  { const cfg = mkcfg({ lost: true }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === false && p.reason === 'contextlost', 'post: isContextLost disables the layer'); }); }
+  // webglcontextlost event later on
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(5); ok(p.active === true, 'post: active before the context is lost'); let prevented = false; h.inserted[0].listeners.webglcontextlost({ preventDefault() { prevented = true; } }); ok(prevented, 'post: contextlost default prevented'); ok(p.active === false && p.reason === 'contextlost' && h.lostCalls[0] === 'contextlost', 'post: webglcontextlost later on falls back'); h.step(3); p.markBoard(); ok(true, 'post: no throw after context loss'); }); }
+  // exception while drawing
+  { const cfg = mkcfg({ drawThrows: true }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === false && /^exception/.test(p.reason), 'post: a draw exception disables the layer (' + p.reason + ')'); }); }
+  // forced blank hook (?glblank=1)
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk({ forceBlank: true }); p.setSize(35, 3); h.step(4); ok(p.active === false && p.reason === 'blank', 'post: forceBlank option takes the fallback path'); }); }
+  // creation failure and ?nogl=1
+  { const cfg = mkcfg(); cfg.gl = null; withMock(cfg, h => { ok(h.mk() === null, 'post: getContext(webgl) null -> createPost returns null (plain 2D)'); }); }
+  { const cfg = mkcfg(); withMock(cfg, h => { ok(h.mk({ disabled: true }) === null, 'post: disabled (?nogl=1) -> null'); }); }
+  // backing size clamp
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); const s = p.size; ok(s[0] === 1050 && s[1] === 2100, 'post: normal phone size is not clamped (' + s[0] + 'x' + s[1] + ')'); p.setSize(60, 3); const b = p.size; ok(b[0] * b[1] <= 4 * 1024 * 1024 && b[1] <= 4096, 'post: oversize canvas is clamped to the memory budget (' + b[0] + 'x' + b[1] + ')'); }); }
+  { const cfg = mkcfg({ maxTex: 2048 }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); const s = p.size; ok(s[0] <= 2048 && s[1] <= 2048, 'post: size is clamped to MAX_TEXTURE_SIZE (' + s[0] + 'x' + s[1] + ')'); ok(Math.abs(s[0] / s[1] - 0.5) < 0.01, 'post: clamp keeps the 1:2 aspect'); }); }
+}
+
+{
+  const U = (typeof require === 'function') ? require('./update.js') : { LOTRIS_VERSION: LOTRIS_VERSION, parseVersion: parseVersion, versionDiffers: versionDiffers, createUpdater: createUpdater };
+  ok(/^\d+\.\d+\.\d+$/.test(U.LOTRIS_VERSION), 'update: baked version looks like x.y.z (' + U.LOTRIS_VERSION + ')');
+  if (typeof require === 'function') { const vj = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'version.json'), 'utf8')); ok(vj.version === U.LOTRIS_VERSION, 'update: version.json matches the baked-in version'); ok(typeof vj.commit === 'string' && vj.commit.length >= 7, 'update: version.json has a commit'); }
+  // version compare
+  ok(U.versionDiffers('1.1.1', '1.1.1') === false, 'compare: same version -> no update');
+  ok(U.versionDiffers('1.1.1', ' 1.1.1 ') === false, 'compare: same version with whitespace -> no update');
+  ok(U.versionDiffers('1.1.1', '1.1.2') === true, 'compare: newer -> update');
+  ok(U.versionDiffers('1.1.1', '1.2') === true, 'compare: different shape -> update');
+  ok(U.versionDiffers('1.1.1', '1.0.9') === true, 'compare: different (older) -> update');
+  for (const bad of [undefined, null, '', 'abc', '1.x', '1..2', 5, {}, [], '1.1.1-beta', 'v1.1.2', '1.1.2\n<script>']) ok(U.versionDiffers('1.1.1', bad) === false, 'compare: malformed/missing remote ' + JSON.stringify(bad) + ' -> no update');
+  ok(U.parseVersion('1.1.1') === '1.1.1' && U.parseVersion('x') === null && U.parseVersion(7) === null, 'parseVersion basics');
+
+  function mem() { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, raw: m }; }
+  function mkEnv(over) {
+    const e = { version: '1.1.1', now: 1000000, remote: { version: '1.1.2' }, reloads: 0, fetches: [], sessionStorage: mem(), localStorage: mem(), canReload: undefined, mode: 'ok' };
+    e.fetch = (url, opts) => { e.fetches.push([url, opts]); if (e.mode === 'throw') return Promise.reject(new Error('offline')); if (e.mode === 'http500') return Promise.resolve({ ok: false, json: async () => ({}) }); if (e.mode === 'badjson') return Promise.resolve({ ok: true, json: () => Promise.reject(new Error('bad json')) }); return Promise.resolve({ ok: true, json: async () => e.remote }); };
+    e.reload = () => { e.reloads++; };
+    Object.assign(e, over || {});
+    const envObj = { version: e.version, fetch: e.fetch, sessionStorage: e.sessionStorage, localStorage: e.localStorage, now: () => e.now, reload: e.reload, canReload: e.canReload ? () => e.canReload() : undefined };
+    e.updater = U.createUpdater(envObj);
+    return e;
+  }
+  // different version reloads once, with a cache-busting no-store fetch
+  { const e = mkEnv(); const r1 = await e.updater.check(); ok(r1 === 'reloaded' && e.reloads === 1, 'updater: newer remote reloads once'); ok(/^version\.json\?t=1000000$/.test(e.fetches[0][0]) && e.fetches[0][1].cache === 'no-store', 'updater: fetches version.json?t=<now> with cache:no-store');
+    const r2 = await e.updater.check(); ok(r2 === 'blocked' && e.reloads === 1, 'loop guard: no second reload for the same target');
+    e.now += 10 * 60 * 1000; const r3 = await e.updater.check(); ok(r3 === 'blocked' && e.reloads === 1, 'loop guard: still capped at one reload per target in this session even after 10 minutes');
+    e.remote = { version: '1.1.3' }; const r4 = await e.updater.check(); ok(r4 === 'reloaded' && e.reloads === 2, 'loop guard: a newer target reloads again');
+    const rec = JSON.parse(e.sessionStorage.raw['lotris.update']); ok(rec.target === '1.1.3' && rec.ts === e.now, 'loop guard: sessionStorage holds target and timestamp'); ok(JSON.parse(e.localStorage.raw['lotris.update']).target === '1.1.3', 'loop guard: localStorage mirrors it'); }
+  // new session (sessionStorage empty): localStorage fallback blocks within 60 s, allows after
+  { const ls = mem(); const e1 = mkEnv({ localStorage: ls }); await e1.updater.check(); ok(e1.reloads === 1, 'fallback: first reload');
+    const e2 = mkEnv({ localStorage: ls, now: e1.now + 30000 }); const r = await e2.updater.check(); ok(r === 'blocked' && e2.reloads === 0, 'fallback: localStorage blocks the same target within 60 s in a new session');
+    const e3 = mkEnv({ localStorage: ls, now: e1.now + 61000 }); const r3 = await e3.updater.check(); ok(r3 === 'reloaded' && e3.reloads === 1, 'fallback: reloads again after 60 s in a new session'); }
+  // storage failures
+  { const bad = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } }; const e = mkEnv({ sessionStorage: bad, localStorage: bad }); const r = await e.updater.check(); ok(r === 'reloaded' && e.reloads === 1, 'storage: unusable storage does not throw'); const e2 = mkEnv({ sessionStorage: null, localStorage: null }); ok((await e2.updater.check()) === 'reloaded', 'storage: missing storage does not throw'); }
+  { const s = mem(); s.setItem('lotris.update', '{not json'); const e = mkEnv({ sessionStorage: s }); ok((await e.updater.check()) === 'reloaded', 'storage: corrupt record is ignored'); }
+  // same / malformed / failures never reload
+  { const e = mkEnv({ remote: { version: '1.1.1' } }); ok((await e.updater.check()) === 'same' && e.reloads === 0, 'updater: same version -> no reload'); }
+  for (const bad of [{}, { version: 'oops' }, { version: 12 }, null]) { const e = mkEnv({ remote: bad }); const r = await e.updater.check(); ok(r === 'same' && e.reloads === 0, 'updater: malformed version.json ' + JSON.stringify(bad) + ' -> no reload'); }
+  for (const mode of ['throw', 'http500', 'badjson']) { const e = mkEnv({ mode }); const r = await e.updater.check(); ok(r === 'error' && e.reloads === 0 && Object.keys(e.sessionStorage.raw).length === 0, 'updater: ' + mode + ' is ignored silently (offline keeps working)'); }
+  // never reload in the middle of a running game; later it does
+  { let playing = true; const e = mkEnv({ canReload: () => !playing }); const r = await e.updater.check(); ok(r === 'deferred' && e.reloads === 0 && Object.keys(e.sessionStorage.raw).length === 0, 'updater: deferred while a game is running (nothing recorded)'); playing = false; ok((await e.updater.check()) === 'reloaded' && e.reloads === 1, 'updater: reloads once the game is paused'); }
+  // concurrent checks
+  { const e = mkEnv(); const p1 = e.updater.check(); const p2 = e.updater.check(); const [a, b] = await Promise.all([p1, p2]); ok(a === 'reloaded' && b === 'busy' && e.reloads === 1 && e.fetches.length === 1, 'updater: overlapping checks do one fetch and one reload'); }
+  // event wiring: load, visibilitychange->visible, pageshow (incl. persisted)
+  { const e = mkEnv({ remote: { version: '1.1.1' } }); const doc = { visibilityState: 'hidden', listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } }; const win = { listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } };
+    const tick = () => new Promise(r => setTimeout(r, 0));
+    e.updater.start(win, doc); await tick(); ok(e.fetches.length === 1, 'wiring: checks on load');
+    doc.listeners.visibilitychange(); await tick(); ok(e.fetches.length === 1, 'wiring: hidden visibilitychange does not check');
+    doc.visibilityState = 'visible'; doc.listeners.visibilitychange(); await tick(); ok(e.fetches.length === 2, 'wiring: visible visibilitychange checks');
+    win.listeners.pageshow({ persisted: true }); await tick(); ok(e.fetches.length === 3, 'wiring: pageshow with persisted checks');
+    win.listeners.pageshow({ persisted: false }); await tick(); ok(e.fetches.length === 4, 'wiring: normal pageshow checks'); }
+}
+} catch (e) { fail++; console.log('CRASH v1.1.1', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+
 console.log(`pass ${pass} fail ${fail}`);
 })();

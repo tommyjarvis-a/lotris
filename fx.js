@@ -8,8 +8,9 @@ function createFx(canvas, opts) {
   // Art (LoTris <3 art pass): 12-frame beam sheet, 4 glass shards and a spark, all white art tinted at runtime.
   const BEAM_W = 1200, BEAM_H = 360, BEAM_FRAMES = 12, BEAM_MS = 27;  // frame i is the BEAM_W x BEAM_H block at (0, i*BEAM_H)
   const ART = 'assets/fx/';
-  const beam = img(ART + 'beam.webp');
-  const sprites = [img(ART + 'particle_shard0.png'), img(ART + 'particle_shard1.png'), img(ART + 'particle_shard2.png'), img(ART + 'particle_shard3.png'), img(ART + 'particle_spark.png')];
+  const VQ = typeof LOTRIS_VERSION === 'string' ? '?v=' + LOTRIS_VERSION : '';
+  const beam = img(ART + 'beam.webp' + VQ);
+  const sprites = [img(ART + 'particle_shard0.png' + VQ), img(ART + 'particle_shard1.png' + VQ), img(ART + 'particle_shard2.png' + VQ), img(ART + 'particle_shard3.png' + VQ), img(ART + 'particle_spark.png' + VQ)];
   const tintCache = new Map();  // key kind+color -> 64x64 canvas
   const fx = {
     timeScale: 1,

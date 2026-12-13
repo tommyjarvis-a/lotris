@@ -20,8 +20,8 @@
     if (--pending === 0) { ready = true; cache.clear(); drawBoard(); updateUI(); }
   }
   atlas.onload = loaded; halos.onload = loaded;
-  atlas.src = 'assets/tiles/tiles128.webp';
-  halos.src = 'assets/tiles/halos192.webp';
+  atlas.src = 'assets/tiles/tiles128.webp' + (typeof LOTRIS_VERSION === 'string' ? '?v=' + LOTRIS_VERSION : '');
+  halos.src = 'assets/tiles/halos192.webp' + (typeof LOTRIS_VERSION === 'string' ? '?v=' + LOTRIS_VERSION : '');
 
   function tileCanvas(type, variant, px) {
     const key = type + variant + px;

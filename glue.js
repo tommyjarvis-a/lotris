@@ -48,7 +48,7 @@
       if (visRows.length > 0) {
         fx.start(visRows, rowColors);
         fx.flash({ color: '#9ff6ff', strength: 0.06 + 0.035 * visRows.length, dur: 260 });
-        if (visRows.length === 4 && post) post.ripple((visRows.reduce((a, b) => a + b, 0) / 4 + 0.5) / 20);
+        if (visRows.length === 4 && post && post.active) post.ripple((visRows.reduce((a, b) => a + b, 0) / 4 + 0.5) / 20);
       }
     }
   };
@@ -58,23 +58,36 @@
   resizeBoard = function() {
     baseResize();
     fx.setSize(cellSize, window.devicePixelRatio || 1);
-    if (post) post.setSize(cellSize, window.devicePixelRatio || 1);
+    if (post && post.active) post.setSize(cellSize, window.devicePixelRatio || 1);
     if (window.lotrisArt) window.lotrisArt.invalidate();
   };
 
   // Post-process setup
   const noGL = /[?&]nogl\b/.test(location.search) || localStorage.getItem('lotris.nogl') === '1';
-  const post = createPost(document.querySelector('.well'), document.getElementById('board'), document.getElementById('fx'), { disabled: noGL, onLost: () => document.body.classList.remove('gl-on') });
+  const post = createPost(document.querySelector('.well'), document.getElementById('board'), document.getElementById('fx'), { disabled: noGL, forceBlank: /[?&]glblank\b/.test(location.search), onLost: (why) => { document.body.classList.remove('gl-on'); window.postFallbackReason = why || 'lost'; } });
   window.post = post;
   if (post) document.body.classList.add('gl-on');
 
   // Wrap drawBoard
   const baseDraw = drawBoard;
-  drawBoard = function () { const changed = baseDraw(); if (post && changed !== false) post.markBoard(); return changed; };
+  drawBoard = function () { const changed = baseDraw(); if (post && post.active && changed !== false) post.markBoard(); return changed; };
 
   document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm') toggleMute(); });
   window.addEventListener('orientationchange', () => setTimeout(() => resizeBoard(), 200));
   resizeBoard();
+
+  // Auto-update: compare the deployed version.json with the baked-in version and reload once if it differs (see update.js)
+  const updater = createUpdater({
+    version: LOTRIS_VERSION,
+    fetch: (u, o) => fetch(u, o),
+    sessionStorage: (() => { try { return window.sessionStorage; } catch (e) { return null; } })(),
+    localStorage: (() => { try { return window.localStorage; } catch (e) { return null; } })(),
+    now: () => Date.now(),
+    reload: () => location.reload(),
+    canReload: () => phase !== 'play' || g.state.paused
+  });
+  window.lotrisUpdater = updater;
+  updater.start(window, document);
 
   // Controls text
   const originalControlsText = document.getElementById('controlsText').innerHTML;

@@ -1,6 +1,10 @@
 // post.js - LoTris <3 WebGL post-process. Composites the 2D board and fx canvases with bloom, a light vignette,
 // faint scanlines and chromatic aberration, and a shockwave ripple. createPost returns null (keep the plain 2D look)
 // when WebGL is unavailable or disabled. Renders only when something changed.
+// v1.1.1: every texture starts as a defined 1x1 transparent texel (an undefined texture samples opaque black in WebGL, which hid the
+// whole board on phones until the first line-clear/hard-drop effect uploaded the fx texture), the backing size is clamped to the GPU
+// limits and a memory budget, and a runtime self-check tears the layer down (plain 2D look, same as ?nogl=1) if the output is blank,
+// getError is non-zero, an exception is thrown or the context is lost. opts.forceBlank (?glblank=1) forces the blank path for testing.
 function createPost(well, boardCanvas, fxCanvas, opts) {
   opts = opts || {};
   if (opts.disabled) return null;
@@ -118,6 +122,8 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // Define the texture right away: a never-uploaded texture is 'incomplete' and samples (0,0,0,1) = opaque black.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return tex;
   }
   function target(w, h) {
@@ -142,23 +148,38 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
   well.insertBefore(out, fxCanvas.nextSibling);
 
   let W = 1, H = 1, dpr = 1, boardDirty = true, fxWasRunning = false, need = true, lost = false, raf = 0;
+  let verified = false, checks = 0, small = null, smallCtx = null;
+  const MAX_CHECKS = 120, SMALL_W = 40, SMALL_H = 80, AREA_BUDGET = 4 * 1024 * 1024;   // 4 Mpx: well inside iOS canvas-memory limits
+  let maxDim = 4096;
+  try {
+    const mt = gl.getParameter(gl.MAX_TEXTURE_SIZE), vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+    maxDim = Math.max(256, Math.min(4096, mt || 4096, vp && vp.length ? Math.min(vp[0], vp[1]) : 4096));
+  } catch (e) { /* keep the default */ }
   let ripple = null;   // { t0, y } y = row centre as a fraction of the board height from the top
-  const post = { active: true, setSize, markBoard, ripple: startRipple, destroy };
+  const post = { active: true, reason: null, setSize, markBoard, ripple: startRipple, destroy, get size() { return [W, H, dpr]; } };
 
-  out.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; destroy(); }, false);
+  out.addEventListener('webglcontextlost', function (e) { if (e && e.preventDefault) e.preventDefault(); fail('contextlost'); }, false);
 
+  function deleteTarget(t) { if (!t) return; try { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } catch (e) { /* ignore */ } }
   function setSize(cell, d) {
-    dpr = Math.min(d || 1, 3);
-    W = Math.round(cell * 10 * dpr);
-    H = Math.round(cell * 20 * dpr);
+    if (!post.active) return;
+    const want = Math.min(d || 1, 3);
+    const w0 = cell * 10 * want, h0 = cell * 20 * want;
+    // Clamp the backing store to the GPU limits and a memory budget (CSS size is unchanged; the canvas just gets a little softer).
+    const s = Math.min(1, maxDim / Math.max(w0, h0), Math.sqrt(AREA_BUDGET / (w0 * h0)));
+    dpr = want * s;
+    W = Math.max(1, Math.round(w0 * s));
+    H = Math.max(1, Math.round(h0 * s));
     out.width = W;
     out.height = H;
     out.style.width = cell * 10 + 'px';
     out.style.height = cell * 20 + 'px';
+    deleteTarget(A); deleteTarget(B);
     A = target(W >> 2 || 1, H >> 2 || 1);
     B = target(W >> 2 || 1, H >> 2 || 1);
     boardDirty = true;
     need = true;
+    verified = false; checks = 0;
   }
   function markBoard() { boardDirty = true; need = true; }
   function startRipple(y) { ripple = { t0: performance.now(), y: y }; need = true; }
@@ -197,7 +218,7 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     try {
       if (boardDirty) { upload(texBoard, boardCanvas); boardDirty = false; }
       if (fxOn || fxWasRunning) upload(texFx, fxCanvas);
-    } catch (e) { lost = true; destroy(); return; }   // e.g. tainted canvas when opened from file:// in Chrome: fall back to 2D
+    } catch (e) { fail('upload: ' + (e && e.message)); return; }   // e.g. tainted canvas when opened from file:// in Chrome: fall back to 2D
     fxWasRunning = fxOn; need = false;
     // bright pass
     pass(progBright, A.fb, A.w, A.h);
@@ -231,20 +252,74 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     gl.uniform3f(progFinal.u('uRipple'), r === null ? 0 : 0.5, r === null ? 0 : 1 - ripple.y, r === null ? -1 : r * 1.1);
     gl.uniform1f(progFinal.u('uRippleAmp'), r === null ? 0 : 0.035 * (1 - r));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!verified) selfCheck();   // must run in the same task as the draw: the drawing buffer is not preserved
+  }
+
+  // Runtime self-check of the first rendered frame(s): GL errors, a lost context, or a blank output while the 2D source has content
+  // => tear the layer down and keep the plain 2D look (the same state as ?nogl=1).
+  function selfCheck() {
+    const err = gl.getError();
+    if (err !== 0) { fail('glerror ' + err); return; }
+    if (gl.isContextLost()) { fail('contextlost'); return; }
+    checks++;
+    const res = outputCheck();
+    if (res === 'blank') { fail('blank'); return; }
+    if (res === 'ok' || checks >= MAX_CHECKS) verified = true;   // 'unknown' = nothing bright to compare yet (title screen): look again next frame
+  }
+  // Compare a few bright points of the 2D source with the post output at the same spot.
+  function outputCheck() {
+    let pts;
+    try {
+      if (!small) { small = document.createElement('canvas'); small.width = SMALL_W; small.height = SMALL_H; smallCtx = small.getContext('2d', { willReadFrequently: true }); }
+      smallCtx.clearRect(0, 0, SMALL_W, SMALL_H);
+      smallCtx.drawImage(boardCanvas, 0, 0, SMALL_W, SMALL_H);
+      smallCtx.drawImage(fxCanvas, 0, 0, SMALL_W, SMALL_H);
+      const d = smallCtx.getImageData(0, 0, SMALL_W, SMALL_H).data;
+      pts = [];
+      for (let y = 0; y < SMALL_H && pts.length < 24; y += 2) for (let x = 0; x < SMALL_W && pts.length < 24; x += 2) {
+        const i = (y * SMALL_W + x) * 4;
+        if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) > 80) pts.push([x, y]);
+      }
+    } catch (e) { return 'unknown'; }   // cannot read the source (e.g. tainted canvas): the upload path already handles that
+    if (opts.forceBlank) return 'blank';
+    if (!pts.length) return 'unknown';
+    const px = new Uint8Array(4);
+    let lit = 0;
+    try {
+      for (const p of pts) {
+        const gx = Math.min(W - 1, Math.floor((p[0] + 0.5) / SMALL_W * W)), gy = Math.min(H - 1, Math.max(0, H - 1 - Math.floor((p[1] + 0.5) / SMALL_H * H)));
+        gl.readPixels(gx, gy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (Math.max(px[0], px[1], px[2]) >= 12) lit++;
+      }
+    } catch (e) { return 'unknown'; }
+    if (gl.getError() !== 0) return 'blank';
+    return lit > 0 ? 'ok' : 'blank';
+  }
+
+  function fail(reason) {
+    if (!post.active) return;
+    post.reason = reason;
+    lost = true;
+    destroy();
   }
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (!lost) render(now);
+    if (lost) return;
+    try { render(now); } catch (e) { fail('exception: ' + (e && e.message)); }
   }
 
   function destroy() {
     cancelAnimationFrame(raf);
+    const was = post.active;
     post.active = false;
+    lost = true;
     if (out.parentNode) out.parentNode.removeChild(out);
-    if (opts.onLost) opts.onLost();
+    try { const ext = gl.getExtension && gl.getExtension('WEBGL_lose_context'); if (ext && !gl.isContextLost()) ext.loseContext(); } catch (e) { /* ignore */ }
+    if (was && opts.onLost) opts.onLost(post.reason);
   }
 
   raf = requestAnimationFrame(loop);
   return post;
 }
+if (typeof module !== 'undefined') module.exports = { createPost: createPost };

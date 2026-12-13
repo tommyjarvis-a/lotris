@@ -38,6 +38,12 @@ The falling piece casts a soft coloured light on nearby blocks and the grid, blo
 
 Original music and sound effects (A minor, 120 BPM). A 40 second title loop plays on the title screen once you tap or press a key (browsers, and iOS in particular, only allow sound after a tap). During play a 2 minute 40 second loop runs in four layers (pads and bass, drums, arpeggios, lead): drums are in from level 1, arpeggios join at level 2 and the lead at level 3. The music also speeds up about 3% per level up to a maximum of 25% faster (all layers together, ramped over half a second); the title loop, the game-over sting and the sound effects keep their normal speed, and a new game starts at normal speed. Loops use sample-accurate looping, so there is no gap. Sound effects follow the game events (move, rotate, hold, soft and hard drop, lock, line clears, level up, pause, game over). The speaker button (or M) mutes everything; the choice is saved in this browser. Sound pauses when the tab is hidden. Browsers that can play Ogg get the ogg files, others (iOS Safari) get m4a.
 
+## Updates
+
+The page fetches `version.json` (never cached) on load, whenever the app becomes visible again and on `pageshow`. If the version there differs from the one baked into the page (`LOTRIS_VERSION` in update.js) it reloads once; it never reloads in the middle of a running game, never twice for the same version in one session, and ignores network failures, so it works offline. All script, stylesheet, manifest, icon and asset URLs carry `?v=<version>` so a reload fetches the new files. There is no service worker. To release: bump `LOTRIS_VERSION`, `version.json` and the `?v=` strings together. `version.json` also records the parent commit (a commit cannot contain its own SHA).
+
+To help diagnose graphics problems: `?nogl=1` forces the plain 2D look, and `?glblank=1` forces the post layer's blank-output self-check to fail so the automatic fallback can be seen.
+
 ## Phone layout
 
 On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel ratio 3) the page becomes a compact top bar (HOLD, score / lines / level, NEXT x3) above the largest well that fits, sized with 100dvh and the safe-area insets. On tablets in portrait (tested at 820x1180) the desktop layout shrinks the board so the side panels stay on screen. The desktop layout is unchanged. Canvases are sized in device pixels, so they stay crisp at DPR 3. Best scores are kept in the browser under the same key as before, so earlier high scores carry over.
@@ -54,14 +60,16 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece, soft shadows, falling-piece light, cached static layer |
 | art.css | fonts, synthwave background, neon board frame and panels |
 | effects.css | well inner shadow, WebGL layer, 44 px corner-button tap targets |
-| post.js | createPost(): WebGL bloom, vignette, scanlines, chromatic aberration and 4-line shockwave ripple, with clean 2D fallback |
+| post.js | createPost(): WebGL bloom, vignette, scanlines, chromatic aberration and 4-line shockwave ripple. Every texture is defined from the start, the backing size is clamped to the GPU limits and a memory budget, and a runtime self-check (GL error, lost context, exception, or blank output while the 2D board has content) tears the layer down to the plain 2D look |
+| update.js | LOTRIS_VERSION (baked in), version compare and createUpdater(): checks version.json on load, when the app becomes visible and on pageshow, and reloads once if the deployed version differs (loop guard in sessionStorage/localStorage) |
+| version.json | the deployed version, read by update.js |
 | audio.js | createAudio(env): music and sound effects on the Web Audio API (ogg, m4a fallback for iOS), unlocks on the first tap or key press, title loop, 4 gameplay layers that stack by level and speed up 3% per level, game-over sting, 15 sound-effect events, mute and volume saved in localStorage, pauses when the tab is hidden |
 | audio/ | music (ogg + m4a) and sound effects (ogg + m4a), AUDIO_SPEC.md, manifest.json and the audio LICENSES.md |
 | glue.js | wires touch, effects, corner buttons, M key and the touch/keyboard help text |
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |
-| test.js, test.html | 436 tests (node, or open test.html in a browser): game logic incl. all 28 SRS rotations, the touch gestures, and the audio wiring (load, loops, layers, speed-up, sound effects, mute, tab visibility) against a mock AudioContext |
+| test.js, test.html | 513 tests in node (511 in test.html, which skips the two version.json file checks): game logic incl. all 28 SRS rotations, the touch gestures, the audio wiring (load, loops, layers, speed-up, sound effects, mute, tab visibility) against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
 
 ## Credits
 
