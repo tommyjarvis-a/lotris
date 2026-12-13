@@ -2,6 +2,7 @@
 
 | Asset | Source | License |
 |---|---|---|
+| assets/stages/* (stage2..6: tiles128, halos192, frame and panel 9-slices, stage_up banner strips) | Original art by Grok Bot's Game Designer (v4 palette swaps), generated procedurally from the stage 1 art. No third-party images or photos. | Original work for Steven Moran / LoTris <3, all rights his |
 | assets/tiles/*, assets/bg/*, assets/frame/*, assets/fx/*, assets/icons/* | Original art by Grok Bot's Game Designer, generated procedurally (Python, numpy, PIL) for this game. No third-party images, textures, AI-generated imagery or photos. tiles128.webp and halos192.webp are resized copies of the original 256 px tiles and 384 px halos. | Original work for Steven Moran / LoTris <3 (formerly Neon Stack), all rights his |
 | assets/icons/favicon.svg | Original hand-written SVG | same as above |
 | assets/lotris_wordmark_1120.webp | Resized copy of the original wordmark. Letter outlines from Orbitron (unmodified font outlines converted to paths); styling original | Outlines: SIL OFL 1.1, which allows outlines to be used in artwork. Styling: same as above |

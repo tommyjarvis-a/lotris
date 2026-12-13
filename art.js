@@ -9,8 +9,8 @@
   const TYPE_OF = {};
   for (const t in colors) TYPE_OF[colors[t]] = t;
 
-  const atlas = new Image();
-  const halos = new Image();
+  let atlas = new Image();
+  let halos = new Image();
   const cache = new Map();   // key type+variant+px -> canvas
   const gridCache = { key: '', canvas: null };
   let ready = false;
@@ -22,6 +22,63 @@
   atlas.onload = loaded; halos.onload = loaded;
   atlas.src = 'assets/tiles/tiles128.webp' + (typeof LOTRIS_VERSION === 'string' ? '?v=' + LOTRIS_VERSION : '');
   halos.src = 'assets/tiles/halos192.webp' + (typeof LOTRIS_VERSION === 'string' ? '?v=' + LOTRIS_VERSION : '');
+
+  let stageNo = 1;                        // stage whose art is currently shown
+  let gridLine = 'rgba(0,240,255,0.06)';  // grid hairline colour of the current stage
+  let gridDot = 'rgba(0,240,255,0.22)';   // grid dot colour of the current stage
+  let swapToken = 0;                      // newest swap wins; an older swap that finishes later is ignored
+
+  // Switch all tile art to stage n. Loads the new atlas and halo images first and only swaps once BOTH loaded, so the board never shows a half-switched look. done(ok) is optional and is called with true when the swap happened and false when an image failed to load; it is not called at all if a newer setStage call replaced this one.
+  function setStage(n, done) {
+    const info = LotrisStages.stageInfo(n);
+    const assets = LotrisStages.stageAssets(info.n, typeof LOTRIS_VERSION === 'string' ? LOTRIS_VERSION : '');
+   
+    if (info.n === stageNo) {
+      swapToken++;
+      if (done) done(true);
+      return;
+    }
+
+    const mine = ++swapToken;
+    const nextAtlas = new Image();
+    const nextHalos = new Image();
+    let left = 2;
+    let failed = false;
+
+    function finish() {
+      left -= 1;
+      if (left > 0) return;
+      if (mine !== swapToken) return;
+      if (failed) {
+        if (done) done(false);
+        return;
+      }
+      atlas = nextAtlas;
+      halos = nextHalos;
+      stageNo = info.n;
+      gridLine = info.grid;
+      gridDot = info.dot;
+      ready = true;
+      Object.assign(colors, info.colors);
+      for (let t in TYPE_OF) delete TYPE_OF[t];
+      for (let t in colors) TYPE_OF[colors[t]] = t;
+      cache.clear();
+      gridCache.key = '';
+      gridCache.canvas = null;
+      staticLayer.key = '';
+      staticLayer.canvas = null;
+      lastFrameKey = '';
+      drawBoard();
+      updateUI();
+      if (done) done(true);
+    }
+
+    nextAtlas.onload = nextHalos.onload = finish;
+    nextAtlas.onerror = nextHalos.onerror = function () { failed = true; finish(); };
+    nextAtlas.src = assets.tiles;
+    nextHalos.src = assets.halos;
+  }
+
 
   function tileCanvas(type, variant, px) {
     const key = type + variant + px;
@@ -59,7 +116,7 @@
     canvas.height = s * 20 * dpr;
     const c = canvas.getContext('2d');
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.strokeStyle = 'rgba(0,240,255,0.06)';
+    c.strokeStyle = gridLine;
     c.lineWidth = 1 / dpr;
     for (let x = 1; x < 10; x++) {
       c.beginPath();
@@ -73,7 +130,7 @@
       c.lineTo(s * 10, y * s);
       c.stroke();
     }
-    c.fillStyle = 'rgba(0,240,255,0.22)';
+    c.fillStyle = gridDot;
     for (let x = 1; x < 10; x++) {
       for (let y = 1; y < 20; y++) {
         c.fillRect(x * s - 1, y * s - 1, 2, 2);
@@ -230,5 +287,5 @@
     holdPieceCanvas.style.opacity = '1';
   };
 
-  window.lotrisArt = { tileCanvas: tileCanvas, invalidate: function () { lastFrameKey = ''; }, get ready() { return ready; } };
+  window.lotrisArt = { setStage: setStage, get stage() { return stageNo; }, tileCanvas: tileCanvas, invalidate: function () { lastFrameKey = ''; }, get ready() { return ready; } };
 })();

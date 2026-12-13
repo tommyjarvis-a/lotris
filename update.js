@@ -2,9 +2,9 @@
 // on pageshow; if the deployed version differs from the one baked into this build it reloads once. No service worker.
 // A loop guard (sessionStorage, with localStorage as a fallback) allows at most one reload per target version per session and none
 // within 60 s of the last one for the same target. Network failures are ignored silently: offline keeps working.
-const LOTRIS_VERSION = '1.1.1';
+const LOTRIS_VERSION = '1.2.0';
 
-// Normalise a version string: '1.1.1' -> '1.1.1'. Anything malformed or missing -> null.
+// Normalise a version string: '1.2.0' -> '1.2.0'. Anything malformed or missing -> null.
 function parseVersion(v) {
   if (typeof v !== 'string') return null;
   const s = v.trim();

@@ -22,6 +22,34 @@ const KICKS_I = {
   '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]
 };
 
+const STAGE_STEP = 10000;   // points per stage
+const STAGE_MAX = 6;        // last stage
+const STAGE_SPEED = [1, 1, 0.95, 0.90, 0.86, 0.82, 0.78];   // interval multiplier, indexed by stage number (index 0 is unused)
+
+function stageForScore(score) {
+  if (typeof score !== 'number' || isNaN(score) || score < 0) {
+    return 1;
+  }
+  return Math.min(STAGE_MAX, 1 + Math.floor(score / STAGE_STEP));
+}
+
+function stageSpeed(stage) {
+  if (typeof stage !== 'number' || isNaN(stage) || stage < 1) {
+    return STAGE_SPEED[1];
+  }
+  return STAGE_SPEED[Math.min(STAGE_MAX, Math.floor(stage))];
+}
+
+// The normal level speed (milliseconds per row); this is the existing formula, keep it as is.
+function levelInterval(level) {
+  return Math.max(50, Math.round(1000 * Math.pow(0.8 - (level - 1) * 0.007, level - 1)));
+}
+
+function gravityInterval(level, stage) {
+  const interval = Math.round(levelInterval(level) * stageSpeed(stage));
+  return Math.max(50, interval);
+}
+
 function createGame(rng = Math.random) {
   const BOARD_ROWS = 22;
   const BOARD_COLS = 10;
@@ -36,6 +64,7 @@ function createGame(rng = Math.random) {
   let score = 0;
   let lines = 0;
   let level = 1;
+  let stage = 1;
   let gameOver = false;
   let paused = false;
   let lockTimer = 0;
@@ -113,7 +142,15 @@ function createGame(rng = Math.random) {
   }
 
   function dropInterval(level) {
-    return Math.max(50, Math.round(1000 * Math.pow(0.8 - (level - 1) * 0.007, level - 1)));
+    return gravityInterval(level, stage);
+  }
+
+  function checkStage() {
+    const next = stageForScore(score);
+    if (next > stage) {
+      stage = next;
+      emit('stage', stage);
+    }
   }
 
   function softDrop() {
@@ -121,6 +158,7 @@ function createGame(rng = Math.random) {
     if (!collides({ ...current, y: current.y + 1 })) {
       current.y++;
       score += 1;
+      checkStage();
       lockTimer = 0;
       lockResets = 0;
       return true;
@@ -173,6 +211,7 @@ function createGame(rng = Math.random) {
         emit('levelup', level);
       }
     }
+    checkStage();
   }
 
   function togglePause() {
@@ -190,6 +229,7 @@ function createGame(rng = Math.random) {
     score = 0;
     lines = 0;
     level = 1;
+    stage = 1;
     gameOver = false;
     paused = false;
     lockTimer = 0;
@@ -279,6 +319,7 @@ function createGame(rng = Math.random) {
       get score() { return score; },
       get lines() { return lines; },
       get level() { return level; },
+      get stage() { return stage; },
       get gameOver() { return gameOver; },
       get paused() { return paused; }
     },
@@ -295,7 +336,20 @@ function createGame(rng = Math.random) {
     getCells,
     ghostY,
     snapshot,
-    restore
+    restore,
+    debugSetScore(n) {
+      if (isFinite(n) && n >= 0) {
+        score = n;
+        checkStage();
+      }
+    },
+    debugSetStage(n) {
+      const s = Math.max(1, Math.min(STAGE_MAX, Math.floor(Number(n)) || 1));
+      if (s !== stage) {
+        stage = s;
+        emit('stage', stage);
+      }
+    }
   };
 
   fillQueue();
@@ -304,4 +358,4 @@ function createGame(rng = Math.random) {
   return api;
 }
 
-if (typeof module !== 'undefined') module.exports = { createGame };
+if (typeof module !== 'undefined') module.exports = { createGame, stageForScore, stageSpeed, gravityInterval, levelInterval, STAGE_STEP, STAGE_MAX };

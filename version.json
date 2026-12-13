@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
-  "commit": "82645f88a6af55f477a73efea80faf09756ab496",
-  "commitNote": "parent commit (v1.1.0): a commit cannot contain its own SHA"
+  "version": "1.2.0",
+  "commit": "d4d35b4ec0c0e494244830bca7078b30af7a7cbd",
+  "commitNote": "parent commit (v1.1.1): a commit cannot contain its own SHA"
 }

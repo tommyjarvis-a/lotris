@@ -1109,6 +1109,381 @@ try {
 }
 } catch (e) { fail++; console.log('CRASH v1.1.1', e.stack.split('\n').slice(0, 4).join(' | ')); }
 
+// ---- v1.2.0: stage palette swaps (core.js stage maths, stages.js data/controller/banner) ----
+try {
+const C = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines these as globals
+const S = (typeof require === 'function') ? require('./stages.js') : window.LotrisStages;
+{
+  ok(C.stageForScore(0) === 1, 'stageForScore(0) should be 1');
+  ok(C.stageForScore(9999) === 1, 'stageForScore(9999) should be 1');
+  ok(C.stageForScore(10000) === 2, 'stageForScore(10000) should be 2');
+  ok(C.stageForScore(19999) === 2, 'stageForScore(19999) should be 2');
+  ok(C.stageForScore(20000) === 3, 'stageForScore(20000) should be 3');
+  ok(C.stageForScore(30000) === 4, 'stageForScore(30000) should be 4');
+  ok(C.stageForScore(40000) === 5, 'stageForScore(40000) should be 5');
+  ok(C.stageForScore(49999) === 5, 'stageForScore(49999) should be 5');
+  ok(C.stageForScore(50000) === 6, 'stageForScore(50000) should be 6');
+  ok(C.stageForScore(59999) === 6, 'stageForScore(59999) should be 6');
+  ok(C.stageForScore(1000000) === 6, 'stageForScore(1000000) should be 6');
+  ok(C.stageForScore(-5) === 1, 'stageForScore(-5) should be 1');
+  ok(C.stageForScore(NaN) === 1, 'stageForScore(NaN) should be 1');
+  ok(C.stageForScore('x') === 1, 'stageForScore(\'x\') should be 1');
+  ok(C.stageForScore(undefined) === 1, 'stageForScore(undefined) should be 1');
+}
+
+{
+  const multipliers = [1, 0.95, 0.9, 0.86, 0.82, 0.78];
+  for (let stage = 1; stage <= 6; stage++) {
+    const expected = multipliers[stage - 1];
+    const result = C.stageSpeed(stage);
+    ok(Math.abs(result - expected) < 1e-9, `stageSpeed(${stage}) should be ${expected}`);
+  }
+  ok(C.stageSpeed(0) === 1, 'stageSpeed(0) should be 1');
+  ok(C.stageSpeed(NaN) === 1, 'stageSpeed(NaN) should be 1');
+  ok(C.stageSpeed(99) === 0.78, 'stageSpeed(99) should be 0.78');
+}
+
+{
+  ok(C.levelInterval(1) === 1000, 'levelInterval(1) should be 1000');
+  ok(C.gravityInterval(1, 1) === 1000, 'gravityInterval(1, 1) should be 1000');
+  ok(C.gravityInterval(1, 2) === 950, 'gravityInterval(1, 2) should be 950');
+  ok(C.gravityInterval(1, 6) === 780, 'gravityInterval(1, 6) should be 780');
+  ok(C.gravityInterval(1, 3) === 900, 'gravityInterval(1, 3) should be 900');
+  ok(C.gravityInterval(1, 4) === 860, 'gravityInterval(1, 4) should be 860');
+  ok(C.gravityInterval(1, 5) === 820, 'gravityInterval(1, 5) should be 820');
+
+  for (let level = 1; level <= 30; level++) {
+    for (let stage = 1; stage <= 6; stage++) {
+      const result = C.gravityInterval(level, stage);
+      ok(result >= 50, `gravityInterval(${level}, ${stage}) should be >= 50`);
+      ok(Number.isInteger(result), `gravityInterval(${level}, ${stage}) should be an integer`);
+      ok(result <= C.levelInterval(level), `gravityInterval(${level}, ${stage}) should be <= levelInterval(${level})`);
+    }
+  }
+
+  ok(C.gravityInterval(20, 6) === 50, 'gravityInterval(20, 6) should be exactly 50');
+  ok(C.gravityInterval(5, 6) < C.gravityInterval(5, 1), 'gravityInterval(5, 6) should be less than gravityInterval(5, 1)');
+}
+
+
+{
+  const g = C.createGame(seeded(1));
+  ok(g.state.stage === 1, 'new game starts at stage 1');
+  g.debugSetScore(9999);
+  ok(g.state.stage === 1, 'debugSetScore(9999) keeps stage 1');
+  let stageEventCount = 0, lastStageData = null;
+  g.onEvent = (name, data) => {
+    if (name === 'stage') { stageEventCount++; lastStageData = data; }
+  };
+  g.debugSetScore(10000);
+  ok(g.state.stage === 2, 'debugSetScore(10000) gives stage 2');
+  ok(stageEventCount === 1 && lastStageData === 2, 'exactly one event for stage 2, carrying 2');
+  g.debugSetScore(10000);
+  ok(stageEventCount === 1, 'no new event for repeated debugSetScore(10000)');
+  g.debugSetScore(25000);
+  ok(g.state.stage === 3, 'debugSetScore(25000) gives stage 3');
+  ok(stageEventCount === 2, 'exactly one event for stage 3');
+  g.debugSetScore(999999);
+  ok(g.state.stage === 6, 'debugSetScore(999999) gives stage 6');
+  g.debugSetScore(0);
+  ok(g.state.stage === 6, 'debugSetScore(0) leaves stage 6');
+}
+
+{
+  const g = C.createGame(seeded(1));
+  g.debugSetStage(5);
+  g.reset();
+  ok(g.state.stage === 1, 'reset gives g.state.stage === 1');
+  ok(g.state.score === 0, 'reset gives g.state.score === 0');
+}
+
+{
+  const g = C.createGame(seeded(1));
+  g.debugSetStage(0);
+  ok(g.state.stage === 1, 'debugSetStage(0) clamps to 1');
+  g.debugSetStage(9);
+  ok(g.state.stage === 6, 'debugSetStage(9) clamps to 6');
+  g.debugSetStage('x');
+  ok(g.state.stage === 1, "debugSetStage('x') clamps to 1");
+  g.debugSetStage(3.7);
+  ok(g.state.stage === 3, 'debugSetStage(3.7) clamps to 3');
+  let stageEventCount = 0;
+  g.onEvent = (name, data) => {
+    if (name === 'stage') stageEventCount++;
+  };
+  g.debugSetStage(4);
+  ok(g.state.stage === 4, 'forcing stage 4 emits one event with 4');
+  ok(stageEventCount === 1, 'exactly one event for stage 4');
+  g.debugSetStage(4);
+  ok(stageEventCount === 1, 'no new event for repeated debugSetStage(4)');
+}
+
+{
+  const g1 = C.createGame(seeded(7));
+  const g2 = C.createGame(seeded(7));
+  const g3 = C.createGame(seeded(7));
+  g2.debugSetStage(6);
+  const y1 = g1.state.current.y;
+  g1.tick(1001);
+  const y2 = g1.state.current.y;
+  ok(y2 === y1 + 1, 'tick(1001) moves the piece one row on stage 1');
+  const y3 = g2.state.current.y;
+  g2.tick(780);
+  const y4 = g2.state.current.y;
+  ok(y4 === y3 + 1, 'tick(780) moves the piece one row on stage 6');
+  const y5 = g3.state.current.y;
+  g3.tick(780);
+  const y6 = g3.state.current.y;
+  ok(y6 === y5, 'tick(780) does not move the piece on stage 1');
+}
+
+
+{
+  const stageInfo = S.stageInfo;
+  ok(stageInfo(1).name === 'NEON GLASS', 'stageInfo(1).name');
+  ok(stageInfo(2).name === 'FROST', 'stageInfo(2).name');
+  ok(stageInfo(6).name === 'BLACKLIGHT', 'stageInfo(6).name');
+  ok(stageInfo(0).n === 1, 'stageInfo(0).n');
+  ok(stageInfo(99).n === 6, 'stageInfo(99).n');
+  ok(stageInfo('x').n === 1, 'stageInfo(\'x\').n');
+  ok(stageInfo(3.9).n === 3, 'stageInfo(3.9).n');
+
+  for (let i = 1; i <= 6; i++) {
+    const info = stageInfo(i);
+    const colors = info.colors;
+    ok(Object.keys(colors).length === 7, `stageInfo(${i}).colors.length`);
+    ok(colors.I.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.I`);
+    ok(colors.O.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.O`);
+    ok(colors.T.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.T`);
+    ok(colors.S.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.S`);
+    ok(colors.Z.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.Z`);
+    ok(colors.J.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.J`);
+    ok(colors.L.match(/^#[0-9a-f]{6}$/), `stageInfo(${i}).colors.L`);
+    const colorValues = Object.values(colors);
+    for (let j = 0; j < colorValues.length; j++) {
+      for (let k = j + 1; k < colorValues.length; k++) {
+        ok(colorValues[j] !== colorValues[k], `stageInfo(${i}).colors uniqueness`);
+      }
+    }
+    ok(info.grid.match(/^rgba\(\d+,\d+,\d+,0\.06\)$/), `stageInfo(${i}).grid`);
+    ok(info.dot.match(/^rgba\(\d+,\d+,\d+,0\.22\)$/), `stageInfo(${i}).dot`);
+  }
+
+  const stage1Colors = stageInfo(1).colors;
+  ok(stage1Colors.I === '#00f0ff', 'stageInfo(1).colors.I');
+  ok(stage1Colors.O === '#ffe600', 'stageInfo(1).colors.O');
+  ok(stage1Colors.T === '#c040ff', 'stageInfo(1).colors.T');
+  ok(stage1Colors.S === '#39ff14', 'stageInfo(1).colors.S');
+  ok(stage1Colors.Z === '#ff2a6d', 'stageInfo(1).colors.Z');
+  ok(stage1Colors.J === '#2a7bff', 'stageInfo(1).colors.J');
+  ok(stage1Colors.L === '#ff9a1f', 'stageInfo(1).colors.L');
+  ok(stageInfo(1).grid === 'rgba(0,240,255,0.06)', 'stageInfo(1).grid');
+
+  const stage2Colors = stageInfo(2).colors;
+  ok(stage2Colors.I === '#bcf2fa', 'stageInfo(2).colors.I');
+
+  const palettes = [];
+  for (let i = 1; i <= 6; i++) {
+    palettes.push(JSON.stringify(stageInfo(i).colors));
+  }
+  for (let i = 0; i < palettes.length; i++) {
+    for (let j = i + 1; j < palettes.length; j++) {
+      ok(palettes[i] !== palettes[j], 'stageInfo palettes uniqueness');
+    }
+  }
+}
+
+{
+  const stageAssets = S.stageAssets;
+  const assets1 = stageAssets(1);
+  ok(assets1.tiles === 'assets/tiles/tiles128.webp', 'stageAssets(1).tiles');
+  ok(assets1.halos === 'assets/tiles/halos192.webp', 'stageAssets(1).halos');
+  ok(assets1.strip === null, 'stageAssets(1).strip');
+  ok(assets1.bodyClass === '', 'stageAssets(1).bodyClass');
+
+  const assets3 = stageAssets(3, '1.2.0');
+  ok(assets3.tiles === 'assets/stages/stage3/tiles128.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').tiles');
+  ok(assets3.halos === 'assets/stages/stage3/halos192.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').halos');
+  ok(assets3.strip === 'assets/stages/stage3/stage_up.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').strip');
+  ok(assets3.bodyClass === 'stage-3', 'stageAssets(3, \'1.2.0\').bodyClass');
+
+  const assets3NoVer = stageAssets(3);
+  ok(assets3NoVer.tiles === 'assets/stages/stage3/tiles128.webp', 'stageAssets(3).tiles');
+  ok(assets3NoVer.halos === 'assets/stages/stage3/halos192.webp', 'stageAssets(3).halos');
+  ok(assets3NoVer.strip === 'assets/stages/stage3/stage_up.webp', 'stageAssets(3).strip');
+  ok(assets3NoVer.bodyClass === 'stage-3', 'stageAssets(3).bodyClass');
+
+  const assets9 = stageAssets(9, '');
+  ok(assets9.tiles === 'assets/stages/stage6/tiles128.webp', 'stageAssets(9, \'\').tiles');
+  ok(assets9.halos === 'assets/stages/stage6/halos192.webp', 'stageAssets(9, \'\').halos');
+  ok(assets9.strip === 'assets/stages/stage6/stage_up.webp', 'stageAssets(9, \'\').strip');
+  ok(assets9.bodyClass === 'stage-6', 'stageAssets(9, \'\').bodyClass');
+
+  const assets0 = stageAssets(0);
+  ok(assets0.tiles === 'assets/tiles/tiles128.webp', 'stageAssets(0).tiles');
+  ok(assets0.halos === 'assets/tiles/halos192.webp', 'stageAssets(0).halos');
+  ok(assets0.strip === null, 'stageAssets(0).strip');
+  ok(assets0.bodyClass === '', 'stageAssets(0).bodyClass');
+
+  const tilePaths = [];
+  const haloPaths = [];
+  for (let i = 1; i <= 6; i++) {
+    const assets = stageAssets(i);
+    tilePaths.push(assets.tiles);
+    haloPaths.push(assets.halos);
+  }
+  for (let i = 0; i < tilePaths.length; i++) {
+    for (let j = i + 1; j < tilePaths.length; j++) {
+      ok(tilePaths[i] !== tilePaths[j], 'stageAssets tiles uniqueness');
+      ok(haloPaths[i] !== haloPaths[j], 'stageAssets halos uniqueness');
+    }
+  }
+}
+
+{
+  const BANNER_MS = S.BANNER_MS;
+  const BANNER_TOTAL = S.BANNER_TOTAL;
+  ok(BANNER_MS.length === 16, 'BANNER_MS.length');
+  ok(BANNER_TOTAL === 890, 'BANNER_TOTAL');
+  ok(BANNER_MS.reduce((sum, ms) => sum + ms, 0) === BANNER_TOTAL, 'BANNER_MS sum');
+
+  const bannerFrameAt = S.bannerFrameAt;
+  ok(bannerFrameAt(0) === 0, 'bannerFrameAt(0)');
+  ok(bannerFrameAt(39) === 0, 'bannerFrameAt(39)');
+  ok(bannerFrameAt(40) === 1, 'bannerFrameAt(40)');
+  ok(bannerFrameAt(159) === 3, 'bannerFrameAt(159)');
+  ok(bannerFrameAt(160) === 4, 'bannerFrameAt(160)');
+  ok(bannerFrameAt(209) === 4, 'bannerFrameAt(209)');
+  ok(bannerFrameAt(210) === 5, 'bannerFrameAt(210)');
+  ok(bannerFrameAt(889) === 15, 'bannerFrameAt(889)');
+  ok(bannerFrameAt(890) === -1, 'bannerFrameAt(890)');
+  ok(bannerFrameAt(-1) === -1, 'bannerFrameAt(-1)');
+  ok(bannerFrameAt(NaN) === -1, 'bannerFrameAt(NaN)');
+  ok(bannerFrameAt(5000) === -1, 'bannerFrameAt(5000)');
+
+  let lastFrame = -1;
+  for (let elapsed = 0; elapsed <= 889; elapsed++) {
+    const frame = bannerFrameAt(elapsed);
+    ok(frame >= lastFrame, 'bannerFrameAt frame non-decreasing');
+    lastFrame = frame;
+  }
+
+  const frameIndices = new Set();
+  for (let elapsed = 0; elapsed <= 889; elapsed++) {
+    const frame = bannerFrameAt(elapsed);
+    frameIndices.add(frame);
+  }
+  for (let i = 0; i <= 15; i++) {
+    ok(frameIndices.has(i), `bannerFrameAt frame index ${i}`);
+  }
+}
+
+
+{
+  const fakeSetArt = (n, done) => {
+    artCalls.push(n);
+    done();
+  };
+
+  const fakePlayBanner = (n) => {
+    banners.push(n);
+    return true;
+  };
+
+  const fakePlaySfx = () => {
+    sfxCount++;
+  };
+
+  const fakeSetBodyClass = (cls) => {
+    bodyClasses.push(cls);
+  };
+
+  let artCalls = [];
+  let banners = [];
+  let sfxCount = 0;
+  let bodyClasses = [];
+  const J = JSON.stringify;
+  const deps = {
+    setArt: (n, done) => { artCalls.push(n); done(); },
+    setBodyClass: (cls) => { bodyClasses.push(cls); },
+    playBanner: (n) => { banners.push(n); },
+    playSfx: () => { sfxCount++; },
+    ver: '1.2.0'
+  };
+  const controller = S.createStageController(deps);
+  ok(controller.current === 1, 'stages: controller starts at stage 1');
+  ok(controller.onStage(2) === true, 'stages: onStage(2) returns true');
+  ok(J(artCalls) === '[2]', 'stages: asset switching called with stage 2: ' + J(artCalls));
+  ok(J(bodyClasses) === '["stage-2"]', 'stages: body class stage-2: ' + J(bodyClasses));
+  ok(J(banners) === '[2]' && sfxCount === 1 && controller.current === 2, 'stages: banner + sfx once, current 2');
+  ok(controller.onStage(2) === false && J(artCalls) === '[2]' && sfxCount === 1 && J(banners) === '[2]', 'stages: repeating the same stage does nothing');
+  ok(controller.onStage(3) === true && J(artCalls) === '[2,3]' && J(banners) === '[2,3]' && sfxCount === 2, 'stages: onStage(3) switches art, banner and sfx');
+  ok(controller.reset() === true, 'stages: reset() from stage 3 returns true');
+  ok(J(artCalls) === '[2,3,1]' && bodyClasses[bodyClasses.length - 1] === '' && controller.current === 1, 'stages: reset switches art back to stage 1 and clears the body class');
+  ok(J(banners) === '[2,3]' && sfxCount === 2, 'stages: reset plays no banner and no sound');
+  ok(controller.reset() === false, 'stages: reset() at stage 1 is a no-op');
+  ok(controller.force(4) === true && artCalls[artCalls.length - 1] === 4 && bodyClasses[bodyClasses.length - 1] === 'stage-4', 'stages: force(4) switches art and body class');
+  ok(J(banners) === '[2,3]' && sfxCount === 2, 'stages: force plays no banner and no sound');
+  ok(controller.onStage(99) === true && controller.current === 6 && banners[banners.length - 1] === 6 && sfxCount === 3, 'stages: onStage(99) clamps to stage 6 and announces it');
+  ok(controller.onStage(1) === true && controller.current === 1 && banners[banners.length - 1] === 6 && sfxCount === 3, 'stages: onStage(1) goes back to stage 1 without a banner or sound');
+}
+
+{
+  const fakeNow = () => now;
+  const fakeRaf = (fn) => {
+    rafCallback = fn;
+  };
+
+  const el = { style: {} };
+  const env = { now: fakeNow, raf: fakeRaf };
+
+  let now = 0;
+  let rafCallback = null;
+
+  const banner = S.createBanner(el, env);
+
+  ok(banner.play(3, 900, '1.2.0'), 'banner.play(3, 900, "1.2.0") returns true');
+  ok(el.style.display === 'block', 'el.style.display is "block"');
+  ok(banner.active, 'banner.active is true');
+  ok(el.style.backgroundImage.indexOf('assets/stages/stage3/stage_up.webp?v=1.2.0') >= 0, 'el.style.backgroundImage contains "assets/stages/stage3/stage_up.webp"');
+  ok(el.style.backgroundSize === '900px 4800px', 'el.style.backgroundSize is "900px 4800px"');
+
+  now = 100;
+  rafCallback();
+  ok(el.style.backgroundPosition === '0px -600px', 'el.style.backgroundPosition is "0px -600px"');
+
+  now = 900;
+  rafCallback();
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+  ok(!banner.active, 'banner.active is false');
+
+  ok(!banner.play(1, 900, '1.2.0'), 'banner.play(1, 900, "1.2.0") returns false');
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+
+  ok(!banner.play(3, 0, '1.2.0'), 'banner.play(3, 0, "1.2.0") returns false');
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+
+  ok(!banner.play(3, NaN, '1.2.0'), 'banner.play(3, NaN, "1.2.0") returns false');
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+
+  ok(!banner.play(3, -5, '1.2.0'), 'banner.play(3, -5, "1.2.0") returns false');
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+
+  banner.stop();
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+  ok(!banner.active, 'banner.active is false');
+
+  banner.play(3, 900, '1.2.0');
+  now = 500;
+  rafCallback();
+  banner.stop();
+  now = 1000;
+  rafCallback();
+  ok(el.style.display === 'none', 'el.style.display is "none"');
+  ok(!banner.active, 'banner.active is false');
+}
+
+} catch (e) { fail++; console.log('CRASH v1.2.0', e.stack.split('\n').slice(0, 4).join(' | ')); }
 
 console.log(`pass ${pass} fail ${fail}`);
 })();
