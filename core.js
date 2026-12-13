@@ -1,0 +1,288 @@
+const SHAPES = {
+  I: [[[0, 1], [1, 1], [2, 1], [3, 1]], [[2, 0], [2, 1], [2, 2], [2, 3]], [[0, 2], [1, 2], [2, 2], [3, 2]], [[1, 0], [1, 1], [1, 2], [1, 3]]],
+  O: [[[1, 0], [2, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]]],
+  T: [[[1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [1, 1], [2, 1], [1, 2]], [[0, 1], [1, 1], [2, 1], [1, 2]], [[1, 0], [0, 1], [1, 1], [1, 2]]],
+  S: [[[1, 0], [2, 0], [0, 1], [1, 1]], [[1, 0], [1, 1], [2, 1], [2, 2]], [[1, 1], [2, 1], [0, 2], [1, 2]], [[0, 0], [0, 1], [1, 1], [1, 2]]],
+  Z: [[[0, 0], [1, 0], [1, 1], [2, 1]], [[2, 0], [1, 1], [2, 1], [1, 2]], [[0, 1], [1, 1], [1, 2], [2, 2]], [[1, 0], [0, 1], [1, 1], [0, 2]]],
+  J: [[[0, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [1, 1], [1, 2]], [[0, 1], [1, 1], [2, 1], [2, 2]], [[1, 0], [0, 1], [1, 1], [1, 2]]],
+  L: [[[2, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [1, 1], [1, 2], [2, 2]], [[0, 1], [1, 1], [2, 1], [0, 2]], [[0, 0], [1, 0], [1, 1], [1, 2]]]
+};
+
+const KICKS_JLSTZ = {
+  '0>1': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], '1>0': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+  '1>2': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], '2>1': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  '2>3': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], '3>2': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  '3>0': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], '0>3': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]]
+};
+
+const KICKS_I = {
+  '0>1': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]], '1>0': [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
+  '1>2': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]], '2>1': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+  '2>3': [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]], '3>2': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+  '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]
+};
+
+function createGame(rng = Math.random) {
+  const BOARD_ROWS = 22;
+  const BOARD_COLS = 10;
+  const SHAPES_KEYS = Object.keys(SHAPES);
+  const SCORE_TABLE = [0, 100, 300, 500, 800];
+
+  let board = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+  let queue = [];
+  let heldPiece = null;
+  let canHold = true;
+  let current = { type: null, x: 3, y: 0, rot: 0 };
+  let score = 0;
+  let lines = 0;
+  let level = 1;
+  let gameOver = false;
+  let paused = false;
+  let lockTimer = 0;
+  let lockResets = 0;
+  let dropIntervalAccumulator = 0;
+
+  function shuffle(array, rng) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function fillQueue() {
+    if (queue.length < 7) {
+      const bag = [...SHAPES_KEYS];
+      shuffle(bag, rng);
+      queue = [...queue, ...bag];
+    }
+  }
+
+  function spawnNextPiece() {
+    current = { type: queue.shift(), x: 3, y: 0, rot: 0 };
+    fillQueue();
+    if (collides(current)) {
+      gameOver = true;
+      emit('gameover');
+    }
+    lockTimer = 0;
+    lockResets = 0;
+    canHold = true;
+  }
+
+  function spawn() {
+    spawnNextPiece();
+  }
+
+  function getCells(piece) {
+    return SHAPES[piece.type][piece.rot].map(([dx, dy]) => [piece.x + dx, piece.y + dy]);
+  }
+
+  function collides(piece) {
+    const cells = getCells(piece);
+    return cells.some(([x, y]) => x < 0 || x >= BOARD_COLS || y >= BOARD_ROWS || (y >= 0 && board[y][x] !== 0));
+  }
+
+  function ghostY() {
+    let piece = { ...current };
+    while (!collides({ ...piece, y: piece.y + 1 })) {
+      piece.y++;
+    }
+    return piece.y;
+  }
+
+  function hold() {
+    if (!canHold || gameOver || paused) return false;
+    if (heldPiece === null) {
+      heldPiece = current.type;
+      spawnNextPiece();
+    } else {
+      const oldType = current.type;
+      current = { type: heldPiece, x: 3, y: 0, rot: 0 };
+      heldPiece = oldType;
+      if (collides(current)) {
+        gameOver = true;
+        emit('gameover');
+      }
+    }
+    canHold = false;
+    emit('hold');
+    return true;
+  }
+
+  function dropInterval(level) {
+    return Math.max(50, Math.round(1000 * Math.pow(0.8 - (level - 1) * 0.007, level - 1)));
+  }
+
+  function softDrop() {
+    if (gameOver || paused) return false;
+    if (!collides({ ...current, y: current.y + 1 })) {
+      current.y++;
+      score += 1;
+      lockTimer = 0;
+      lockResets = 0;
+      return true;
+    }
+    return false;
+  }
+
+  function hardDrop() {
+    if (gameOver || paused) return false;
+    let cells = 0;
+    while (!collides({ ...current, y: current.y + 1 })) {
+      current.y++;
+      cells++;
+    }
+    score += 2 * cells;
+    lock();
+    emit('harddrop', cells);
+    return true;
+  }
+
+  function lock() {
+    if (gameOver || paused) return;
+    const cells = getCells(current);
+    cells.forEach(([x, y]) => {
+      if (y >= 0) board[y][x] = current.type;
+    });
+    emit('lock');
+    clearLines();
+    spawn();
+  }
+
+  function clearLines() {
+    const linesToClear = [];
+    for (let y = 0; y < BOARD_ROWS; y++) {
+      if (board[y].every(cell => cell !== 0)) {
+        linesToClear.push(y);
+      }
+    }
+    if (linesToClear.length > 0) {
+      const newBoard = board.filter((_, y) => !linesToClear.includes(y));
+      const emptyRows = Array.from({ length: linesToClear.length }, () => Array(BOARD_COLS).fill(0));
+      board = [...emptyRows, ...newBoard];
+      const n = linesToClear.length;
+      score += SCORE_TABLE[n] * level;
+      lines += n;
+      const newLevel = Math.floor(lines / 10) + 1;
+      emit('clear', { count: n, rows: linesToClear });
+      if (newLevel > level) {
+        level = newLevel;
+        emit('levelup', level);
+      }
+    }
+  }
+
+  function togglePause() {
+    if (!gameOver) {
+      paused = !paused;
+    }
+  }
+
+  function reset() {
+    board = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+    queue = [];
+    heldPiece = null;
+    canHold = true;
+    current = { type: null, x: 3, y: 0, rot: 0 };
+    score = 0;
+    lines = 0;
+    level = 1;
+    gameOver = false;
+    paused = false;
+    lockTimer = 0;
+    lockResets = 0;
+    fillQueue();
+    spawn();
+  }
+
+  function emit(name, data) {
+    if (api.onEvent) api.onEvent(name, data);
+  }
+
+  function isResting() {
+    return collides({ ...current, y: current.y + 1 });
+  }
+  
+  function lockReset(wasResting) {
+    if ((wasResting || isResting()) && lockResets < 15) { lockTimer = 0; lockResets++; }
+  }
+  
+  function tryMove(dx) {
+    if (gameOver || paused) return false;
+    if (collides({ ...current, x: current.x + dx })) return false;
+    const wasResting = isResting();
+    current.x += dx;
+    lockReset(wasResting);
+    emit('move');
+    return true;
+  }
+  
+  function rotate(dir) {
+    if (gameOver || paused) return false;
+    const from = current.rot;
+    const to = (from + dir + 4) % 4;
+    const kicks = current.type === 'O' ? [[0, 0]] : current.type === 'I' ? KICKS_I[from + '>' + to] : KICKS_JLSTZ[from + '>' + to];
+    for (const [dx, dy] of kicks) {
+      const newPiece = { ...current, rot: to, x: current.x + dx, y: current.y + dy };
+      if (!collides(newPiece)) {
+        const wasResting = isResting();
+        current = newPiece;
+        lockReset(wasResting);
+        emit('rotate');
+        return true;
+      }
+    }
+    return false;
+  }
+  
+  function tick(dt) {
+    if (gameOver || paused) return;
+    if (isResting()) {
+      dropIntervalAccumulator = 0;
+      lockTimer += dt;
+      if (lockTimer >= 500) lock();
+    } else {
+      lockTimer = 0;
+      dropIntervalAccumulator += dt;
+      while (dropIntervalAccumulator >= dropInterval(level) && !isResting()) {
+        current.y++;
+        dropIntervalAccumulator -= dropInterval(level);
+      }
+    }
+  }
+  
+  const api = {
+    onEvent: null,
+    state: {
+      get board() { return board; },
+      get current() { return { ...current }; },
+      get next() { return queue.slice(0, 5); },
+      get hold() { return heldPiece; },
+      get canHold() { return canHold; },
+      get score() { return score; },
+      get lines() { return lines; },
+      get level() { return level; },
+      get gameOver() { return gameOver; },
+      get paused() { return paused; }
+    },
+    moveLeft: () => tryMove(-1),
+    moveRight: () => tryMove(1),
+    rotateCW: () => rotate(1),
+    rotateCCW: () => rotate(-1),
+    softDrop,
+    hardDrop,
+    hold,
+    tick,
+    togglePause,
+    reset,
+    getCells,
+    ghostY
+  };
+
+  fillQueue();
+  spawn();
+
+  return api;
+}
+
+if (typeof module !== 'undefined') module.exports = { createGame };
