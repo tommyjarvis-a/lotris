@@ -2,11 +2,14 @@
   const enabled = () => phase === 'play' && !g.state.paused;
   // Touch setup
   setupTouch(document.querySelector('.well'), {
-    left: () => { if (enabled()) { g.moveLeft(); tone(220, 0.03, 'square', 0.015); } },
-    right: () => { if (enabled()) { g.moveRight(); tone(220, 0.03, 'square', 0.015); } },
-    rotate: () => { if (enabled()) { g.rotateCW(); tone(440, 0.05, 'triangle', 0.04); } },
-    hardDrop: () => { if (enabled()) { g.hardDrop(); } },
-    hold: () => { if (enabled() && g.state.canHold) { g.hold(); tone(220, 0.03, 'square', 0.015); } },
+    left: () => { if (enabled()) { g.moveLeft(); } },
+    right: () => { if (enabled()) { g.moveRight(); } },
+    rotate: () => { if (enabled()) { g.rotateCW(); } },
+    hardDrop: () => { if (enabled()) { audio.hardDrop(true); g.hardDrop(); audio.hardDrop(false); } },
+    hold: () => { if (enabled() && g.state.canHold) { g.hold(); } },
+    softDrop: () => { if (enabled() && g.softDrop()) audio.softDrop(); },
+    snapshot: () => g.snapshot(),
+    restore: (s) => g.restore(s),
     enabled: enabled,
     cell: () => cellSize
   });
@@ -27,15 +30,25 @@
   const fx = createFx(document.getElementById('fx'), { shakeEl: document.querySelector('.container'), textEl: document.getElementById('tetrisText') });
   window.fx = fx;
   let snapshot = null;
+  let dropCells = null;
+  let dropColor = '#fff';
 
   window.onNeonEvent = function(name, data) {
     if (name === 'lock') {
       snapshot = g.state.board.map(row => row.slice());
+      const cur = g.state.current;
+      dropCells = g.getCells(cur);
+      dropColor = colors[cur.type];
+    } else if (name === 'harddrop' && dropCells) {
+      const xs = dropCells.map(c => c[0]);
+      fx.flash({ x0: Math.min(...xs), x1: Math.max(...xs), row: Math.max(...dropCells.map(c => c[1])) - 2, color: dropColor, strength: 0.35, dur: 200 });
     } else if (name === 'clear' && snapshot) {
       const visRows = data.rows.filter(r => r >= 2).map(r => r - 2);
       const rowColors = visRows.map(r => snapshot[r + 2].map(cell => cell ? colors[cell] : ''));
       if (visRows.length > 0) {
         fx.start(visRows, rowColors);
+        fx.flash({ color: '#9ff6ff', strength: 0.06 + 0.035 * visRows.length, dur: 260 });
+        if (visRows.length === 4 && post) post.ripple((visRows.reduce((a, b) => a + b, 0) / 4 + 0.5) / 20);
       }
     }
   };
@@ -45,7 +58,19 @@
   resizeBoard = function() {
     baseResize();
     fx.setSize(cellSize, window.devicePixelRatio || 1);
+    if (post) post.setSize(cellSize, window.devicePixelRatio || 1);
+    if (window.lotrisArt) window.lotrisArt.invalidate();
   };
+
+  // Post-process setup
+  const noGL = /[?&]nogl\b/.test(location.search) || localStorage.getItem('lotris.nogl') === '1';
+  const post = createPost(document.querySelector('.well'), document.getElementById('board'), document.getElementById('fx'), { disabled: noGL, onLost: () => document.body.classList.remove('gl-on') });
+  window.post = post;
+  if (post) document.body.classList.add('gl-on');
+
+  // Wrap drawBoard
+  const baseDraw = drawBoard;
+  drawBoard = function () { const changed = baseDraw(); if (post && changed !== false) post.markBoard(); return changed; };
 
   document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm') toggleMute(); });
   window.addEventListener('orientationchange', () => setTimeout(() => resizeBoard(), 200));
@@ -60,8 +85,9 @@
         <p>Controls:</p>
         <p>SWIPE LEFT / RIGHT: MOVE</p>
         <p>TAP: ROTATE</p>
+        <p>DOUBLE TAP: DROP</p>
+        <p>TAP AND HOLD: FAST DROP</p>
         <p>SWIPE UP: HOLD</p>
-        <p>HOLD FINGER 1 SECOND: DROP</p>
       `;
     } else {
       document.getElementById('controlsText').innerHTML = originalControlsText;

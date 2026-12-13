@@ -1,0 +1,1047 @@
+{
+ "game": "LoTris <3",
+ "sampleRate": 48000,
+ "key": "A minor",
+ "formats": [
+  "ogg (Vorbis)",
+  "m4a (AAC-LC)"
+ ],
+ "license": "Original work made for Steven Moran / LoTris <3 (see LICENSES.md)",
+ "music": {
+  "music_game_L1_pads_bass": {
+   "files": [
+    "music/music_game_L1_pads_bass.ogg",
+    "music/music_game_L1_pads_bass.m4a"
+   ],
+   "master": "src/music/music_game_L1_pads_bass.wav",
+   "seconds": 161.0,
+   "loop": true,
+   "lufs": -20.7,
+   "truePeak_dBTP": -9.0,
+   "bytes": {
+    "ogg": 1364585,
+    "m4a": 1651099
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 160.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 7704000,
+   "loopLengthSamples": 7680000,
+   "seamJump": 0.00246,
+   "p999Step": 0.01792,
+   "purpose": "Gameplay stem L1: pads + bass (always on in play)"
+  },
+  "music_game_L2_drums": {
+   "files": [
+    "music/music_game_L2_drums.ogg",
+    "music/music_game_L2_drums.m4a"
+   ],
+   "master": "src/music/music_game_L2_drums.wav",
+   "seconds": 161.0,
+   "loop": true,
+   "lufs": -21.7,
+   "truePeak_dBTP": -8.65,
+   "bytes": {
+    "ogg": 1392990,
+    "m4a": 1716761
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 160.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 7704000,
+   "loopLengthSamples": 7680000,
+   "seamJump": 0.00144,
+   "p999Step": 0.10184,
+   "purpose": "Gameplay stem L2: gated-reverb drums"
+  },
+  "music_game_L3_arps": {
+   "files": [
+    "music/music_game_L3_arps.ogg",
+    "music/music_game_L3_arps.m4a"
+   ],
+   "master": "src/music/music_game_L3_arps.wav",
+   "seconds": 161.0,
+   "loop": true,
+   "lufs": -24.2,
+   "truePeak_dBTP": -10.14,
+   "bytes": {
+    "ogg": 1489910,
+    "m4a": 1656042
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 160.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 7704000,
+   "loopLengthSamples": 7680000,
+   "seamJump": 0.00165,
+   "p999Step": 0.03879,
+   "purpose": "Gameplay stem L3: 16th arps + ping-pong delay"
+  },
+  "music_game_L4_lead": {
+   "files": [
+    "music/music_game_L4_lead.ogg",
+    "music/music_game_L4_lead.m4a"
+   ],
+   "master": "src/music/music_game_L4_lead.wav",
+   "seconds": 161.0,
+   "loop": true,
+   "lufs": -21.2,
+   "truePeak_dBTP": -9.68,
+   "bytes": {
+    "ogg": 1277472,
+    "m4a": 1536527
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 160.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 7704000,
+   "loopLengthSamples": 7680000,
+   "seamJump": 0.00138,
+   "p999Step": 0.04444,
+   "purpose": "Gameplay stem L4: lead melody (theme), harmony, octave doubles"
+  },
+  "music_game_full": {
+   "files": [
+    "music/music_game_full.ogg",
+    "music/music_game_full.m4a"
+   ],
+   "master": "src/music/music_game_full.wav",
+   "seconds": 161.0,
+   "loop": true,
+   "lufs": -16.0,
+   "truePeak_dBTP": -2.8,
+   "bytes": {
+    "ogg": 1811117,
+    "m4a": 2019450
+   },
+   "kbps": 96,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 160.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 7704000,
+   "loopLengthSamples": 7680000,
+   "seamJump": 0.00443,
+   "p999Step": 0.10687,
+   "purpose": "Gameplay full mix (all 4 layers) - use if not doing stems"
+  },
+  "music_gameover_sting": {
+   "files": [
+    "music/music_gameover_sting.ogg",
+    "music/music_gameover_sting.m4a"
+   ],
+   "master": "src/music/music_gameover_sting.wav",
+   "seconds": 3.6,
+   "loop": false,
+   "lufs": -15.0,
+   "truePeak_dBTP": -3.29,
+   "bytes": {
+    "ogg": 40042,
+    "m4a": 44523
+   },
+   "kbps": 96,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "purpose": "Game-over sting (one-shot)"
+  },
+  "music_title_loop": {
+   "files": [
+    "music/music_title_loop.ogg",
+    "music/music_title_loop.m4a"
+   ],
+   "master": "src/music/music_title_loop.wav",
+   "seconds": 41.0,
+   "loop": true,
+   "lufs": -16.5,
+   "truePeak_dBTP": -1.87,
+   "bytes": {
+    "ogg": 621569,
+    "m4a": 685329
+   },
+   "kbps": 128,
+   "volume": 1.0,
+   "license": "original (CC0-free of third-party material), owned by Steven Moran",
+   "loopStart": 0.5,
+   "loopEnd": 40.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 1944000,
+   "loopLengthSamples": 1920000,
+   "seamJump": 0.00126,
+   "p999Step": 0.10793,
+   "purpose": "Title / start screen loop, 96 BPM, 16 bars"
+  }
+ },
+ "sfx": {
+  "clear_1": {
+   "purpose": "1 line cleared (single)",
+   "trigger": "game.onEvent \"clear\" with data.count === 1",
+   "rank": 6,
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_clear_1",
+     "seconds": 1.2,
+     "lufs": -19.0,
+     "truePeak_dBTP": -4.82,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 13981,
+      "m4a": 13160
+     },
+     "files": [
+      "sfx/sfx_clear_1.ogg",
+      "sfx/sfx_clear_1.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "clear_2": {
+   "purpose": "2 lines cleared (double)",
+   "trigger": "game.onEvent \"clear\" with data.count === 2",
+   "rank": 4,
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_clear_2",
+     "seconds": 1.3,
+     "lufs": -17.5,
+     "truePeak_dBTP": -4.98,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 14581,
+      "m4a": 14136
+     },
+     "files": [
+      "sfx/sfx_clear_2.ogg",
+      "sfx/sfx_clear_2.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "clear_3": {
+   "purpose": "3 lines cleared (triple)",
+   "trigger": "game.onEvent \"clear\" with data.count === 3",
+   "rank": 3,
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_clear_3",
+     "seconds": 1.4,
+     "lufs": -16.0,
+     "truePeak_dBTP": -2.98,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 15308,
+      "m4a": 15264
+     },
+     "files": [
+      "sfx/sfx_clear_3.ogg",
+      "sfx/sfx_clear_3.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "gameover": {
+   "purpose": "Stack tops out",
+   "trigger": "game.onEvent \"gameover\" (core.js spawnNextPiece/hold collision); then music_gameover_sting",
+   "rank": 4,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_gameover",
+     "seconds": 1.5,
+     "lufs": -17.0,
+     "truePeak_dBTP": -3.12,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 15320,
+      "m4a": 16212
+     },
+     "files": [
+      "sfx/sfx_gameover.ogg",
+      "sfx/sfx_gameover.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "harddrop": {
+   "purpose": "Hard drop slam (Space / long-press)",
+   "trigger": "game.onEvent \"harddrop\" (core.js hardDrop, fired after lock/clear)",
+   "rank": 5,
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0.05,
+   "randomPitchSemitones": 0.8,
+   "randomVolumeDb": 1.0,
+   "noImmediateRepeat": true,
+   "variations": [
+    {
+     "file": "sfx_harddrop_01",
+     "seconds": 0.45,
+     "lufs": -20.0,
+     "truePeak_dBTP": -6.91,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 7791,
+      "m4a": 5358
+     },
+     "files": [
+      "sfx/sfx_harddrop_01.ogg",
+      "sfx/sfx_harddrop_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_harddrop_02",
+     "seconds": 0.45,
+     "lufs": -20.0,
+     "truePeak_dBTP": -3.68,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 7704,
+      "m4a": 5344
+     },
+     "files": [
+      "sfx/sfx_harddrop_02.ogg",
+      "sfx/sfx_harddrop_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_harddrop_03",
+     "seconds": 0.45,
+     "lufs": -20.0,
+     "truePeak_dBTP": -5.78,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 7836,
+      "m4a": 5344
+     },
+     "files": [
+      "sfx/sfx_harddrop_03.ogg",
+      "sfx/sfx_harddrop_03.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "hold": {
+   "purpose": "Piece swapped into HOLD",
+   "trigger": "game.onEvent \"hold\" (core.js hold)",
+   "rank": 8,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0.1,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_hold",
+     "seconds": 0.26,
+     "lufs": -25.0,
+     "truePeak_dBTP": -13.6,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 6186,
+      "m4a": 3612
+     },
+     "files": [
+      "sfx/sfx_hold.ogg",
+      "sfx/sfx_hold.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "levelup": {
+   "purpose": "Level up (every 10 lines, hero)",
+   "trigger": "game.onEvent \"levelup\" (data = new level)",
+   "rank": 2,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_levelup",
+     "seconds": 1.65,
+     "lufs": -15.0,
+     "truePeak_dBTP": -5.15,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 18345,
+      "m4a": 17831
+     },
+     "files": [
+      "sfx/sfx_levelup.ogg",
+      "sfx/sfx_levelup.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "lock": {
+   "purpose": "Piece locks into the stack",
+   "trigger": "game.onEvent \"lock\" (core.js lock) - skip when the lock came from a hard drop",
+   "rank": 8,
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0.03,
+   "randomPitchSemitones": 0.8,
+   "randomVolumeDb": 1.0,
+   "noImmediateRepeat": true,
+   "variations": [
+    {
+     "file": "sfx_lock_01",
+     "seconds": 0.13,
+     "lufs": -27.1,
+     "truePeak_dBTP": -8.65,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3912,
+      "m4a": 2339
+     },
+     "files": [
+      "sfx/sfx_lock_01.ogg",
+      "sfx/sfx_lock_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_lock_02",
+     "seconds": 0.13,
+     "lufs": -27.1,
+     "truePeak_dBTP": -8.25,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3931,
+      "m4a": 2104
+     },
+     "files": [
+      "sfx/sfx_lock_02.ogg",
+      "sfx/sfx_lock_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_lock_03",
+     "seconds": 0.13,
+     "lufs": -27.1,
+     "truePeak_dBTP": -9.05,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3897,
+      "m4a": 2062
+     },
+     "files": [
+      "sfx/sfx_lock_03.ogg",
+      "sfx/sfx_lock_03.m4a"
+     ]
+    },
+    {
+     "file": "sfx_lock_04",
+     "seconds": 0.13,
+     "lufs": -27.1,
+     "truePeak_dBTP": -7.99,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3936,
+      "m4a": 2176
+     },
+     "files": [
+      "sfx/sfx_lock_04.ogg",
+      "sfx/sfx_lock_04.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "move": {
+   "purpose": "Piece moves one column (key/swipe)",
+   "trigger": "game.onEvent \"move\" (core.js tryMove) - replaces tone() in index.html keydown arrowleft/right + glue.js left/right",
+   "rank": 11,
+   "volume": 0.9,
+   "maxVoices": 2,
+   "cooldownSec": 0.03,
+   "randomPitchSemitones": 1.0,
+   "randomVolumeDb": 1.0,
+   "noImmediateRepeat": true,
+   "variations": [
+    {
+     "file": "sfx_move_01",
+     "seconds": 0.08,
+     "lufs": -31.1,
+     "truePeak_dBTP": -11.66,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3744,
+      "m4a": 1775
+     },
+     "files": [
+      "sfx/sfx_move_01.ogg",
+      "sfx/sfx_move_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_move_02",
+     "seconds": 0.08,
+     "lufs": -31.1,
+     "truePeak_dBTP": -10.89,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3696,
+      "m4a": 1758
+     },
+     "files": [
+      "sfx/sfx_move_02.ogg",
+      "sfx/sfx_move_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_move_03",
+     "seconds": 0.08,
+     "lufs": -31.2,
+     "truePeak_dBTP": -9.3,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3700,
+      "m4a": 1768
+     },
+     "files": [
+      "sfx/sfx_move_03.ogg",
+      "sfx/sfx_move_03.m4a"
+     ]
+    },
+    {
+     "file": "sfx_move_04",
+     "seconds": 0.08,
+     "lufs": -31.3,
+     "truePeak_dBTP": -12.26,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3721,
+      "m4a": 1711
+     },
+     "files": [
+      "sfx/sfx_move_04.ogg",
+      "sfx/sfx_move_04.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "pause": {
+   "purpose": "Game paused",
+   "trigger": "index.html keydown p/escape and #pauseBtn click when g.state.paused becomes true; visibilitychange auto-pause (optional)",
+   "rank": 7,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0.15,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_pause",
+     "seconds": 0.36,
+     "lufs": -25.0,
+     "truePeak_dBTP": -12.81,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 5943,
+      "m4a": 4441
+     },
+     "files": [
+      "sfx/sfx_pause.ogg",
+      "sfx/sfx_pause.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "resume": {
+   "purpose": "Game resumed",
+   "trigger": "same handlers / pauseOverlay click when g.state.paused becomes false",
+   "rank": 7,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0.15,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_resume",
+     "seconds": 0.36,
+     "lufs": -25.0,
+     "truePeak_dBTP": -11.19,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 6426,
+      "m4a": 4493
+     },
+     "files": [
+      "sfx/sfx_resume.ogg",
+      "sfx/sfx_resume.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "rotate": {
+   "purpose": "Piece rotates (CW or CCW)",
+   "trigger": "game.onEvent \"rotate\" (core.js rotate) - replaces tone(440...) in keydown up/x/z/control + glue.js rotate",
+   "rank": 10,
+   "volume": 0.9,
+   "maxVoices": 2,
+   "cooldownSec": 0.03,
+   "randomPitchSemitones": 1.0,
+   "randomVolumeDb": 1.0,
+   "noImmediateRepeat": true,
+   "variations": [
+    {
+     "file": "sfx_rotate_01",
+     "seconds": 0.09,
+     "lufs": -29.0,
+     "truePeak_dBTP": -8.57,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3878,
+      "m4a": 1920
+     },
+     "files": [
+      "sfx/sfx_rotate_01.ogg",
+      "sfx/sfx_rotate_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_rotate_02",
+     "seconds": 0.09,
+     "lufs": -29.0,
+     "truePeak_dBTP": -9.15,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3862,
+      "m4a": 1957
+     },
+     "files": [
+      "sfx/sfx_rotate_02.ogg",
+      "sfx/sfx_rotate_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_rotate_03",
+     "seconds": 0.09,
+     "lufs": -29.0,
+     "truePeak_dBTP": -8.94,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3879,
+      "m4a": 1931
+     },
+     "files": [
+      "sfx/sfx_rotate_03.ogg",
+      "sfx/sfx_rotate_03.m4a"
+     ]
+    },
+    {
+     "file": "sfx_rotate_04",
+     "seconds": 0.09,
+     "lufs": -29.0,
+     "truePeak_dBTP": -9.63,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3871,
+      "m4a": 1939
+     },
+     "files": [
+      "sfx/sfx_rotate_04.ogg",
+      "sfx/sfx_rotate_04.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "softdrop": {
+   "purpose": "Soft drop step (Down key held)",
+   "trigger": "index.html keydown arrowdown, only when g.softDrop() returns true",
+   "rank": 12,
+   "volume": 0.8,
+   "maxVoices": 1,
+   "cooldownSec": 0.045,
+   "randomPitchSemitones": 1.0,
+   "randomVolumeDb": 1.0,
+   "noImmediateRepeat": true,
+   "variations": [
+    {
+     "file": "sfx_softdrop_01",
+     "seconds": 0.025,
+     "lufs": -36.9,
+     "truePeak_dBTP": -11.08,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3586,
+      "m4a": 1261
+     },
+     "files": [
+      "sfx/sfx_softdrop_01.ogg",
+      "sfx/sfx_softdrop_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_softdrop_02",
+     "seconds": 0.025,
+     "lufs": -36.9,
+     "truePeak_dBTP": -10.98,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3587,
+      "m4a": 1263
+     },
+     "files": [
+      "sfx/sfx_softdrop_02.ogg",
+      "sfx/sfx_softdrop_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_softdrop_03",
+     "seconds": 0.025,
+     "lufs": -36.5,
+     "truePeak_dBTP": -11.0,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3596,
+      "m4a": 1257
+     },
+     "files": [
+      "sfx/sfx_softdrop_03.ogg",
+      "sfx/sfx_softdrop_03.m4a"
+     ]
+    },
+    {
+     "file": "sfx_softdrop_04",
+     "seconds": 0.025,
+     "lufs": -36.6,
+     "truePeak_dBTP": -10.31,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 1,
+     "bytes": {
+      "ogg": 3589,
+      "m4a": 1259
+     },
+     "files": [
+      "sfx/sfx_softdrop_04.ogg",
+      "sfx/sfx_softdrop_04.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "start": {
+   "purpose": "New game starts",
+   "trigger": "index.html startGame() (Enter, start/game-over overlay click)",
+   "rank": 5,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0.3,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_start",
+     "seconds": 1.4,
+     "lufs": -18.0,
+     "truePeak_dBTP": -5.35,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 15353,
+      "m4a": 15468
+     },
+     "files": [
+      "sfx/sfx_start.ogg",
+      "sfx/sfx_start.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "tetris": {
+   "purpose": "4 lines - TETRIS! (hero)",
+   "trigger": "game.onEvent \"clear\" with data.count === 4 (fx.js shows TETRIS! + shake)",
+   "rank": 1,
+   "volume": 1.0,
+   "maxVoices": 1,
+   "cooldownSec": 0,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "noImmediateRepeat": false,
+   "variations": [
+    {
+     "file": "sfx_tetris",
+     "seconds": 1.9,
+     "lufs": -14.1,
+     "truePeak_dBTP": -1.2,
+     "firstSample": 0.0,
+     "lastSample": 0.0,
+     "channels": 2,
+     "bytes": {
+      "ogg": 19470,
+      "m4a": 20172
+     },
+     "files": [
+      "sfx/sfx_tetris.ogg",
+      "sfx/sfx_tetris.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  }
+ },
+ "music_info": {
+  "game": {
+   "bpm": 120,
+   "bars": 80,
+   "samples": 7680000,
+   "seconds": 160.0,
+   "sections": [
+    [
+     "Intro",
+     0,
+     8
+    ],
+    [
+     "A",
+     8,
+     16
+    ],
+    [
+     "B",
+     24,
+     16
+    ],
+    [
+     "A'",
+     40,
+     16
+    ],
+    [
+     "C (breakdown)",
+     56,
+     8
+    ],
+    [
+     "B'",
+     64,
+     16
+    ]
+   ],
+   "prog": [
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Dm",
+    "F",
+    "C",
+    "G",
+    "Dm",
+    "F",
+    "E",
+    "E",
+    "Dm",
+    "F",
+    "C",
+    "G",
+    "Dm",
+    "F",
+    "E",
+    "E",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "F",
+    "G",
+    "Am",
+    "Am",
+    "F",
+    "G",
+    "E",
+    "E",
+    "Dm",
+    "F",
+    "C",
+    "G",
+    "Dm",
+    "F",
+    "E",
+    "E",
+    "Dm",
+    "F",
+    "C",
+    "G",
+    "Dm",
+    "F",
+    "E",
+    "E"
+   ]
+  },
+  "title": {
+   "bpm": 96,
+   "bars": 16,
+   "samples": 1920000,
+   "seconds": 40.0,
+   "prog": [
+    "F",
+    "G",
+    "Am",
+    "Am",
+    "F",
+    "G",
+    "E",
+    "E",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G"
+   ]
+  },
+  "sting": {
+   "seconds": 3.6
+  }
+ },
+ "decoderOffsetsSamples": {
+  "music_game_full.ogg": 0,
+  "music_game_full.m4a": 0,
+  "music_title_loop.ogg": 0,
+  "music_title_loop.m4a": 0
+ }
+}

@@ -137,6 +137,7 @@
     </style>
     <link rel="stylesheet" href="mobile.css">
     <link rel="stylesheet" href="art.css">
+    <link rel="stylesheet" href="effects.css">
 </head>
 <body>
     <div class="container">
@@ -193,6 +194,8 @@
     <script src="core.js"></script>
     <script src="touch.js"></script>
     <script src="fx.js"></script>
+    <script src="post.js"></script>
+    <script src="audio.js"></script>
     <script>
         'use strict';
 
@@ -220,12 +223,10 @@
         };
 
         let g = createGame(); window.game = g;
-        let actx = null;
         let bestScore = localStorage.getItem('neonstack.best') || 0;
         bestDisplay.textContent = bestScore;
         let phase = 'start';
         let lastTimestamp = 0;
-        let muted = false;
         let cellSize = 24;
 
         function resizeBoard() {
@@ -337,29 +338,15 @@
         function attachEvents(game) {
             game.onEvent = (name, data) => {
                 if (window.onNeonEvent) window.onNeonEvent(name, data);
+                audio.event(name, data);
                 switch (name) {
-                    case 'lock':
-                        tone(90, 0.06, 'sine', 0.06);
-                        break;
-                    case 'clear':
-                        const notes = [523, 659, 784, 1047];
-                        for (let i = 0; i < data.count; i++) {
-                            tone(notes[i], 0.07, 'square', 0.05);
-                        }
-                        if (data.count === 4) {
-                            tone(1568, 0.07, 'square', 0.05);
-                        }
-                        break;
                     case 'harddrop':
-                        tone(120, 0.12, 'sine', 0.12, 0, 50);
                         shakeBoard();
                         break;
                     case 'levelup':
-                        tone(660, 0.25, 'triangle', 0.06, 0, 1320);
                         showFloatingText(`LEVEL ${data}`, 1000);
                         break;
                     case 'gameover':
-                        tone(440, 0.8, 'sawtooth', 0.06, 0, 110);
                         if (g.state.score > bestScore) {
                             bestScore = g.state.score;
                             localStorage.setItem('neonstack.best', bestScore);
@@ -374,6 +361,9 @@
                         break;
                 }
             };
+
+            const baseToggle = game.togglePause;
+            game.togglePause = function () { const r = baseToggle(); audio.setPaused(game.state.paused, document.hidden); return r; };
         }
 
         function startGame() {
@@ -382,39 +372,38 @@
             attachEvents(g);
             phase = 'play';
             showOverlay(null);
+            audio.startGame(1);
+        }
+let lastUI = 0;
+        function gameLoop(timestamp) {
+          if (phase === 'play' && !g.state.paused) {
+            const dt = Math.min(timestamp - lastTimestamp, 100);
+            g.tick(dt);
+            drawBoard();
+            if (timestamp - lastUI >= 50) {
+              updateUI();
+              lastUI = timestamp;
+            }
+          }
+          lastTimestamp = timestamp;
+          requestAnimationFrame(gameLoop);
         }
 
-        function gameLoop(timestamp) {
-            if (phase === 'play' && !g.state.paused) {
-                const dt = timestamp - lastTimestamp;
-                if (dt >= 50) {
-                    g.tick(dt);
-                    drawBoard();
-                    updateUI();
-                    lastTimestamp = timestamp;
-                }
-            }
-            requestAnimationFrame(gameLoop);
+        const audio = createAudio({ AudioContext: window.AudioContext || window.webkitAudioContext, fetch: (u) => fetch(u), storage: window.localStorage, canPlayType: (t) => document.createElement('audio').canPlayType(t), random: Math.random, onMute: (m) => updateSoundLabel(m) });
+
+        function updateSoundLabel(m) {
+            soundLabel.textContent = m ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+            soundLabel.setAttribute('aria-pressed', String(m));
+            soundLabel.setAttribute('title', m ? 'Sound off - tap to turn on' : 'Sound on - tap to mute');
         }
 
         function ensureAudio() {
-            if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-            if (actx.state === 'suspended') actx.resume();
+            audio.unlock();
         }
 
-        function tone(freq, dur, type = 'square', vol = 0.05, when = 0, slideTo = null) {
-            if (!actx || muted) return;
-            const t = actx.currentTime + when;
-            const o = actx.createOscillator(), gn = actx.createGain();
-            o.type = type;
-            o.frequency.setValueAtTime(freq, t);
-            if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-            gn.gain.setValueAtTime(vol, t);
-            gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-            o.connect(gn).connect(actx.destination);
-            o.start(t);
-            o.stop(t + dur + 0.02);
-        }
+        audio.bindDom(document);
+        updateSoundLabel(audio.isMuted());
+        audio.showTitle();
 
         function shakeBoard() {
             const container = document.querySelector('.container');
@@ -453,8 +442,7 @@
         }
 
         function toggleMute() {
-            muted = !muted;
-            soundLabel.textContent = muted ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+            audio.toggleMute();
         }
 
         document.addEventListener('keydown', (e) => {
@@ -469,34 +457,30 @@
             switch (e.key.toLowerCase()) {
                 case 'arrowleft':
                     g.moveLeft();
-                    tone(220, 0.03, 'square', 0.015);
                     break;
                 case 'arrowright':
                     g.moveRight();
-                    tone(220, 0.03, 'square', 0.015);
                     break;
                 case 'arrowdown':
-                    g.softDrop();
-                    tone(220, 0.03, 'square', 0.015);
+                    if (g.softDrop()) audio.softDrop();
                     break;
                 case ' ':
+                    audio.hardDrop(true);
                     g.hardDrop();
+                    audio.hardDrop(false);
                     break;
                 case 'arrowup':
                 case 'x':
                     g.rotateCW();
-                    tone(440, 0.05, 'triangle', 0.04);
                     break;
                 case 'z':
                 case 'control':
                     g.rotateCCW();
-                    tone(440, 0.05, 'triangle', 0.04);
                     break;
                 case 'c':
                 case 'shift':
                     if (g.state.canHold) {
                         g.hold();
-                        tone(220, 0.03, 'square', 0.015);
                     }
                     break;
                 case 'p':
@@ -506,7 +490,6 @@
                     break;
             }
         });
-
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && phase === 'play' && !g.state.paused) {
                 g.togglePause();

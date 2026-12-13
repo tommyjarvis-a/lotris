@@ -4,6 +4,7 @@ function createFx(canvas, opts) {
   let anims = [];      // { rows, colors, t }  t = scaled ms since start
   let particles = [];  // { x, y, vx, vy, age, life, size, color, kind, rot, vr }
   let shake = null;    // { t } or null
+  let flashes = [];    // { t, dur, strength, color, x0, x1, row } brief light flashes (hard drop, line clear)
   // Art (LoTris <3 art pass): 12-frame beam sheet, 4 glass shards and a spark, all white art tinted at runtime.
   const BEAM_W = 1200, BEAM_H = 360, BEAM_FRAMES = 12, BEAM_MS = 27;  // frame i is the BEAM_W x BEAM_H block at (0, i*BEAM_H)
   const ART = 'assets/fx/';
@@ -12,8 +13,9 @@ function createFx(canvas, opts) {
   const tintCache = new Map();  // key kind+color -> 64x64 canvas
   const fx = {
     timeScale: 1,
-    get running() { return anims.length > 0 || particles.length > 0 || shake !== null; },
-    setSize, start
+    get running() { return anims.length > 0 || particles.length > 0 || shake !== null || flashes.length > 0; },
+    get flashLevel() { let m = 0; for (const f of flashes) m = Math.max(m, f.strength * Math.pow(1 - f.t / f.dur, 2)); return m; },
+    setSize, start, flash
   };
 
   function img(src) {
@@ -42,6 +44,63 @@ function createFx(canvas, opts) {
     ctx.fillRect(0, 0, 64, 64);
     tintCache.set(key, canvas);
     return canvas;
+  }
+
+  function hexA(hex, a) {
+    return 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + Math.max(0, a) + ')';
+  }
+
+  function addFlash(o) {
+    flashes.push({
+      t: 0,
+      dur: o.dur || 220,
+      strength: o.strength == null ? 0.4 : o.strength,
+      color: o.color || '#ffffff',
+      x0: o.x0 == null ? null : o.x0,
+      x1: o.x1 == null ? null : o.x1,
+      row: o.row == null ? null : o.row
+    });
+  }
+
+  function drawFlash(f) {
+    const a = f.strength * Math.pow(1 - f.t / f.dur, 2);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (f.x0 === null) {
+      ctx.fillStyle = hexA(f.color, a * 0.5);
+      ctx.fillRect(0, 0, cell * 10, cell * 20);
+    } else {
+      const left = f.x0 * cell;
+      const w = (f.x1 - f.x0 + 1) * cell;
+      const bottom = (f.row + 1) * cell;
+      const top = Math.max(0, bottom - cell * 7);
+
+      const lg = ctx.createLinearGradient(0, top, 0, bottom);
+      lg.addColorStop(0, hexA(f.color, 0));
+      lg.addColorStop(1, hexA(f.color, a * 0.55));
+      ctx.fillStyle = lg;
+      ctx.fillRect(left, top, w, bottom - top);
+
+      const rg = ctx.createRadialGradient(left + w / 2, bottom, 0, left + w / 2, bottom, cell * 3);
+      rg.addColorStop(0, hexA('#ffffff', a * 0.6));
+      rg.addColorStop(1, hexA(f.color, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(left + w / 2 - cell * 3, bottom - cell * 3, cell * 6, cell * 6);
+
+      ctx.fillStyle = hexA(f.color, a * 0.08);
+      ctx.fillRect(0, 0, cell * 10, cell * 20);
+    }
+
+    ctx.restore();
+  }
+
+  function flash(o) {
+    addFlash(o || {});
+    if (!raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(step);
+    }
   }
 
   function setSize(c, d) {
@@ -87,6 +146,7 @@ function createFx(canvas, opts) {
     var dt = (now - last) * fx.timeScale; last = now;
     anims = anims.filter(anim => (anim.t += dt) <= 320);
     particles = particles.filter(particle => (particle.age += dt) < particle.life);
+    flashes = flashes.filter(f => (f.t += dt) < f.dur);
     for (let particle of particles) {
       particle.x += particle.vx * dt / 1000;
       particle.y += particle.vy * dt / 1000;
@@ -195,6 +255,9 @@ function createFx(canvas, opts) {
       for (let i = 0; i < anim.rows.length; i++) {
         drawBeam(anim, i);
       }
+    }
+    for (let f of flashes) {
+      drawFlash(f);
     }
     for (let particle of particles) {
       drawParticle(particle);

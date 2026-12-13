@@ -1,4 +1,6 @@
 var { createGame } = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines the global createGame
+var { createGestures } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the global createGestures
+var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio; // browser: audio.js defines window.LotrisAudio
 let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('FAIL', m);} };
 function seeded(s){ return ()=>{ s=(s*1664525+1013904223)%4294967296; return s/4294967296; }; }
 try {
@@ -61,5 +63,908 @@ g.togglePause(); ok(!g.moveLeft()&&g.state.paused,'paused blocks'); g.togglePaus
   }
   for(let i=0;i<types.length;i++) for(let j=i+1;j<types.length;j++) for(const s of sig[types[i]]) ok(!sig[types[j]].has(s), types[i]+' and '+types[j]+' share a rotation shape');
 }
+// ---- touch gestures (createGestures in touch.js) ----
+function mock(enabled) {
+  const calls = { left: 0, right: 0, rotate: 0, hardDrop: 0, softDrop: 0, hold: 0, restore: 0 };
+  const h = { cell: () => 30, enabled: () => enabled !== false, snapshot: () => 'S', restore: () => { calls.restore++; return true; } };
+  ['left', 'right', 'rotate', 'hardDrop', 'softDrop', 'hold'].forEach(k => { h[k] = () => { calls[k]++; }; });
+  return { h, calls, gs: createGestures(h) };
+}
+function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); }
+// TODO 1 tap: down(1,100,100,0), tick 0..50, up at 60 -> rotate 1, softDrop 0, hardDrop 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 50);
+  gs.up(1, 100, 100, 60);
+  ok(calls.rotate === 1, 'rotate 1');
+  ok(calls.softDrop === 0, 'softDrop 0');
+  ok(calls.hardDrop === 0, 'hardDrop 0');
+}
+
+// TODO 2 hold timing: down at 0; ticks 0..140 -> softDrop 0; tick(150) -> softDrop 1; ticks 160..1150 -> softDrop between 19 and 22 (about 20 rows per second); up at 1160 -> rotate 0; ticks 1200..2000 -> softDrop unchanged after release.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 140);
+  ok(calls.softDrop === 0, 'softDrop 0');
+  ticks(gs, 150, 1150);
+  ok(calls.softDrop >= 19 && calls.softDrop <= 22, 'softDrop between 19 and 22');
+  gs.up(1, 100, 100, 1160);
+  ok(calls.rotate === 0, 'rotate 0');
+  const before = calls.softDrop;
+  ticks(gs, 1200, 2000);
+  ok(calls.softDrop === before, 'softDrop unchanged after release');
+}
+
+// TODO 3 short press is not a hold: down 0, ticks 0..120, up at 130 -> softDrop 0 and rotate 1.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 120);
+  gs.up(1, 100, 100, 130);
+  ok(calls.softDrop === 0, 'softDrop 0');
+  ok(calls.rotate === 1, 'rotate 1');
+}
+
+// TODO 4 hold with slight drift: down(1,100,100,0); move to (106,104) at t=40 and (96,108) at t=90; ticks 0..400 -> softDrop >= 5, left 0, right 0; up at 410 -> rotate 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  gs.move(1, 106, 104, 40);
+  gs.move(1, 96, 108, 90);
+  ticks(gs, 0, 400);
+  ok(calls.softDrop >= 5, 'softDrop >= 5');
+  ok(calls.left === 0, 'left 0');
+  ok(calls.right === 0, 'right 0');
+  gs.up(1, 96, 108, 410);
+  ok(calls.rotate === 0, 'rotate 0');
+}
+
+// TODO 5 swipe is not a hold: down(1,100,100,0); move to (120,100) at 20 and (135,100) at 40; ticks 0..600 -> right 1, softDrop 0; up at 610 -> rotate 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  gs.move(1, 120, 100, 20);
+  gs.move(1, 135, 100, 40);
+  ticks(gs, 0, 600);
+  ok(calls.right === 1, 'right 1');
+  ok(calls.softDrop === 0, 'softDrop 0');
+  gs.up(1, 135, 100, 610);
+  ok(calls.rotate === 0, 'rotate 0');
+}
+
+// TODO 6 swipe up holds: down(1,100,200,0); move to (102,130) at 60; ticks 0..400 -> hold 1, softDrop 0; up -> rotate 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 200, 0);
+  gs.move(1, 102, 130, 60);
+  ticks(gs, 0, 400);
+  ok(calls.hold === 1, 'hold 1');
+  ok(calls.softDrop === 0, 'softDrop 0');
+  gs.up(1, 102, 130, 410);
+  ok(calls.rotate === 0, 'rotate 0');
+}
+
+// TODO 7 double tap (mock): tap at 0/50 then second press at 200 near (105,103), up at 240 -> rotate 1, restore 1, hardDrop 1.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 50);
+  gs.up(1, 100, 100, 60);
+  gs.down(1, 105, 103, 200);
+  ticks(gs, 200, 240);
+  gs.up(1, 105, 103, 240);
+  ok(calls.rotate === 1, 'rotate 1');
+  ok(calls.restore === 1, 'restore 1');
+  ok(calls.hardDrop === 1, 'hardDrop 1');
+}
+
+// TODO 8 slow second tap: taps at 0/50 and 400/450 -> rotate 2, hardDrop 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 50);
+  gs.up(1, 100, 100, 60);
+  gs.down(1, 100, 100, 400);
+  ticks(gs, 400, 450);
+  gs.up(1, 100, 100, 460);
+  ok(calls.rotate === 2, 'rotate 2');
+  ok(calls.hardDrop === 0, 'hardDrop 0');
+}
+
+// TODO 9 far second tap: tap at (100,100) 0/50, tap at (200,100) 150/200 -> rotate 2, hardDrop 0.
+{
+  const { h, calls, gs } = mock();
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 50);
+  gs.up(1, 100, 100, 60);
+  gs.down(1, 200, 100, 150);
+  ticks(gs, 150, 200);
+  gs.up(1, 200, 100, 210);
+  ok(calls.rotate === 2, 'rotate 2');
+  ok(calls.hardDrop === 0, 'hardDrop 0');
+}
+
+// TODO 10 disabled: mock(false); down returns false; up, ticks 0..500 -> all calls 0.
+{
+  const { h, calls, gs } = mock(false);
+  ok(!gs.down(1, 100, 100, 0), 'down returns false');
+  gs.up(1, 100, 100, 60);
+  ticks(gs, 0, 500);
+  ok(calls.rotate === 0, 'rotate 0');
+  ok(calls.softDrop === 0, 'softDrop 0');
+  ok(calls.hardDrop === 0, 'hardDrop 0');
+  ok(calls.left === 0, 'left 0');
+  ok(calls.right === 0, 'right 0');
+  ok(calls.hold === 0, 'hold 0');
+  ok(calls.restore === 0, 'restore 0');
+}
+
+// TODO 11 real game double tap: let g1 = createGame(seeded(11)) and g2 = createGame(seeded(11)); if g1.state.current.type is 'O' call g1.hardDrop() and g2.hardDrop() first.
+//   h for g1: { cell: () => 30, enabled: () => true, rotate: () => g1.rotateCW(), hardDrop: () => g1.hardDrop(), softDrop: () => g1.softDrop(), left: () => g1.moveLeft(), right: () => g1.moveRight(), hold: () => g1.hold(), snapshot: () => g1.snapshot(), restore: s => g1.restore(s) }
+//   const rot0 = g1.state.current.rot; tap at 0/50 -> ok(g1.state.current.rot !== rot0, 'first tap rotates instantly');
+//   second tap 150/190 -> then g2.hardDrop(); ok(JSON.stringify(g1.state.board) === JSON.stringify(g2.state.board), 'double tap undoes the rotation and hard-drops');
+{
+  const g1 = createGame(seeded(11));
+  const g2 = createGame(seeded(11));
+  if (g1.state.current.type === 'O') {
+    g1.hardDrop();
+    g2.hardDrop();
+  }
+  const h = {
+    cell: () => 30,
+    enabled: () => true,
+    rotate: () => g1.rotateCW(),
+    hardDrop: () => g1.hardDrop(),
+    softDrop: () => g1.softDrop(),
+    left: () => g1.moveLeft(),
+    right: () => g1.moveRight(),
+    hold: () => g1.hold(),
+    snapshot: () => g1.snapshot(),
+    restore: s => g1.restore(s)
+  };
+  const rot0 = g1.state.current.rot;
+  const gs = createGestures(h);
+  gs.down(1, 100, 100, 0);
+  ticks(gs, 0, 50);
+  gs.up(1, 100, 100, 60);
+  ok(g1.state.current.rot !== rot0, 'first tap rotates instantly');
+  gs.down(1, 100, 100, 150);
+  ticks(gs, 150, 190);
+  gs.up(1, 100, 100, 200);
+  g2.hardDrop();
+  ok(JSON.stringify(g1.state.board) === JSON.stringify(g2.state.board), 'double tap undoes the rotation and hard-drops');
+}
+
+// TODO 12 restore after a lock fails: g = createGame(seeded(12)); const s = g.snapshot(); g.hardDrop(); ok(g.restore(s) === false, 'restore refused after the piece locked');
+{
+  const g = createGame(seeded(12));
+  const s = g.snapshot();
+  g.hardDrop();
+  ok(g.restore(s) === false, 'restore refused after the piece locked');
+}
 } catch(e){ fail++; console.log('CRASH', e.stack.split('\n').slice(0,3).join(' | ')); }
+
+// ---- audio wiring tests (calls 39+): helpers, then the blocks, run inside an async function so promise work can finish
+function mockCtx() {
+  const log = { sources: [], gains: [] };
+  const param = (v) => ({ value: v, calls: [], setTargetAtTime(x, t, tc) { this.calls.push(['target', x, t, tc]); this.value = x; }, setValueAtTime(x, t) { this.calls.push(['set', x, t]); this.value = x; }, linearRampToValueAtTime(x, t) { this.calls.push(['ramp', x, t]); }, cancelScheduledValues() {} });
+  const ctx = {
+    currentTime: 0, state: 'suspended', destination: { name: 'destination' }, resumed: 0, suspended: 0, log,
+    resume() { this.state = 'running'; this.resumed++; return Promise.resolve(); },
+    suspend() { this.state = 'suspended'; this.suspended++; return Promise.resolve(); },
+    createGain() { const n = { gain: param(1), connect(d) { n.to = d; return d; } }; log.gains.push(n); return n; },
+    createBuffer(c, len, rate) { return { duration: len / rate, length: len, url: 'silent' }; },
+    createBufferSource() { const s = { buffer: null, loop: false, loopStart: 0, loopEnd: 0, playbackRate: param(1), started: null, stopped: null, connect(d) { s.to = d; return d; }, start(when, off) { s.started = { when, off }; }, stop(w) { s.stopped = (w === undefined ? ctx.currentTime : w); } }; log.sources.push(s); return s; },
+    decodeAudioData(ab, ok) { const b = { duration: 2, url: ab.url }; if (ok) ok(b); return Promise.resolve(b); }
+  };
+  return ctx;
+}
+// opts: { fail(url) -> bool, canPlayType, random, onMute }. Returns { env, store, fetched, ctxs }.
+function mockEnv(opts) {
+  opts = opts || {}; const store = {}, fetched = [], ctxs = [];
+  const env = {
+    AudioContext: function () { const c = mockCtx(); ctxs.push(c); return c; },
+    fetch: (u) => { fetched.push(u); return Promise.resolve({ ok: !(opts.fail && opts.fail(u)), arrayBuffer: () => Promise.resolve(Object.assign(new ArrayBuffer(8), { url: u })) }); },
+    storage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    canPlayType: opts.canPlayType || (() => 'probably'), random: opts.random || (() => 0.5), onMute: opts.onMute
+  };
+  return { env, store, fetched, ctxs };
+}
+const tick = () => new Promise((r) => setTimeout(r, 25));
+const near = (a, b, e) => Math.abs(a - b) < (e || 1e-6);
+var stems = (ctx) => ctx.log.sources.filter((s) => s.loop && s.buffer.url.indexOf('music_game_') >= 0 && s.stopped === null);
+var lastTarget = (s) => { const c = s.to.gain.calls.filter((x) => x[0] === 'target'); return c[c.length - 1][1]; };
+var lastRamp = (s) => { const c = s.playbackRate.calls.filter((x) => x[0] === 'ramp'); return c[c.length - 1]; };
+(async () => {
+try {
+{
+  const formats = ['', 'probably', 'maybe', 'no'];
+  const results = ['m4a', 'ogg', 'ogg', 'm4a'];
+  for (let i = 0; i < formats.length; i++) {
+    const result = A.pickFormat(() => formats[i]);
+    ok(result === results[i], `pickFormat: ${formats[i]} should return ${results[i]}`);
+  }
+}
+
+{
+  const url1 = A.urlFor('music_title_loop', 'ogg');
+  const url2 = A.urlFor('sfx_move_01', 'm4a');
+  ok(url1 === 'audio/music/music_title_loop.ogg', `urlFor('music_title_loop','ogg') should return 'audio/music/music_title_loop.ogg'`);
+  ok(url2 === 'audio/sfx/sfx_move_01.m4a', `urlFor('sfx_move_01','m4a') should return 'audio/sfx/sfx_move_01.m4a'`);
+}
+
+{
+  const targets1 = A.stemTargets(1, false);
+  const targets2 = A.stemTargets(2, false);
+  const targets3 = A.stemTargets(3, false);
+  const targets12 = A.stemTargets(12, false);
+  const targets1p = A.stemTargets(1, true);
+  const targets3p = A.stemTargets(3, true);
+  ok(JSON.stringify(targets1) === JSON.stringify([1, 1, 0, 0]), `stemTargets(1, false) should return [1,1,0,0]`);
+  ok(JSON.stringify(targets2) === JSON.stringify([1, 1, 1, 0]), `stemTargets(2, false) should return [1,1,1,0]`);
+  ok(JSON.stringify(targets3) === JSON.stringify([1, 1, 1, 1]), `stemTargets(3, false) should return [1,1,1,1]`);
+  ok(JSON.stringify(targets12) === JSON.stringify([1, 1, 1, 1]), `stemTargets(12, false) should return [1,1,1,1]`);
+  ok(near(targets1p[0], 0.35) && near(targets1p[1], 0.35) && near(targets1p[2], 0) && near(targets1p[3], 0), `stemTargets(1, true) should return [0.35,0.35,0,0]`);
+  ok(near(targets3p[0], 0.35) && near(targets3p[1], 0.35) && near(targets3p[2], 0.35) && near(targets3p[3], 0.35), `stemTargets(3, true) should return [0.35,0.35,0.35,0.35]`);
+}
+
+{
+  const rndValues = [0, 0.24, 0.26, 0.5, 0.74, 0.76, 0.99];
+  for (let last = 0; last < 4; last++) {
+    for (const rnd of rndValues) {
+      const rndFn = () => rnd;
+      const result = A.pickVariant(4, last, rndFn);
+      ok(result >= 0 && result < 4 && result !== last, `pickVariant(4, ${last}, ${rnd}) should return an integer in 0..3 and differ from ${last}`);
+    }
+  }
+  ok(A.pickVariant(1, 0, () => 0.9) === 0, `pickVariant(1, 0, () => 0.9) should return 0`);
+}
+
+{
+  const rates = [0, 12, -12, 1];
+  const results = [1, 2, 0.5, Math.pow(2, 1 / 12)];
+  for (let i = 0; i < rates.length; i++) {
+    const result = A.semisToRate(rates[i]);
+    ok(near(result, results[i]), `semisToRate(${rates[i]}) should be near ${results[i]}`);
+  }
+}
+
+{
+  const st = { lastClear: 0, hardDrop: false };
+  const events = A.planEvent('clear', { count: 4 }, st);
+  ok(JSON.stringify(events) === JSON.stringify([{ id: 'tetris', delay: 0 }]), `planEvent('clear', { count: 4 }, st) should return [{ id: 'tetris', delay: 0 }]`);
+  ok(st.lastClear === 4, `st.lastClear should be 4 after clear with count 4`);
+  const levelup1 = A.planEvent('levelup', {}, st);
+  ok(near(levelup1[0].delay, 0.6), `planEvent('levelup', {}, st) should return delay 0.6`);
+  const events2 = A.planEvent('clear', { count: 2 }, st);
+  ok(events2[0].id === 'clear_2', `planEvent('clear', { count: 2 }, st) should return id 'clear_2'`);
+  const levelup2 = A.planEvent('levelup', {}, st);
+  ok(near(levelup2[0].delay, 0.35), `planEvent('levelup', {}, st) should return delay 0.35`);
+  const events3 = A.planEvent('clear', { count: 1 }, st);
+  ok(events3[0].id === 'clear_1', `planEvent('clear', { count: 1 }, st) should return id 'clear_1'`);
+  const events4 = A.planEvent('clear', { count: 3 }, st);
+  ok(events4[0].id === 'clear_3', `planEvent('clear', { count: 3 }, st) should return id 'clear_3'`);
+  st.lastClear = 0;
+  const levelup3 = A.planEvent('levelup', {}, st);
+  ok(levelup3.length === 1 && levelup3[0].id === 'levelup' && levelup3[0].delay === 0, `planEvent('levelup', {}, st) should return one levelup entry with delay 0 when st.lastClear is 0`);
+}
+
+{
+  const st = { hardDrop: true };
+  const lock1 = A.planEvent('lock', {}, st);
+  ok(lock1.length === 0, `planEvent('lock', {}, st) should return [] when st.hardDrop is true`);
+  ok(st.lastClear === 0, `st.lastClear should be 0 after lock with hardDrop true`);
+  st.hardDrop = false;
+  const lock2 = A.planEvent('lock', {}, st);
+  ok(JSON.stringify(lock2) === JSON.stringify([{ id: 'lock', delay: 0 }]), `planEvent('lock', {}, st) should return [{ id: 'lock', delay: 0 }] when st.hardDrop is false`);
+  const names = ['move', 'rotate', 'hold', 'harddrop', 'gameover', 'softdrop', 'start', 'pause', 'resume'];
+  for (const name of names) {
+    const event = A.planEvent(name, {}, st);
+    ok(event.length === 1 && event[0].id === name, `planEvent('${name}', {}, st) should return [{ id: '${name}', delay: 0 }]`);
+  }
+  const unknown = A.planEvent('unknown', {}, st);
+  ok(unknown.length === 0, `planEvent('unknown', {}, st) should return []`);
+}
+
+{
+  const keys = Object.keys(A.SFX).sort();
+  const expectedKeys = ['clear_1', 'clear_2', 'clear_3', 'gameover', 'harddrop', 'hold', 'levelup', 'lock', 'move', 'pause', 'resume', 'rotate', 'softdrop', 'start', 'tetris'];
+  const totalFiles = Object.values(A.SFX).reduce((sum, entry) => sum + entry.files.length, 0);
+  ok(JSON.stringify(keys) === JSON.stringify(expectedKeys), `Object.keys(SFX).sort() should equal ${JSON.stringify(expectedKeys)}`);
+  ok(totalFiles === 29, `Total number of files over all entries should be 29`);
+  ok(A.SFX.harddrop.files.length === 3, `harddrop should have 3 files`);
+  const fourFilesEvents = ['lock', 'rotate', 'move', 'softdrop'];
+  for (const event of fourFilesEvents) {
+    ok(A.SFX[event].files.length === 4, `${event} should have 4 files`);
+  }
+  for (const entry of Object.values(A.SFX)) {
+    for (const file of entry.files) {
+      ok(file.startsWith('sfx_'), `Every file id should start with 'sfx_'`);
+    }
+  }
+}
+
+{
+  const levels = [1, 2, 6, 9, 10, 50, 0];
+  const results = [1, 1.03, 1.15, 1.24, 1.25, 1.25, 1];
+  for (let i = 0; i < levels.length; i++) {
+    const result = A.rateForLevel(levels[i]);
+    ok(near(result, results[i]), `rateForLevel(${levels[i]}) should be near ${results[i]}`);
+  }
+}
+
+{
+  const c = { currentTime: 0 };
+  const clock = A.createMusicClock(c);
+  clock.reset(1);
+  c.currentTime = 10;
+  ok(near(clock.position(), 10), `position() should be near 10`);
+  clock.rampTo(1.03, A.RATE_RAMP);
+  c.currentTime = 10.25;
+  ok(near(clock.current(), 1.015), `current() should be near 1.015`);
+  ok(near(clock.position(), 10.251875), `position() should be near 10.251875`);
+  c.currentTime = 10.5;
+  ok(near(clock.current(), 1.03), `current() should be near 1.03`);
+  ok(near(clock.position(), 10.5075), `position() should be near 10.5075`);
+  c.currentTime = 20.5;
+  ok(near(clock.position(), 20.8075), `position() should be near 20.8075`);
+  ok(clock.target() === 1.03, `target() should be 1.03`);
+  clock.reset(1);
+  ok(near(clock.position(), 0), `position() should be 0 after reset`);
+  ok(near(clock.current(), 1), `current() should be 1 after reset`);
+}
+
+
+{
+  const { env, fetched } = mockEnv();
+  const ctx = mockCtx();
+  const L = A.createLoader(ctx, env.fetch, 'ogg');
+  const p1 = L.load('sfx_hold');
+  const p2 = L.load('sfx_hold');
+  const [b1, b2] = await Promise.all([p1, p2]);
+  ok(b1 && b1 === b2, 'load same audio twice resolves to the same buffer');
+  ok(fetched.length === 1 && fetched[0] === 'audio/sfx/sfx_hold.ogg', 'fetched has exactly one entry');
+  ok(L.get('sfx_hold') === b1, 'L.get returns the loaded buffer');
+  ok(L.get('nope') === null, 'L.get returns null for non-existent audio');
+}
+
+{
+  const { env, fetched } = mockEnv({ fail: (u) => u.indexOf('sfx_hold') >= 0 });
+  const ctx = mockCtx();
+  const L = A.createLoader(ctx, env.fetch, 'ogg');
+  const b = await L.load('sfx_hold');
+  ok(b === null, 'load fails and resolves to null');
+  ok(L.status().failed.includes('sfx_hold'), 'status().failed includes the failed audio');
+}
+
+{
+  const { env, fetched } = mockEnv();
+  const ctx = mockCtx();
+  const L = A.createLoader(ctx, env.fetch, 'ogg');
+  const calls = [];
+  await L.loadGroups([['sfx_hold', 'sfx_pause'], ['sfx_start']], (id) => calls.push(id));
+  ok(calls[0] === 'sfx_hold' && calls[1] === 'sfx_pause' && calls[2] === 'sfx_start', 'onLoaded called in the correct order');
+  ok(L.status().loaded.length === 3, 'status().loaded has 3 entries');
+}
+
+{
+  const { env, ctxs } = mockEnv();
+  const a = A.createAudio(env);
+  ok(ctxs.length === 0, 'no AudioContext before unlock');
+  a.unlock();
+  a.unlock(); // second call from a new gesture
+  ok(ctxs.length === 1 && ctxs[0].state === 'running', 'one running AudioContext after unlock');
+  ok(a.status().state === 'running', 'a.status().state is running');
+  const silentSource = ctxs[0].log.sources.find(s => s.buffer.url === 'silent');
+  ok(silentSource && silentSource.started, 'silent iOS buffer source has started');
+}
+
+{
+  const { env, ctxs, fetched } = mockEnv({ canPlayType: () => 'probably' });
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  ok(a.status().ext === 'ogg', 'status().ext is ogg');
+  ok(fetched.length > 0 && fetched.every(u => u.endsWith('.ogg')), 'every fetched url ends with .ogg');
+}
+
+{
+  const { env, ctxs, fetched } = mockEnv({ canPlayType: () => '' });
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  ok(a.status().ext === 'm4a', 'status().ext is m4a');
+  ok(fetched.length > 0 && fetched.every(u => u.endsWith('.m4a')), 'every fetched url ends with .m4a');
+}
+
+{
+  const { env, ctxs, fetched } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  ok(a.status().loaded.length === 35, 'status().loaded has exactly 35 entries');
+  ok(a.status().failed.length === 0, 'status().failed is empty');
+  ok(fetched.includes('audio/music/music_title_loop.ogg'), 'fetched contains music_title_loop.ogg');
+  ok(fetched.includes('audio/music/music_game_L4_lead.ogg'), 'fetched contains music_game_L4_lead.ogg');
+  ok(fetched.includes('audio/sfx/sfx_tetris.ogg'), 'fetched contains sfx_tetris.ogg');
+}
+
+{
+  const { env, ctxs } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  a.showTitle();
+  const titleSource = ctxs[0].log.sources.find(s => s.loop && s.buffer.url.endsWith('music_title_loop.ogg'));
+  ok(titleSource && titleSource.loopStart === 0.5 && titleSource.loopEnd === 40.5 && titleSource.started.off === 0.5, 'title loop source is correct');
+  a.startGame(1);
+  ok(titleSource.stopped !== null, 'title source is stopped');
+  const gameSources = ctxs[0].log.sources.filter(s => s.loop && s.buffer.url.indexOf('music_game_') >= 0);
+  ok(gameSources.length === 4, 'there are 4 new loop sources for the game');
+  const suffixes = ['L1_pads_bass.ogg', 'L2_drums.ogg', 'L3_arps.ogg', 'L4_lead.ogg'];
+  gameSources.forEach((s, i) => {
+    ok(s.loopStart === 0.5 && s.loopEnd === 160.5 && s.started.off === 0.5, `game source ${i} loop points and offset`);
+    ok(s.buffer.url.endsWith(suffixes[i]), `game source ${i} is ${suffixes[i]}`);
+    ok(s.started.when === gameSources[0].started.when, `game source ${i} starts at the same time as the first`);
+  });
+  ok(a.status().engine.want === 'game', 'a.status().engine.want is game');
+}
+
+{
+  const { env, ctxs } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  a.startGame(1);
+  ctxs[0].currentTime = 5;
+  await tick();
+  const gameSources = ctxs[0].log.sources.filter(s => s.loop && s.buffer.url.indexOf('music_game_') >= 0);
+  ok(gameSources.length === 4, 'all 4 stems started after loading');
+  gameSources.forEach((s, i) => {
+    ok(near(s.started.off, 5.5), `late-joining stem ${i} starts at offset 5.5 (same position as the others)`);
+  });
+}
+
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0];
+  a.startGame(1); await tick();
+  ok(stems(ctx).length === 4, '4 stems after startGame(1)');
+  ok(lastTarget(stems(ctx)[0]) === 1 && lastTarget(stems(ctx)[1]) === 1 && lastTarget(stems(ctx)[2]) === 0 && lastTarget(stems(ctx)[3]) === 0, 'lastTarget of the 4 stems are 1,1,0,0');
+  a.event('levelup', 2); await tick();
+  ok(lastTarget(stems(ctx)[0]) === 1 && lastTarget(stems(ctx)[1]) === 1 && lastTarget(stems(ctx)[2]) === 1 && lastTarget(stems(ctx)[3]) === 0, 'lastTarget of the 4 stems are 1,1,1,0 after levelup to 2');
+  a.event('levelup', 3); await tick();
+  ok(lastTarget(stems(ctx)[0]) === 1 && lastTarget(stems(ctx)[1]) === 1 && lastTarget(stems(ctx)[2]) === 1 && lastTarget(stems(ctx)[3]) === 1, 'lastTarget of the 4 stems are 1,1,1,1 after levelup to 3');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0];
+  a.startGame(1); ctx.currentTime = 10; await tick();
+  a.event('levelup', 2); await tick();
+  ok(stems(ctx).length === 4, '4 stems after levelup to 2');
+  ok(lastRamp(stems(ctx)[0])[0] === 'ramp' && near(lastRamp(stems(ctx)[0])[1], 1.03) && near(lastRamp(stems(ctx)[0])[2], 10.5), 'stem 1 has correct ramp after levelup to 2');
+  ok(lastRamp(stems(ctx)[1])[0] === 'ramp' && near(lastRamp(stems(ctx)[1])[1], 1.03) && near(lastRamp(stems(ctx)[1])[2], 10.5), 'stem 2 has correct ramp after levelup to 2');
+  ok(lastRamp(stems(ctx)[2])[0] === 'ramp' && near(lastRamp(stems(ctx)[2])[1], 1.03) && near(lastRamp(stems(ctx)[2])[2], 10.5), 'stem 3 has correct ramp after levelup to 2');
+  ok(lastRamp(stems(ctx)[3])[0] === 'ramp' && near(lastRamp(stems(ctx)[3])[1], 1.03) && near(lastRamp(stems(ctx)[3])[2], 10.5), 'stem 4 has correct ramp after levelup to 2');
+  ok(near(a.status().engine.rate, 1.03), 'status().engine.rate is near 1.03 after levelup to 2');
+  ctx.currentTime = 20; a.event('levelup', 3); await tick();
+  ok(lastRamp(stems(ctx)[0])[0] === 'ramp' && near(lastRamp(stems(ctx)[0])[1], 1.06), 'stem 1 has correct ramp after levelup to 3');
+  ok(lastRamp(stems(ctx)[1])[0] === 'ramp' && near(lastRamp(stems(ctx)[1])[1], 1.06), 'stem 2 has correct ramp after levelup to 3');
+  ok(lastRamp(stems(ctx)[2])[0] === 'ramp' && near(lastRamp(stems(ctx)[2])[1], 1.06), 'stem 3 has correct ramp after levelup to 3');
+  ok(lastRamp(stems(ctx)[3])[0] === 'ramp' && near(lastRamp(stems(ctx)[3])[1], 1.06), 'stem 4 has correct ramp after levelup to 3');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0]; a.startGame(1); await tick();
+  for (let n = 2; n <= 20; n++) {
+    a.event('levelup', n); ctx.currentTime += 1; await tick();
+  }
+  ok(stems(ctx).length === 4, '4 stems after levelup to 20');
+  ok(lastRamp(stems(ctx)[0])[0] === 'ramp' && lastRamp(stems(ctx)[0])[1] === 1.25, 'stem 1 has correct ramp after levelup to 20');
+  ok(lastRamp(stems(ctx)[1])[0] === 'ramp' && lastRamp(stems(ctx)[1])[1] === 1.25, 'stem 2 has correct ramp after levelup to 20');
+  ok(lastRamp(stems(ctx)[2])[0] === 'ramp' && lastRamp(stems(ctx)[2])[1] === 1.25, 'stem 3 has correct ramp after levelup to 20');
+  ok(lastRamp(stems(ctx)[3])[0] === 'ramp' && lastRamp(stems(ctx)[3])[1] === 1.25, 'stem 4 has correct ramp after levelup to 20');
+  ok(near(a.status().engine.rate, 1.25), 'status().engine.rate is 1.25 after levelup to 20');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0];
+  a.showTitle(); await tick();
+  a.startGame(1); await tick();
+  a.event('levelup', 5); await tick();
+  a.event('move'); await tick();
+  const titleSource = ctx.log.sources.find((s) => s.buffer.url.indexOf('music_title_loop') >= 0);
+  const sfxSource = ctx.log.sources.find((s) => s.buffer.url.indexOf('sfx_move') >= 0);
+  ok(titleSource.playbackRate.calls.length === 0 && titleSource.playbackRate.value === 1, 'title source is not sped up');
+  ok(sfxSource.playbackRate.value >= 0.9 && sfxSource.playbackRate.value <= 1.1 && sfxSource.playbackRate.calls.length === 0, 'sfx source is not sped up');
+  a.event('gameover'); await tick();
+  const gameoverSource = ctx.log.sources.find((s) => s.buffer.url.indexOf('music_gameover_sting') >= 0);
+  ok(gameoverSource.playbackRate.calls.length === 0 && gameoverSource.playbackRate.value === 1, 'gameover source is not sped up');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0]; a.startGame(1); await tick();
+  for (let n = 2; n <= 6; n++) {
+    a.event('levelup', n); ctx.currentTime += 1; await tick();
+  }
+  a.startGame(1); await tick();
+  ok(stems(ctx).length === 4, '4 new stems after restart');
+  ok(stems(ctx).every((s) => s.playbackRate.value === 1), 'new stems have playbackRate.value 1');
+  ok(stems(ctx).every((s) => lastRamp(s)[1] === 1), 'new stems have lastRamp()[1] 1');
+  ok(stems(ctx).every((s) => near(s.started.off, 0.5)), 'new stems started.off near 0.5');
+  ok(stems(ctx).every((s, i) => lastTarget(s) === (i < 2 ? 1 : 0)), 'new stems have targets 1,1,0,0');
+  ok(near(a.status().engine.rate, 1), 'status().engine.rate is 1 after restart');
+  ok(a.status().engine.level === 1, 'status().engine.level is 1 after restart');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0]; a.startGame(1); await tick();
+  a.setPaused(true, true); await tick();
+  ok(stems(ctx).length === 4, '4 stems after pause');
+  ok(stems(ctx).every((s, i) => near(lastTarget(s), i < 2 ? 0.35 : 0)), 'stems have lastTarget near 0.35 for L1, L2');
+  a.setPaused(false, true); await tick();
+  ok(stems(ctx).every((s, i) => lastTarget(s) === (i < 2 ? 1 : 0)), 'stems are back to 1,1,0,0 after unpause');
+  for (let n = 2; n <= 3; n++) {
+    a.event('levelup', n); ctx.currentTime += 1; await tick();
+  }
+  a.setPaused(true, true); await tick();
+  ok(stems(ctx).every((s) => near(lastTarget(s), 0.35)), 'stems have lastTarget near 0.35 for all four after level 3');
+}
+
+{
+  const { env, ctxs } = mockEnv(); const a = A.createAudio(env); a.unlock(); await tick(); const ctx = ctxs[0]; a.startGame(1); await tick();
+  ctx.currentTime = 30; a.event('gameover'); await tick();
+  const gameoverStingSource = ctx.log.sources.find((s) => s.buffer.url.indexOf('music_gameover_sting') >= 0);
+  const sfxGameoverSource = ctx.log.sources.find((s) => s.buffer.url.indexOf('sfx_gameover') >= 0);
+  ok(stems(ctx).length === 0, 'all four stems are stopped');
+  ok(gameoverStingSource && !gameoverStingSource.loop && near(gameoverStingSource.started.when, 30.25), 'gameover sting source exists and started near 30.25');
+  ok(sfxGameoverSource && sfxGameoverSource.started.when === ctx.currentTime, 'sfx gameover source exists and was started');
+  ok(a.status().engine.want === 'over', 'status().engine.want is over');
+}
+
+
+{
+  const { env, ctxs, store } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  const count = (fragment) => ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf(fragment) >= 0).length;
+
+  const tests = [
+    () => a.event('move'),
+    () => a.event('rotate'),
+    () => a.event('hold'),
+    () => a.event('harddrop'),
+    () => a.event('lock'),
+    () => a.event('clear', { count: 1 }),
+    () => a.event('clear', { count: 2 }),
+    () => a.event('clear', { count: 3 }),
+    () => a.event('clear', { count: 4 }),
+    () => a.event('levelup', 2),
+    () => a.softDrop(),
+    () => a.setPaused(true),
+    () => a.setPaused(false),
+    () => a.event('gameover')
+  ];
+
+  const fragments = [
+    'sfx_move_',
+    'sfx_rotate_',
+    'sfx_hold',
+    'sfx_harddrop_',
+    'sfx_lock_',
+    'sfx_clear_1',
+    'sfx_clear_2',
+    'sfx_clear_3',
+    'sfx_tetris',
+    'sfx_levelup',
+    'sfx_softdrop_',
+    'sfx_pause',
+    'sfx_resume',
+    'sfx_gameover'
+  ];
+
+  for (let i = 0; i < tests.length; i++) {
+    const before = count(fragments[i]);
+    tests[i]();
+    await tick();
+    ok(count(fragments[i]) === before + 1, `Test ${i + 1}: ${fragments[i]} should play once`);
+    ctx.currentTime += 1;
+  }
+
+  ok(count('sfx_start') === 1, 'startGame should play sfx_start once');
+}
+
+{
+  const { env, ctxs, store } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  const count = (fragment) => ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf(fragment) >= 0).length;
+
+  const before = count('sfx_lock_');
+  a.hardDrop(true);
+  a.event('lock');
+  a.hardDrop(false);
+  await tick();
+  ok(count('sfx_lock_') === before, 'hard drop should skip lock sound');
+
+  ctx.currentTime += 1;
+  a.event('lock');
+  await tick();
+  ok(count('sfx_lock_') === before + 1, 'lock sound should play after hard drop is false');
+}
+
+{
+  const { env, ctxs, store } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  ctx.currentTime = 50;
+  a.event('clear', { count: 4 });
+  a.event('levelup', 2);
+  await tick();
+  const levelupSources = ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf('sfx_levelup') >= 0);
+  ok(levelupSources.length > 0, 'levelup sound should play');
+  ok(near(levelupSources[levelupSources.length - 1].started.when, 50.6), 'levelup sound should start near 50.6');
+
+  ctx.currentTime = 60;
+  a.event('clear', { count: 1 });
+  a.event('levelup', 3);
+  await tick();
+  const levelupSources2 = ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf('sfx_levelup') >= 0);
+  ok(levelupSources2.length > levelupSources.length, 'levelup sound should play again');
+  ok(near(levelupSources2[levelupSources2.length - 1].started.when, 60.35), 'levelup sound should start near 60.35');
+
+  ctx.currentTime = 70;
+  a.event('lock');
+  a.event('levelup', 4);
+  await tick();
+  const levelupSources3 = ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf('sfx_levelup') >= 0);
+  ok(levelupSources3.length > levelupSources2.length, 'levelup sound should play again');
+  ok(near(levelupSources3[levelupSources3.length - 1].started.when, 70), 'levelup sound should start near 70');
+}
+
+{
+  const { env, ctxs, store } = mockEnv({ random: () => 0 });
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  const count = (fragment) => ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf(fragment) >= 0).length;
+
+  const urls = new Set(), seq = [];
+  for (let i = 0; i < 6; i++) {
+    a.event('move');
+    await tick();
+    ctx.currentTime += 1;
+    const sources = ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf('sfx_move_') >= 0);
+    ok(sources.length > 0, 'move sound should play');
+    urls.add(sources[sources.length - 1].buffer.url);
+    seq.push(sources[sources.length - 1].buffer.url);
+  }
+
+  ok(urls.size >= 2, 'at least 2 different move sound urls should be used');
+  ok(seq.length === 6 && seq.every((url, i) => i === 0 || url !== seq[i - 1]), 'no two consecutive move sounds use the same variation');
+}
+
+{
+  const { env, ctxs, store } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  const count = (fragment) => ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf(fragment) >= 0).length;
+
+  a.event('move');
+  await tick();
+  ok(count('sfx_move_') === 1, 'first move sound should play');
+
+  a.event('move');
+  await tick();
+  ok(count('sfx_move_') === 1, 'second move sound should not play due to cooldown');
+
+  ctx.currentTime += 0.05;
+  a.event('move');
+  await tick();
+  ok(count('sfx_move_') === 2, 'third move sound should play after cooldown');
+
+  ctx.currentTime += 0.05;
+  a.event('move');
+  await tick();
+  ok(count('sfx_move_') === 3, 'fourth move sound should play');
+  const sources = ctx.log.sources.filter((s) => s.buffer && s.buffer.url.indexOf('sfx_move_') >= 0);
+  ok(sources[0].stopped !== null, 'first move sound should have stopped');
+}
+
+{
+  const { env, ctxs, store } = mockEnv({ onMute: (m) => calls.push(m) });
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  const calls = [];
+  ok(a.toggleMute() === true, 'toggleMute should return true');
+  ok(a.isMuted() === true, 'isMuted should be true');
+  ok(JSON.parse(store['lotris.audio']).muted === true, 'muted should be true in storage');
+  ok(ctx.log.gains[0].gain.calls[ctx.log.gains[0].gain.calls.length - 1][1] === 0, 'master gain should be 0');
+
+  ok(a.toggleMute() === false, 'toggleMute should return false on second call');
+  ok(a.isMuted() === false, 'isMuted should be false');
+  ok(JSON.parse(store['lotris.audio']).muted === false, 'muted should be false in storage');
+  ok(ctx.log.gains[0].gain.calls[ctx.log.gains[0].gain.calls.length - 1][1] === 1, 'master gain should be 1');
+
+  ok(JSON.stringify(calls) === JSON.stringify([true, false]), 'onMute should be called with true and false');
+}
+
+{
+  const m = mockEnv();
+  m.store['lotris.audio'] = JSON.stringify({ muted: true, music: 0.5, sfx: 1 });
+  const b = A.createAudio(m.env);
+  ok(b.isMuted() === true, 'isMuted should be true before unlock');
+  b.unlock();
+  await tick();
+  ok(m.ctxs[0].log.gains[0].gain.calls[m.ctxs[0].log.gains[0].gain.calls.length - 1][1] === 0, 'master gain should be 0');
+  ok(near(m.ctxs[0].log.gains[1].gain.calls[m.ctxs[0].log.gains[1].gain.calls.length - 1][1], 0.35), 'music bus should be near 0.35');
+  ok(near(m.ctxs[0].log.gains[2].gain.calls[m.ctxs[0].log.gains[2].gain.calls.length - 1][1], 0.9), 'sfx bus should be near 0.9');
+}
+
+{
+  const { env, ctxs, store } = mockEnv();
+  const a = A.createAudio(env);
+  a.unlock();
+  await tick();
+  const ctx = ctxs[0];
+  a.startGame(1);
+  await tick();
+
+  a.setMusicVolume(0.5);
+  await tick();
+  ok(near(ctx.log.gains[1].gain.calls[ctx.log.gains[1].gain.calls.length - 1][1], 0.35), 'music bus should be near 0.35');
+  ok(JSON.parse(store['lotris.audio']).music === 0.5, 'music volume should be 0.5 in storage');
+
+  a.setSfxVolume(0);
+  await tick();
+  ok(ctx.log.gains[2].gain.calls[ctx.log.gains[2].gain.calls.length - 1][1] === 0, 'sfx bus should be 0');
+  ok(JSON.parse(store['lotris.audio']).sfx === 0, 'sfx volume should be 0 in storage');
+
+  a.setMusicVolume(5);
+  await tick();
+  ok(near(ctx.log.gains[1].gain.calls[ctx.log.gains[1].gain.calls.length - 1][1], 0.7), 'music bus should be near 0.7');
+  ok(JSON.parse(store['lotris.audio']).music === 1, 'music volume should be clamped to 1 in storage');
+}
+
+{
+  const m = mockEnv();
+  const b = A.createAudio(m.env);
+  const handlers = {}, opts = {};
+  const doc = { hidden: false, addEventListener(t, f, o) { handlers[t] = f; opts[t] = o; } };
+  b.bindDom(doc);
+
+  ok(handlers.pointerdown, 'pointerdown handler should be added');
+  ok(handlers.touchend, 'touchend handler should be added');
+  ok(handlers.keydown, 'keydown handler should be added');
+  ok(handlers.visibilitychange, 'visibilitychange handler should be added');
+  ok(opts.keydown.capture === true, 'keydown handler should be capture');
+
+  ok(m.ctxs.length === 0, 'no context should be created initially');
+  handlers.touchend();
+  await tick();
+  ok(m.ctxs.length === 1, 'one context should be created after touchend');
+  handlers.keydown();
+  await tick();
+  ok(m.ctxs.length === 1, 'context count should remain 1 after keydown');
+
+  doc.hidden = true;
+  handlers.visibilitychange();
+  await tick();
+  ok(m.ctxs[0].suspended === 1, 'context should be suspended');
+  ok(m.ctxs[0].state === 'suspended', 'context state should be suspended');
+
+  doc.hidden = false;
+  handlers.visibilitychange();
+  await tick();
+  ok(m.ctxs[0].resumed >= 2, 'context should be resumed at least twice');
+  ok(m.ctxs[0].state === 'running', 'context state should be running');
+}
+
+{
+  const m = mockEnv();
+  m.env.storage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  const b = A.createAudio(m.env);
+
+  try {
+    b.isMuted();
+    ok(true, 'isMuted should not throw');
+  } catch (e) {
+    ok(false, 'isMuted should not throw');
+  }
+
+  try {
+    b.toggleMute();
+    ok(true, 'toggleMute should not throw');
+  } catch (e) {
+    ok(false, 'toggleMute should not throw');
+  }
+
+  b.unlock();
+  await tick();
+
+  ok(b.isMuted() === true, 'isMuted should be true after toggle');
+}
+
+{
+  const m = mockEnv();
+  m.env.AudioContext = undefined;
+  const b = A.createAudio(m.env);
+
+  ok(b.unlock() === 'unsupported', 'unlock should return unsupported');
+  b.startGame(1);
+  b.event('clear', { count: 4 });
+  b.softDrop();
+  b.setPaused(true);
+  b.showTitle();
+
+  try {
+    b.startGame(1);
+    ok(true, 'startGame should not throw');
+  } catch (e) {
+    ok(false, 'startGame should not throw');
+  }
+
+  try {
+    b.event('clear', { count: 4 });
+    ok(true, 'event should not throw');
+  } catch (e) {
+    ok(false, 'event should not throw');
+  }
+
+  try {
+    b.softDrop();
+    ok(true, 'softDrop should not throw');
+  } catch (e) {
+    ok(false, 'softDrop should not throw');
+  }
+
+  try {
+    b.setPaused(true);
+    ok(true, 'setPaused should not throw');
+  } catch (e) {
+    ok(false, 'setPaused should not throw');
+  }
+
+  try {
+    b.showTitle();
+    ok(true, 'showTitle should not throw');
+  } catch (e) {
+    ok(false, 'showTitle should not throw');
+  }
+
+  ok(b.status().state === 'locked', 'status should be locked');
+}
+
+} catch (e) { fail++; console.log('CRASH audio', e.stack.split('\n').slice(0, 3).join(' | ')); }
 console.log(`pass ${pass} fail ${fail}`);
+})();

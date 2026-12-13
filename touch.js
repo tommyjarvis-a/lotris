@@ -1,141 +1,143 @@
-(function() {
-  let ring = document.createElement('div');
-  ring.className = 'hold-ring';
-  ring.style.position = 'fixed';
-  ring.style.pointerEvents = 'none';
-  ring.style.width = '72px';
-  ring.style.height = '72px';
-  ring.style.borderRadius = '50%';
-  ring.style.transform = 'translate(-50%,-50%)';
-  ring.style.background = 'conic-gradient(rgba(0,240,255,0.95) 0deg, rgba(0,240,255,0.12) 0)';
-  ring.style.webkitMask = 'radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px))';
-  ring.style.mask = 'radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px))';
-  ring.style.boxShadow = '0 0 18px rgba(0,240,255,0.6)';
-  ring.style.display = 'none';
-  document.body.appendChild(ring);
+// touch.js - LoTris <3 touch gestures.
+// createGestures(h) is a pure state machine (no DOM; every call gets an explicit timestamp t in ms) so tests can drive it.
+// setupTouch(el, h) wires it to pointer events.
+// h: { left(), right(), rotate(), hardDrop(), softDrop(), hold(), snapshot() -> any, restore(snap) -> bool, enabled() -> bool, cell() -> px }
+(function (root) {
+  'use strict';
+  const HOLD_DELAY = 150;  // ms of finger down (without becoming a swipe) before fast soft drop starts
+  const SOFT_MS = 50;      // ms per row while soft-dropping (20 rows per second)
+  const DOUBLE_MS = 250;   // max ms from the first tap's release to the second tap's press
 
-  let h;
-  let activePointerId = null;
-  let startX, startY, startTime, anchorX, moved, done, holdLoopId, holdMs = 1000;
+  function createGestures(h) {
+    let id = null;          // active pointer id, or null
+    let mode = 'idle';      // 'idle' | 'press' (down, undecided) | 'drop' (soft-dropping) | 'swipe' (finger moved) | 'done' (used up by swipe-up hold)
+    let x0 = 0, y0 = 0, t0 = 0, anchorX = 0, nextDrop = 0;
+    let lastTap = null;     // { t, x, y, snap }: release time, position and h.snapshot() taken just before the last tap's rotation
+    let second = false;     // this press started within DOUBLE_MS of lastTap.t and within tapDist() of lastTap's position
+    const slop = () => Math.max(10, h.cell() * 0.45);   // finger drift allowed before a press becomes a swipe
+    const tapDist = () => Math.max(28, h.cell() * 1.5); // "same spot" radius for a double tap
 
-  function updateRing(x, y, progress) {
-    ring.style.left = x + 'px';
-    ring.style.top = y + 'px';
-    ring.style.background = `conic-gradient(rgba(0,240,255,0.95) ${progress * 360}deg, rgba(0,240,255,0.12) 0)`;
-    ring.style.display = progress > 0.12 ? 'block' : 'none';
-  }
-
-  function holdLoop() {
-    if (activePointerId === null) return;
-    if (moved || done) { updateRing(startX, startY, 0); return; }
-    let progress = (performance.now() - startTime) / holdMs;
-    updateRing(startX, startY, progress);
-    if (progress >= 1) {
-      h.hardDrop();
-      done = true;
-      updateRing(startX, startY, 0);
-    } else {
-      holdLoopId = requestAnimationFrame(holdLoop);
+    function down(pid, x, y, t) {
+      if (id !== null || !h.enabled()) return false;
+      id = pid;
+      x0 = x;
+      y0 = y;
+      t0 = t;
+      anchorX = x;
+      mode = 'press';
+      second = lastTap !== null && t - lastTap.t <= DOUBLE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) <= tapDist();
+      if (!second) lastTap = null;
+      return true;
     }
-  }
 
-  function resetState() {
-    activePointerId = null;
-    moved = false;
-    done = false;
-    updateRing(startX, startY, 0);
-    if (holdLoopId) {
-      cancelAnimationFrame(holdLoopId);
-      holdLoopId = null;
+    function move(pid, x, y, t) {
+      if (pid !== id || mode === 'idle' || mode === 'done') return;
+      const c = h.cell();
+      let dx = x - anchorX;
+      while (Math.abs(dx) >= c) {
+        if (dx > 0) h.right();
+        else h.left();
+        anchorX += (dx > 0 ? c : -c);
+        dx = x - anchorX;
+        if (mode === 'press') mode = 'swipe';
+      }
+      if (mode === 'press' && Math.hypot(x - x0, y - y0) > slop()) mode = 'swipe';
+      if ((mode === 'press' || mode === 'swipe') && (y0 - y) > c * 2 && (y0 - y) > Math.abs(x - x0) * 1.5) {
+        h.hold();
+        mode = 'done';
+      }
     }
+
+    function up(pid, x, y, t) {
+      if (pid !== id) return;
+      if (mode === 'press' && t - t0 < HOLD_DELAY) {
+        if (second && lastTap) {
+          h.restore(lastTap.snap);
+          h.hardDrop();
+          lastTap = null;
+        } else {
+          const snap = h.snapshot();
+          h.rotate();
+          lastTap = { t: t, x: x, y: y, snap: snap };
+        }
+      } else {
+        lastTap = null;
+      }
+      id = null;
+      mode = 'idle';
+      second = false;
+    }
+
+    function cancel(pid) {
+      if (pid === id) {
+        id = null;
+        mode = 'idle';
+        second = false;
+      }
+    }
+
+    function tick(t) {
+      if (id === null) return;
+      if (mode === 'press' && t - t0 >= HOLD_DELAY) {
+        mode = 'drop';
+        nextDrop = t0 + HOLD_DELAY;
+        lastTap = null;
+      }
+      if (mode === 'drop') {
+        let n = 0;
+        while (t >= nextDrop && n < 4) {
+          h.softDrop();
+          nextDrop += SOFT_MS;
+          n++;
+        }
+        if (t >= nextDrop) nextDrop = t + SOFT_MS;   // drop any backlog after a long frame
+      }
+    }
+
+    return { down, move, up, cancel, tick, get mode() { return mode; }, get active() { return id !== null; } };
   }
 
-  function setupTouch(el, hh) {
-    h = hh; holdMs = h.holdMs || 1000;
+  function setupTouch(el, h) {
+    const gs = createGestures(h);
+    let raf = 0;
     el.style.touchAction = 'none';
     el.style.userSelect = 'none';
     el.style.webkitUserSelect = 'none';
-
-    el.addEventListener('pointerdown', function(e) {
+    function loop() {
+      raf = 0;
+      gs.tick(performance.now());
+      if (gs.active) raf = requestAnimationFrame(loop);
+    }
+    el.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-      if (activePointerId !== null) return;
-      if (!h.enabled()) return;
-      e.preventDefault();
-      try { el.setPointerCapture(e.pointerId); } catch (err) {}
-      activePointerId = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      startTime = performance.now();
-      anchorX = startX;
-      moved = false;
-      done = false;
-      holdLoopId = requestAnimationFrame(holdLoop);
-    }, { passive: false });
-
-    el.addEventListener('pointermove', function(e) {
-      if (e.pointerId !== activePointerId) return;
-      let dx = e.clientX - anchorX;
-      while (Math.abs(dx) >= h.cell()) {
-        if (dx > 0) h.right();
-        else h.left();
-        anchorX += (dx > 0 ? 1 : -1) * h.cell();
-        dx = e.clientX - anchorX;
-        moved = true;
-      }
-      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-        moved = true;
-      }
-      if (!done && (startY - e.clientY) > h.cell() * 2 && (startY - e.clientY) > Math.abs(e.clientX - startX) * 1.5) {
-        h.hold();
-        done = true;
-        moved = true;
-        updateRing(startX, startY, 0);
+      if (gs.down(e.pointerId, e.clientX, e.clientY, performance.now())) {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        if (!raf) raf = requestAnimationFrame(loop);
       }
     }, { passive: false });
-
-    const stop = function(e) { e.preventDefault(); };
+    el.addEventListener('pointermove', function (e) {
+      gs.move(e.pointerId, e.clientX, e.clientY, performance.now());
+    }, { passive: false });
+    el.addEventListener('pointerup', function (e) {
+      const t = performance.now();
+      gs.tick(t);
+      gs.up(e.pointerId, e.clientX, e.clientY, t);
+    });
+    el.addEventListener('pointercancel', function (e) { gs.cancel(e.pointerId); });
+    el.addEventListener('lostpointercapture', function (e) { gs.cancel(e.pointerId); });
+    const stop = function (e) { e.preventDefault(); };
     el.addEventListener('touchstart', stop, { passive: false });
     el.addEventListener('touchmove', stop, { passive: false });
-    el.addEventListener('contextmenu', function(e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    document.addEventListener('gesturestart', function(e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    document.addEventListener('gesturechange', function(e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    document.addEventListener('gestureend', function(e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    document.addEventListener('dblclick', function(e) {
-      e.preventDefault();
-    }, { passive: false });
-
-    el.addEventListener('pointerup', function(e) {
-      if (e.pointerId !== activePointerId) return;
-      updateRing(startX, startY, 0);
-      if (!moved && !done && (performance.now() - startTime) < 300) {
-        h.rotate();
-      }
-      resetState();
-    });
-
-    el.addEventListener('pointercancel', resetState);
-    el.addEventListener('lostpointercapture', resetState);
-
+    el.addEventListener('contextmenu', stop, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach(function (n) { document.addEventListener(n, stop, { passive: false }); });
     return {
-      destroy() {
-        el.removeEventListener('touchstart', stop);
-        el.removeEventListener('touchmove', stop);
-        if (ring.parentNode) document.body.removeChild(ring);
-      }
+      gestures: gs,
+      destroy() { el.removeEventListener('touchstart', stop); el.removeEventListener('touchmove', stop); }
     };
   }
 
-  window.setupTouch = setupTouch;
-})();
+  root.createGestures = createGestures;
+  root.setupTouch = setupTouch;
+  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures };
+})(typeof window !== 'undefined' ? window : globalThis);

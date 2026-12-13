@@ -41,6 +41,7 @@ function createGame(rng = Math.random) {
   let lockTimer = 0;
   let lockResets = 0;
   let dropIntervalAccumulator = 0;
+  let serial = 0; // increases every time a different piece becomes current
 
   function shuffle(array, rng) {
     for (let i = array.length - 1; i > 0; i--) {
@@ -58,6 +59,7 @@ function createGame(rng = Math.random) {
   }
 
   function spawnNextPiece() {
+    serial++;
     current = { type: queue.shift(), x: 3, y: 0, rot: 0 };
     fillQueue();
     if (collides(current)) {
@@ -92,6 +94,7 @@ function createGame(rng = Math.random) {
 
   function hold() {
     if (!canHold || gameOver || paused) return false;
+    serial++;
     if (heldPiece === null) {
       heldPiece = current.type;
       spawnNextPiece();
@@ -251,6 +254,20 @@ function createGame(rng = Math.random) {
     }
   }
   
+  function snapshot() {
+    return { serial, current: { ...current }, lockTimer, lockResets };
+  }
+
+  function restore(s) {
+    if (gameOver || paused || !s || s.serial !== serial || collides(s.current)) {
+      return false;
+    }
+    current = { ...s.current };
+    lockTimer = s.lockTimer;
+    lockResets = s.lockResets;
+    return true;
+  }
+
   const api = {
     onEvent: null,
     state: {
@@ -276,7 +293,9 @@ function createGame(rng = Math.random) {
     togglePause,
     reset,
     getCells,
-    ghostY
+    ghostY,
+    snapshot,
+    restore
   };
 
   fillQueue();

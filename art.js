@@ -88,23 +88,122 @@
     tile(c, x, y, size, TYPE_OF[color] || 'I', miniVariant);
   };
 
-  drawBoard = function () {
-    const dpr = window.devicePixelRatio || 1, s = cellSize;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, s * 10, s * 20);
-    ctx.drawImage(gridCanvas(s, dpr), 0, 0, s * 10, s * 20);
-    for (let y = 2; y <= 21; y++) {
+  // ---- Lighting and shadows ----
+  const staticLayer = { key: '', canvas: null };   // grid + soft shadows + locked tiles; rebuilt only when the board or size changes
+  const shadowCache = { key: '', canvas: null, pad: 0 };
+  let lastFrameKey = '';                           // drawBoard skips work when nothing visible changed
+
+  function rgba(hex, a) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function shadowSprite(s, dpr) {
+    const key = s + 'x' + dpr;
+    if (shadowCache.key === key) return shadowCache;
+    const P = s * dpr;
+    const W = Math.ceil(P * 1.8);
+    const pad = (W - P) / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = W;
+    const c = canvas.getContext('2d');
+    c.shadowColor = 'rgba(0,0,0,0.8)';
+    c.shadowBlur = P * 0.28;
+    c.shadowOffsetX = W * 4;
+    c.fillStyle = '#000';
+    c.fillRect(pad - W * 4, pad, P, P);
+    shadowCache.key = key;
+    shadowCache.canvas = canvas;
+    shadowCache.pad = pad / dpr;
+    return shadowCache;
+  }
+
+  function drawShadow(c, x, y, s, dpr, alpha) {
+    const sh = shadowSprite(s, dpr);
+    c.globalAlpha = alpha;
+    c.drawImage(sh.canvas, x * s - sh.pad + s * 0.08, y * s - sh.pad + s * 0.14, s + 2 * sh.pad, s + 2 * sh.pad);
+    c.globalAlpha = 1;
+  }
+
+  function staticCanvas(s, dpr) {
+    const board = g.state.board;
+    const key = s + 'x' + dpr + (ready ? 'r' : 'n') + board.map(r => r.join('')).join('');
+    if (staticLayer.key === key) return staticLayer.canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = s * 10 * dpr;
+    canvas.height = s * 20 * dpr;
+    const c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.drawImage(gridCanvas(s, dpr), 0, 0, s * 10, s * 20);
+    for (let y = 2; y < 22; y++) {
       for (let x = 0; x < 10; x++) {
-        const letter = g.state.board[y][x];
-        if (letter) tile(ctx, x, y - 2, s, letter, 'locked');
+        if (board[y][x]) drawShadow(c, x, y - 2, s, dpr, 0.55);
       }
     }
+    for (let y = 2; y < 22; y++) {
+      for (let x = 0; x < 10; x++) {
+        if (board[y][x]) tile(c, x, y - 2, s, board[y][x], 'locked');
+      }
+    }
+    staticLayer.key = key;
+    staticLayer.canvas = canvas;
+    return canvas;
+  }
+
+  function pieceLight(cur, s) {
+    const cells = g.getCells(cur);
+    const board = g.state.board;
+    const cx = cells.reduce((sum, [x, y]) => sum + (x + 0.5) * s, 0) / cells.length;
+    const cy = cells.reduce((sum, [x, y]) => sum + (y - 2 + 0.5) * s, 0) / cells.length;
+    const R = s * 3.4;
+    const col = colors[cur.type];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    gradient.addColorStop(0, rgba(col, 0.13));
+    gradient.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    const gradient2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    gradient2.addColorStop(0, rgba(col, 0.38));
+    gradient2.addColorStop(0.55, rgba(col, 0.14));
+    gradient2.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = gradient2;
+    for (let y = 2; y < 22; y++) {
+      for (let x = 0; x < 10; x++) {
+        if (board[y][x]) {
+          const px = (x + 0.5) * s;
+          const py = (y - 2 + 0.5) * s;
+          if (Math.hypot(px - cx, py - cy) <= R) {
+            ctx.fillRect(x * s + s * 0.06, (y - 2) * s + s * 0.06, s * 0.88, s * 0.88);
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  drawBoard = function () {
+    const dpr = window.devicePixelRatio || 1, s = cellSize;
     const cur = g.state.current;
     const gy = g.ghostY();
+    const frameKey = s + 'x' + dpr + ready + JSON.stringify(cur) + gy + g.state.board.map(r => r.join('')).join('');
+    if (frameKey === lastFrameKey) return false;
+    lastFrameKey = frameKey;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, s * 10, s * 20);
+    ctx.drawImage(staticCanvas(s, dpr), 0, 0, s * 10, s * 20);
+    pieceLight(cur, s);
     if (gy !== null) {
       for (const [x, y] of g.getCells({ ...cur, y: gy })) {
         tile(ctx, x, y - 2, s, cur.type, 'ghost');
       }
+    }
+    for (const [x, y] of g.getCells(cur)) {
+      drawShadow(ctx, x, y - 2, s, dpr, 0.6);
     }
     if (ready) {
       ctx.save();
@@ -119,6 +218,7 @@
     for (const [x, y] of g.getCells(cur)) {
       tile(ctx, x, y - 2, s, cur.type, 'active');
     }
+    return true;
   };
 
   const baseUpdateUI = updateUI;
@@ -130,5 +230,5 @@
     holdPieceCanvas.style.opacity = '1';
   };
 
-  window.lotrisArt = { tileCanvas: tileCanvas, get ready() { return ready; } };
+  window.lotrisArt = { tileCanvas: tileCanvas, invalidate: function () { lastFrameKey = ''; }, get ready() { return ready; } };
 })();

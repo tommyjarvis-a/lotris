@@ -24,34 +24,48 @@ Live: https://tommyjarvis-a.github.io/lotris/
 - **Swipe left / right**: moves the piece one column per cell-width of finger travel, continuously while you drag.
 - **Tap**: rotate clockwise.
 - **Swipe up**: hold the piece.
-- **Press and hold for 1 second without moving**: hard drop (a glowing ring fills under your finger while you hold).
+- **Tap and hold**: after a very short moment (about 0.15 s) the piece drops fast (about 20 rows per second) for as long as your finger stays down; lift to stop. Small finger drift does not count as a swipe.
+- **Double tap** (two quick taps in the same spot): hard drop. The first tap still rotates instantly; the second one undoes that rotation and drops the piece.
 - Small corner buttons: pause (bottom-left on phones, top-left on desktop) and sound (opposite corner).
 
 Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
 
+## Graphics
+
+The falling piece casts a soft coloured light on nearby blocks and the grid, blocks have soft drop shadows, and the well has an inner shadow. Hard drops and line clears flash with light. On browsers with WebGL a post-process pass adds bloom, a light vignette, faint scanlines and chromatic aberration, and a shockwave ripple on a 4-line clear; the static layers are cached and the shader pass only redraws when something changes. Without WebGL (or with ?nogl=1 in the address) the game keeps the plain 2D look.
+
+## Sound
+
+Original music and sound effects (A minor, 120 BPM). A 40 second title loop plays on the title screen once you tap or press a key (browsers, and iOS in particular, only allow sound after a tap). During play a 2 minute 40 second loop runs in four layers (pads and bass, drums, arpeggios, lead): drums are in from level 1, arpeggios join at level 2 and the lead at level 3. The music also speeds up about 3% per level up to a maximum of 25% faster (all layers together, ramped over half a second); the title loop, the game-over sting and the sound effects keep their normal speed, and a new game starts at normal speed. Loops use sample-accurate looping, so there is no gap. Sound effects follow the game events (move, rotate, hold, soft and hard drop, lock, line clears, level up, pause, game over). The speaker button (or M) mutes everything; the choice is saved in this browser. Sound pauses when the tab is hidden. Browsers that can play Ogg get the ogg files, others (iOS Safari) get m4a.
+
 ## Phone layout
 
-On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel ratio 3) the page becomes a compact top bar (HOLD, score / lines / level, NEXT x3) above the largest well that fits, sized with 100dvh and the safe-area insets. The desktop layout is unchanged. Canvases are sized in device pixels, so they stay crisp at DPR 3. Best scores are kept in the browser under the same key as before, so earlier high scores carry over.
+On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel ratio 3) the page becomes a compact top bar (HOLD, score / lines / level, NEXT x3) above the largest well that fits, sized with 100dvh and the safe-area insets. On tablets in portrait (tested at 820x1180) the desktop layout shrinks the board so the side panels stay on screen. The desktop layout is unchanged. Canvases are sized in device pixels, so they stay crisp at DPR 3. Best scores are kept in the browser under the same key as before, so earlier high scores carry over.
 
 ## Files
 
 | File | What |
 |---|---|
-| index.html | page, board loop, overlays, keyboard, sound |
+| index.html | page, board loop, overlays, keyboard |
 | core.js | game logic (createGame()), no DOM |
-| touch.js | setupTouch(el, handlers): swipe / tap / long-press / swipe-up gestures with pointer events |
-| fx.js | createFx(canvas, opts): line-clear light beam, glass-shard and spark particles, shake and TETRIS! text |
+| touch.js | createGestures(h): tap / double tap / tap-and-hold fast drop / swipe / swipe-up state machine (testable), and setupTouch(el, h) that feeds it pointer events |
+| fx.js | createFx(canvas, opts): line-clear light beam, glass-shard and spark particles, shake and TETRIS! text, hard-drop and line-clear light flashes |
 | layout.js | board sizing (desktop and phone) and crisp mini pieces |
-| art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece |
+| art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece, soft shadows, falling-piece light, cached static layer |
 | art.css | fonts, synthwave background, neon board frame and panels |
+| effects.css | well inner shadow, WebGL layer, 44 px corner-button tap targets |
+| post.js | createPost(): WebGL bloom, vignette, scanlines, chromatic aberration and 4-line shockwave ripple, with clean 2D fallback |
+| audio.js | createAudio(env): music and sound effects on the Web Audio API (ogg, m4a fallback for iOS), unlocks on the first tap or key press, title loop, 4 gameplay layers that stack by level and speed up 3% per level, game-over sting, 15 sound-effect events, mute and volume saved in localStorage, pauses when the tab is hidden |
+| audio/ | music (ogg + m4a) and sound effects (ogg + m4a), AUDIO_SPEC.md, manifest.json and the audio LICENSES.md |
 | glue.js | wires touch, effects, corner buttons, M key and the touch/keyboard help text |
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |
-| test.js, test.html | 124 logic tests (node, or open test.html in a browser) incl. all 28 SRS rotations |
+| test.js, test.html | 436 tests (node, or open test.html in a browser): game logic incl. all 28 SRS rotations, the touch gestures, and the audio wiring (load, loops, layers, speed-up, sound effects, mute, tab visibility) against a mock AudioContext |
 
 ## Credits
 
 - Code: written by qwen2.5-coder:14b, a local model running on Steven's own machine through Ollama, with Grok Bot as architect and reviewer (small hand fixes only).
 - Art: original art by Grok Bot's Game Designer, made for this game.
+- Music and sound effects: original work by Grok Bot's Game Sound, made for this game (see audio/LICENSES.md).
 - Fonts: Orbitron and Oxanium, SIL Open Font License 1.1. Full details in LICENSES.md.

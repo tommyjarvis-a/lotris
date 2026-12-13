@@ -1,0 +1,26 @@
+/* effects.css - LoTris <3 work4: well depth/inner shadow, WebGL post-process layering, 44px tap targets. Loaded after art.css. */
+/* Inner shadow and depth on the board well (drawn above the board, below the TETRIS! text). */
+.well::after {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 4;
+  box-shadow: inset 0 0 22px 4px rgba(0, 0, 0, 0.55), inset 0 14px 18px -8px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(0, 240, 255, 0.18);
+}
+#post { z-index: 2; }
+body.gl-on #board, body.gl-on #fx { opacity: 0; }   /* the 2D canvases still draw; the WebGL canvas shows them with bloom */
+
+/* Corner buttons: 44x44 tap target, same visible circle as before (36px desktop, 32px phone). */
+.corner-btn {
+  width: 44px; height: 44px; border: 0; background: transparent; box-shadow: none; opacity: 1; overflow: visible;
+}
+.corner-btn::before {
+  content: ''; position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; border-radius: 50%; z-index: -1; opacity: 0.65;
+  border: 1px solid rgba(0, 240, 255, 0.55); background: rgba(10, 6, 28, 0.6); box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+}
+.corner-btn { color: rgba(0, 240, 255, 0.75); }
+#pauseBtn { top: calc(6px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); }
+#soundLabel { top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); }
+@media (max-width: 700px) and (orientation: portrait) {
+  #pauseBtn, #soundLabel { top: auto; width: 44px; height: 44px; opacity: 1; }
+  .corner-btn::before { left: 6px; top: 6px; right: 6px; bottom: 6px; opacity: 0.5; }
+  #pauseBtn { left: calc(env(safe-area-inset-left) + 6px); bottom: calc(env(safe-area-inset-bottom)); }
+  #soundLabel { right: calc(env(safe-area-inset-right) + 6px); bottom: calc(env(safe-area-inset-bottom)); }
+}

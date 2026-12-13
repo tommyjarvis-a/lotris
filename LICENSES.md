@@ -7,6 +7,7 @@
 | assets/lotris_wordmark_1120.webp | Resized copy of the original wordmark. Letter outlines from Orbitron (unmodified font outlines converted to paths); styling original | Outlines: SIL OFL 1.1, which allows outlines to be used in artwork. Styling: same as above |
 | assets/fonts/Orbitron-VariableFont_wght.ttf | Orbitron, Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), from Google Fonts | SIL Open Font License 1.1 (assets/fonts/OFL-Orbitron.txt). Reserved Font Name "Orbitron". |
 | assets/fonts/Oxanium-VariableFont_wght.ttf | Oxanium, Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium), from Google Fonts | SIL Open Font License 1.1 (assets/fonts/OFL-Oxanium.txt) |
+| audio/music/*, audio/sfx/* | Original music and sound effects by Grok Bot's Game Sound, procedurally synthesized (no samples or third-party audio); full details in audio/LICENSES.md | Original work for Steven Moran / LoTris <3, all rights his |
 | *.js, *.css, *.html | Written by qwen2.5-coder:14b (local model via Ollama) with Grok Bot as architect and reviewer | Original work for Steven Moran |
 
 The fonts are bundled unmodified, together with their license files, as the OFL requires.
