@@ -1167,130 +1167,873 @@ try {
 try {
 const C = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines these as globals
 const S = (typeof require === 'function') ? require('./stages.js') : window.LotrisStages;
-{
-  ok(C.stageForScore(0) === 1, 'stageForScore(0) should be 1');
-  ok(C.stageForScore(9999) === 1, 'stageForScore(9999) should be 1');
-  ok(C.stageForScore(10000) === 2, 'stageForScore(10000) should be 2');
-  ok(C.stageForScore(19999) === 2, 'stageForScore(19999) should be 2');
-  ok(C.stageForScore(20000) === 3, 'stageForScore(20000) should be 3');
-  ok(C.stageForScore(30000) === 4, 'stageForScore(30000) should be 4');
-  ok(C.stageForScore(40000) === 5, 'stageForScore(40000) should be 5');
-  ok(C.stageForScore(49999) === 5, 'stageForScore(49999) should be 5');
-  ok(C.stageForScore(50000) === 6, 'stageForScore(50000) should be 6');
-  ok(C.stageForScore(59999) === 6, 'stageForScore(59999) should be 6');
-  ok(C.stageForScore(1000000) === 6, 'stageForScore(1000000) should be 6');
-  ok(C.stageForScore(-5) === 1, 'stageForScore(-5) should be 1');
-  ok(C.stageForScore(NaN) === 1, 'stageForScore(NaN) should be 1');
-  ok(C.stageForScore('x') === 1, 'stageForScore(\'x\') should be 1');
-  ok(C.stageForScore(undefined) === 1, 'stageForScore(undefined) should be 1');
+
+// fixed helper (written by hand, not by the local model): one 4-line clear using a vertical I piece
+function tetrisOnce(g) {
+  const wipe = () => { for (const row of g.state.board) row.fill(0); };
+  wipe();
+  for (let guard = 0; guard < 40 && g.state.current.type !== 'I'; guard++) { g.hardDrop(); wipe(); }
+  for (let y = 18; y <= 21; y++) for (let x = 1; x < 10; x++) g.state.board[y][x] = 'Z';
+  g.rotateCW();
+  while (g.moveLeft());
+  g.hardDrop();
 }
 
 {
-  const multipliers = [1, 0.95, 0.9, 0.86, 0.82, 0.78];
-  for (let stage = 1; stage <= 6; stage++) {
-    const expected = multipliers[stage - 1];
-    const result = C.stageSpeed(stage);
-    ok(Math.abs(result - expected) < 1e-9, `stageSpeed(${stage}) should be ${expected}`);
+  const defaultConfig = { LEVELS: 10, MAX_SPEEDUP: 0.7, BASE_INTERVAL: 1000, MIN_INTERVAL: 50, POINTS_PER_LEVEL: 10000 };
+  ok(C.LOTRIS_CONFIG.LEVELS === 10 && C.LOTRIS_CONFIG.MAX_SPEEDUP === 0.7 && C.LOTRIS_CONFIG.BASE_INTERVAL === 1000 && C.LOTRIS_CONFIG.MIN_INTERVAL === 50 && C.LOTRIS_CONFIG.POINTS_PER_LEVEL === 10000, 'C.LOTRIS_CONFIG has defaults');
+
+  const customConfig = C.cfgOf({ MAX_SPEEDUP: 0.2 });
+  ok(customConfig.MAX_SPEEDUP === 0.2 && customConfig.LEVELS === 10 && customConfig.BASE_INTERVAL === 1000 && customConfig.MIN_INTERVAL === 50 && customConfig.POINTS_PER_LEVEL === 10000, 'C.cfgOf with one override');
+
+  const invalidConfig = C.cfgOf({ MAX_SPEEDUP: NaN, LEVELS: 'x' });
+  ok(invalidConfig.MAX_SPEEDUP === 0.7 && invalidConfig.LEVELS === 10 && invalidConfig.BASE_INTERVAL === 1000 && invalidConfig.MIN_INTERVAL === 50 && invalidConfig.POINTS_PER_LEVEL === 10000, 'C.cfgOf with invalid overrides');
+
+  ok(C.LOTRIS_CONFIG.MAX_SPEEDUP === 0.7, 'C.LOTRIS_CONFIG unchanged after cfgOf');
+}
+
+{
+  const levelForScoreTests = [
+    { score: 0, level: 1 },
+    { score: 9999, level: 1 },
+    { score: 10000, level: 2 },
+    { score: 19999, level: 2 },
+    { score: 20000, level: 3 },
+    { score: 49999, level: 5 },
+    { score: 50000, level: 6 },
+    { score: 89999, level: 9 },
+    { score: 90000, level: 10 },
+    { score: 1000000, level: 10 },
+    { score: -5, level: 1 },
+    { score: NaN, level: 1 },
+    { score: 'x', level: 1 },
+    { score: undefined, level: 1 },
+  ];
+
+  for (const { score, level } of levelForScoreTests) {
+    ok(C.levelForScore(score) === level, `C.levelForScore(${score}) === ${level}`);
   }
-  ok(C.stageSpeed(0) === 1, 'stageSpeed(0) should be 1');
-  ok(C.stageSpeed(NaN) === 1, 'stageSpeed(NaN) should be 1');
-  ok(C.stageSpeed(99) === 0.78, 'stageSpeed(99) should be 0.78');
+
+  const customLevelConfig = { LEVELS: 5 };
+  ok(C.levelForScore(40000, customLevelConfig) === 5, 'C.levelForScore with custom config 1');
+  ok(C.levelForScore(90000, customLevelConfig) === 5, 'C.levelForScore with custom config 2');
+
+  const customPointsConfig = { POINTS_PER_LEVEL: 500 };
+  ok(C.levelForScore(1000, customPointsConfig) === 3, 'C.levelForScore with custom points per level');
 }
 
 {
-  ok(C.levelInterval(1) === 1000, 'levelInterval(1) should be 1000');
-  ok(C.gravityInterval(1, 1) === 1000, 'gravityInterval(1, 1) should be 1000');
-  ok(C.gravityInterval(1, 2) === 950, 'gravityInterval(1, 2) should be 950');
-  ok(C.gravityInterval(1, 6) === 780, 'gravityInterval(1, 6) should be 780');
-  ok(C.gravityInterval(1, 3) === 900, 'gravityInterval(1, 3) should be 900');
-  ok(C.gravityInterval(1, 4) === 860, 'gravityInterval(1, 4) should be 860');
-  ok(C.gravityInterval(1, 5) === 820, 'gravityInterval(1, 5) should be 820');
+  const clampLevelTests = [
+    { level: 1, expected: 1 },
+    { level: 10, expected: 10 },
+    { level: 11, expected: 10 },
+    { level: 0, expected: 1 },
+    { level: -3, expected: 1 },
+    { level: 3.9, expected: 3 },
+    { level: NaN, expected: 1 },
+    { level: 'x', expected: 1 },
+    { level: undefined, expected: 1 },
+  ];
 
-  for (let level = 1; level <= 30; level++) {
-    for (let stage = 1; stage <= 6; stage++) {
-      const result = C.gravityInterval(level, stage);
-      ok(result >= 50, `gravityInterval(${level}, ${stage}) should be >= 50`);
-      ok(Number.isInteger(result), `gravityInterval(${level}, ${stage}) should be an integer`);
-      ok(result <= C.levelInterval(level), `gravityInterval(${level}, ${stage}) should be <= levelInterval(${level})`);
+  for (const { level, expected } of clampLevelTests) {
+    ok(C.clampLevel(level) === expected, `C.clampLevel(${level}) === ${expected}`);
+  }
+
+  const customLevelsConfig = { LEVELS: 5 };
+  ok(C.clampLevel(7, customLevelsConfig) === 5, 'C.clampLevel with custom levels config');
+}
+
+{
+  ok(C.levelInterval(1) === 1000, 'C.levelInterval(1) === 1000');
+  ok(C.levelInterval(10) === 588, 'C.levelInterval(10) === 588');
+
+  for (let n = 1; n <= 10; n++) {
+    const expected = Math.round(1000 / Math.pow(1.7, (n - 1) / 9));
+    ok(Math.abs(C.levelInterval(n) - expected) <= 0.5, `C.levelInterval(${n}) is close to ${expected}`);
+  }
+
+  for (let n = 2; n <= 10; n++) {
+    ok(C.levelInterval(n) < C.levelInterval(n - 1), `C.levelInterval(${n}) is smaller than C.levelInterval(${n - 1})`);
+  }
+
+  ok(Math.abs(1000 / C.levelInterval(10) - 1.7) <= 0.01, 'level 10 is about 70% faster');
+
+  for (let n = 1; n <= 9; n++) {
+    const ratio = C.levelInterval(n + 1) / C.levelInterval(n);
+    const expectedRatio = C.levelInterval(2) / C.levelInterval(1);
+    ok(Math.abs(ratio - expectedRatio) <= 0.02 * expectedRatio, `ratio C.levelInterval(${n + 1}) / C.levelInterval(${n}) is within 2% of ${expectedRatio}`);
+  }
+
+  ok(C.levelInterval(0) === 1000, 'C.levelInterval(0) === 1000');
+  ok(C.levelInterval(99) === 588, 'C.levelInterval(99) === 588');
+  ok(C.levelInterval(NaN) === 1000, 'C.levelInterval(NaN) === 1000');
+}
+
+{
+  for (const m of [0, 0.25, 0.5, 1, 2, 5]) {
+    for (const b of [200, 800, 1000, 1500]) {
+      ok(C.levelInterval(1, { MAX_SPEEDUP: m, BASE_INTERVAL: b }) === b, `C.levelInterval(1) with MAX_SPEEDUP: ${m}, BASE_INTERVAL: ${b}`);
     }
   }
 
-  ok(C.gravityInterval(20, 6) === 50, 'gravityInterval(20, 6) should be exactly 50');
-  ok(C.gravityInterval(5, 6) < C.gravityInterval(5, 1), 'gravityInterval(5, 6) should be less than gravityInterval(5, 1)');
+  ok(C.levelInterval(10, { MAX_SPEEDUP: 0.5 }) === 667, 'C.levelInterval(10) with MAX_SPEEDUP: 0.5');
+  for (let n = 1; n <= 10; n++) {
+    const expected = Math.round(1000 / Math.pow(1.5, (n - 1) / 9));
+    ok(Math.abs(C.levelInterval(n, { MAX_SPEEDUP: 0.5 }) - expected) <= 0.5, `C.levelInterval(${n}) with MAX_SPEEDUP: 0.5 is close to ${expected}`);
+  }
+
+  ok(C.levelInterval(10, { MAX_SPEEDUP: 1.0 }) === 500, 'C.levelInterval(10) with MAX_SPEEDUP: 1.0');
+  ok(C.levelInterval(5, { MAX_SPEEDUP: 1.0 }) === Math.round(1000 / Math.pow(2, 4 / 9)), 'C.levelInterval(5) with MAX_SPEEDUP: 1.0');
+
+  for (const m of [0.5, 1.0, 0.7]) {
+    for (let n = 2; n <= 10; n++) {
+      const ratio = C.levelInterval(n, { MAX_SPEEDUP: m }) / 1000;
+      const expectedRatio = Math.pow(1 + m, -(n - 1) / 9);
+      ok(Math.abs(ratio - expectedRatio) <= 0.002 * expectedRatio, `ratio C.levelInterval(${n}) with MAX_SPEEDUP: ${m} is within 0.002 of ${expectedRatio}`);
+    }
+  }
+
+  ok(C.levelInterval(10, { MAX_SPEEDUP: 1.0 }) < C.levelInterval(10, { MAX_SPEEDUP: 0.7 }) && C.levelInterval(10, { MAX_SPEEDUP: 0.7 }) < C.levelInterval(10, { MAX_SPEEDUP: 0.5 }), 'higher MAX_SPEEDUP makes level 10 strictly faster');
+}
+
+{
+  const customLevelsConfig = { LEVELS: 5 };
+  ok(C.levelInterval(5, customLevelsConfig) === 588, 'C.levelInterval(5) with custom levels config');
+  ok(C.levelInterval(3, customLevelsConfig) === Math.round(1000 / Math.pow(1.7, 0.5)), 'C.levelInterval(3) with custom levels config');
+
+  const singleLevelConfig = { LEVELS: 1 };
+  ok(C.levelInterval(1, singleLevelConfig) === 1000, 'C.levelInterval(1) with single level config');
+}
+
+{
+  const customBaseConfig = { BASE_INTERVAL: 80, MAX_SPEEDUP: 3 };
+  ok(C.levelInterval(10, customBaseConfig) === 50, 'C.levelInterval(10) with custom base interval and max speedup');
+  for (let n = 1; n <= 10; n++) {
+    ok(C.levelInterval(n, customBaseConfig) >= 50, `C.levelInterval(${n}) with custom base interval and max speedup is >= 50`);
+  }
+
+  const lowBaseConfig = { BASE_INTERVAL: 40 };
+  ok(C.levelInterval(1, lowBaseConfig) === 50, 'C.levelInterval(1) with low base interval');
+}
+
+{
+  ok(C.stageSpeed === undefined, 'C.stageSpeed is undefined');
+  ok(C.gravityInterval === undefined, 'C.gravityInterval is undefined');
+  ok(C.stageForScore === undefined, 'C.stageForScore is undefined');
 }
 
 
 {
   const g = C.createGame(seeded(1));
-  ok(g.state.stage === 1, 'new game starts at stage 1');
-  g.debugSetScore(9999);
-  ok(g.state.stage === 1, 'debugSetScore(9999) keeps stage 1');
-  let stageEventCount = 0, lastStageData = null;
-  g.onEvent = (name, data) => {
-    if (name === 'stage') { stageEventCount++; lastStageData = data; }
-  };
-  g.debugSetScore(10000);
-  ok(g.state.stage === 2, 'debugSetScore(10000) gives stage 2');
-  ok(stageEventCount === 1 && lastStageData === 2, 'exactly one event for stage 2, carrying 2');
-  g.debugSetScore(10000);
-  ok(stageEventCount === 1, 'no new event for repeated debugSetScore(10000)');
-  g.debugSetScore(25000);
-  ok(g.state.stage === 3, 'debugSetScore(25000) gives stage 3');
-  ok(stageEventCount === 2, 'exactly one event for stage 3');
-  g.debugSetScore(999999);
-  ok(g.state.stage === 6, 'debugSetScore(999999) gives stage 6');
-  g.debugSetScore(0);
-  ok(g.state.stage === 6, 'debugSetScore(0) leaves stage 6');
+  ok(g.state.level === 1, 'default level is 1');
+  ok(g.state.stage === 1, 'default stage is 1');
 }
 
 {
-  const g = C.createGame(seeded(1));
-  g.debugSetStage(5);
+  const g = C.createGame(seeded(1), { startLevel: 4 });
+  ok(g.state.level === 4, 'startLevel 4 gives level 4');
+  ok(g.state.stage === 4, 'startLevel 4 gives stage 4');
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 0 });
+  ok(g.state.level === 1, 'startLevel 0 gives level 1');
+  ok(g.state.stage === 1, 'startLevel 0 gives stage 1');
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 99 });
+  ok(g.state.level === 10, 'startLevel 99 gives level 10');
+  ok(g.state.stage === 10, 'startLevel 99 gives stage 10');
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 'x' });
+  ok(g.state.level === 1, "startLevel 'x' gives level 1");
+  ok(g.state.stage === 1, "startLevel 'x' gives stage 1");
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 3.7 });
+  ok(g.state.level === 3, 'startLevel 3.7 gives level 3');
+  ok(g.state.stage === 3, 'startLevel 3.7 gives stage 3');
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 5 });
+  g.debugSetScore(80000);
+  ok(g.state.level === 9, 'debugSetScore 80000 gives level 9');
   g.reset();
-  ok(g.state.stage === 1, 'reset gives g.state.stage === 1');
-  ok(g.state.score === 0, 'reset gives g.state.score === 0');
+  ok(g.state.level === 5, 'reset() gives level 5');
+  ok(g.state.score === 0, 'reset() gives score 0');
 }
 
 {
   const g = C.createGame(seeded(1));
-  g.debugSetStage(0);
-  ok(g.state.stage === 1, 'debugSetStage(0) clamps to 1');
-  g.debugSetStage(9);
-  ok(g.state.stage === 6, 'debugSetStage(9) clamps to 6');
-  g.debugSetStage('x');
-  ok(g.state.stage === 1, "debugSetStage('x') clamps to 1");
-  g.debugSetStage(3.7);
-  ok(g.state.stage === 3, 'debugSetStage(3.7) clamps to 3');
-  let stageEventCount = 0;
+  let levelupCount = 0;
+  let stageCount = 0;
   g.onEvent = (name, data) => {
-    if (name === 'stage') stageEventCount++;
+    if (name === 'levelup') levelupCount++;
+    if (name === 'stage') stageCount++;
   };
-  g.debugSetStage(4);
-  ok(g.state.stage === 4, 'forcing stage 4 emits one event with 4');
-  ok(stageEventCount === 1, 'exactly one event for stage 4');
-  g.debugSetStage(4);
-  ok(stageEventCount === 1, 'no new event for repeated debugSetStage(4)');
+  g.debugSetScore(9999);
+  ok(g.state.level === 1, 'debugSetScore 9999 keeps level 1');
+  ok(levelupCount === 0, 'debugSetScore 9999 emits no levelup');
+  ok(stageCount === 0, 'debugSetScore 9999 emits no stage');
+  g.debugSetScore(10000);
+  ok(g.state.level === 2, 'debugSetScore 10000 gives level 2');
+  ok(levelupCount === 1, 'debugSetScore 10000 emits one levelup');
+  ok(stageCount === 1, 'debugSetScore 10000 emits one stage');
+  g.debugSetScore(10000);
+  ok(levelupCount === 1, 'debugSetScore 10000 again emits no levelup');
+  ok(stageCount === 1, 'debugSetScore 10000 again emits no stage');
+  g.debugSetScore(89999);
+  ok(g.state.level === 9, 'debugSetScore 89999 gives level 9');
+  g.debugSetScore(90000);
+  ok(g.state.level === 10, 'debugSetScore 90000 gives level 10');
+  g.debugSetScore(999999);
+  ok(g.state.level === 10, 'debugSetScore 999999 stays level 10');
+  g.debugSetScore(0);
+  ok(g.state.level === 10, 'debugSetScore 0 leaves level 10');
+}
+
+{
+  const g = C.createGame(seeded(1), { startLevel: 5 });
+  ok(g.state.level === 5, 'start level 5 gives level 5');
+  g.debugSetScore(49999);
+  ok(g.state.level === 5, 'debugSetScore 49999 keeps level 5');
+  g.debugSetScore(50000);
+  ok(g.state.level === 6, 'debugSetScore 50000 gives level 6');
+}
+
+{
+  const g = C.createGame(seeded(1));
+  g.debugSetLevel(0);
+  ok(g.state.level === 1, 'debugSetLevel 0 clamps to 1');
+  g.debugSetLevel(99);
+  ok(g.state.level === 10, 'debugSetLevel 99 clamps to 10');
+  g.debugSetLevel('x');
+  ok(g.state.level === 1, "debugSetLevel 'x' clamps to 1");
+  g.debugSetLevel(3.7);
+  ok(g.state.level === 3, 'debugSetLevel 3.7 clamps to 3');
+  let levelupCount = 0;
+  let stageCount = 0;
+  g.onEvent = (name, data) => {
+    if (name === 'levelup') levelupCount++;
+    if (name === 'stage') stageCount++;
+  };
+  g.debugSetLevel(4);
+  ok(g.state.level === 4, 'forcing level 4 gives level 4');
+  ok(levelupCount === 1, 'forcing level 4 emits one levelup');
+  ok(stageCount === 1, 'forcing level 4 emits one stage');
+  g.debugSetLevel(4);
+  ok(levelupCount === 1, 'forcing level 4 again emits no levelup');
+  ok(stageCount === 1, 'forcing level 4 again emits no stage');
 }
 
 {
   const g1 = C.createGame(seeded(7));
+  g1.tick(1000);
+  ok(g1.state.current.y === 1, 'game A (level 1) moves piece down one row on tick(1000)');
   const g2 = C.createGame(seeded(7));
+  g2.tick(999);
+  ok(g2.state.current.y === 0, 'game B (level 1) does not move piece on tick(999)');
   const g3 = C.createGame(seeded(7));
-  g2.debugSetStage(6);
-  const y1 = g1.state.current.y;
-  g1.tick(1001);
-  const y2 = g1.state.current.y;
-  ok(y2 === y1 + 1, 'tick(1001) moves the piece one row on stage 1');
-  const y3 = g2.state.current.y;
-  g2.tick(780);
-  const y4 = g2.state.current.y;
-  ok(y4 === y3 + 1, 'tick(780) moves the piece one row on stage 6');
-  const y5 = g3.state.current.y;
-  g3.tick(780);
-  const y6 = g3.state.current.y;
-  ok(y6 === y5, 'tick(780) does not move the piece on stage 1');
+  g3.debugSetLevel(10);
+  g3.tick(588);
+  ok(g3.state.current.y === 1, 'game C (level 10) moves piece down one row on tick(588)');
+  const g4 = C.createGame(seeded(7));
+  g4.debugSetLevel(10);
+  g4.tick(587);
+  ok(g4.state.current.y === 0, 'game D (level 10) does not move piece on tick(587)');
+  const g5 = C.createGame(seeded(7), { startLevel: 10 });
+  g5.tick(588);
+  ok(g5.state.current.y === 1, 'game E (startLevel 10) moves piece down one row on tick(588)');
+  const g6 = C.createGame(seeded(7), { startLevel: 5 });
+  g6.tick(C.levelInterval(5));
+  ok(g6.state.current.y === 1, 'game F (startLevel 5) moves piece down one row on tick(C.levelInterval(5))');
+  const g7 = C.createGame(seeded(7), { startLevel: 5 });
+  g7.tick(C.levelInterval(5) - 1);
+  ok(g7.state.current.y === 0, 'game G (startLevel 5) does not move piece on tick(C.levelInterval(5) - 1)');
 }
 
+{
+  const g = C.createGame(seeded(11));
+  let levelupCount = 0;
+  g.onEvent = (name, data) => {
+    if (name === 'levelup') levelupCount++;
+  };
+  tetrisOnce(g);
+  tetrisOnce(g);
+  tetrisOnce(g);
+  ok(g.state.lines >= 12, 'g.state.lines >= 12 after three tetrisOnce calls');
+  ok(g.state.score < 10000, 'g.state.score < 10000 after three tetrisOnce calls');
+  ok(g.state.level === 1, 'g.state.level === 1 after three tetrisOnce calls');
+  ok(levelupCount === 0, 'no levelup event recorded after three tetrisOnce calls');
+}
+
+{
+  const a = C.createGame(seeded(5));
+  const sa = a.state.score;
+  tetrisOnce(a);
+  const da = a.state.score - sa;
+  ok(da >= 800 && da < 1000, 'score multiplier uses level 1');
+
+  const b = C.createGame(seeded(5), { startLevel: 3 });
+  const sb = b.state.score;
+  tetrisOnce(b);
+  const db = b.state.score - sb;
+  ok(db >= 2400 && db < 2600, 'score multiplier uses level 3');
+}
+
+
+
+{
+  ok(S.STAGE_COUNT === 10 && S.STAGE_COUNT === C.LOTRIS_CONFIG.LEVELS, 'STAGE_COUNT matches config');
+  ok(S.STAGE_TABLE.length === 11, 'STAGE_TABLE length is 11');
+  for (let n = 1; n <= 10; n++) {
+    ok(S.STAGE_TABLE[n].n === n, `STAGE_TABLE[${n}].n is ${n}`);
+    ok(S.stageInfo(n) === S.STAGE_TABLE[n], `stageInfo(${n}) matches STAGE_TABLE[${n}]`);
+  }
+  ok(S.STAGE_TABLE[7].name === 'AURORA', 'Level 7 name is AURORA');
+  ok(S.STAGE_TABLE[8].name === 'SYNTHWAVE SUNSET', 'Level 8 name is SYNTHWAVE SUNSET');
+  ok(S.STAGE_TABLE[9].name === 'TOXIC', 'Level 9 name is TOXIC');
+  ok(S.STAGE_TABLE[10].name === 'REDLINE', 'Level 10 name is REDLINE');
+}
+
+{
+  const level7 = S.STAGE_TABLE[7];
+  ok(level7.colors.I === '#60cbb8', 'Level 7 colors.I is #60cbb8');
+  ok(level7.colors.T === '#7244f0', 'Level 7 colors.T is #7244f0');
+  ok(level7.accent === '#60cbb8', 'Level 7 accent is #60cbb8');
+  ok(level7.accent2 === '#a070ff', 'Level 7 accent2 is #a070ff');
+  ok(!level7.placeholder, 'Level 7 is not a placeholder');
+  ok(!level7.assetsFrom, 'Level 7 has no assetsFrom');
+
+  const level8 = S.STAGE_TABLE[8];
+  ok(level8.colors.I === '#e8d8ff', 'Level 8 colors.I is #e8d8ff');
+  ok(level8.accent === '#f441af', 'Level 8 accent is #f441af');
+  ok(level8.accent2 === '#09bee5', 'Level 8 accent2 is #09bee5');
+  ok(!level8.placeholder, 'Level 8 is not a placeholder');
+  ok(!level8.assetsFrom, 'Level 8 has no assetsFrom');
+
+  const level9 = S.STAGE_TABLE[9];
+  ok(level9.colors.J === '#c2fe00', 'Level 9 colors.J is #c2fe00');
+  ok(level9.accent === '#c2fe00', 'Level 9 accent is #c2fe00');
+  ok(!level9.placeholder, 'Level 9 is not a placeholder');
+  ok(!level9.assetsFrom, 'Level 9 has no assetsFrom');
+
+  const level10 = S.STAGE_TABLE[10];
+  ok(level10.colors.I === '#fffaf0', 'Level 10 colors.I is #fffaf0');
+  ok(level10.colors.S === '#901f00', 'Level 10 colors.S is #901f00');
+  ok(level10.accent === '#ff2a1a', 'Level 10 accent is #ff2a1a');
+  ok(level10.accent2 === '#ffa000', 'Level 10 accent2 is #ffa000');
+  ok(level10.grid === 'rgba(255,42,26,0.06)', 'Level 10 grid is rgba(255,42,26,0.06)');
+  ok(level10.dot === 'rgba(255,42,26,0.22)', 'Level 10 dot is rgba(255,42,26,0.22)');
+  ok(!level10.placeholder, 'Level 10 is not a placeholder');
+  ok(!level10.assetsFrom, 'Level 10 has no assetsFrom');
+}
+
+{
+  for (let n = 2; n <= 10; n++) {
+    const assets = S.stageAssets(n, '1.3.0');
+    ok(assets.bodyClass === 'stage-' + n, `Level ${n} bodyClass is 'stage-${n}'`);
+    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.0`, `Level ${n} strip is correct`);
+    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.0`, `Level ${n} tiles is correct`);
+    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.0`, `Level ${n} frame is correct`);
+    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.0`, `Level ${n} panel is correct`);
+  }
+  const level1Assets = S.stageAssets(1, '1');
+  ok(level1Assets.frame === 'assets/frame/well_frame_9slice@3x.png?v=1', 'Level 1 frame is correct');
+  ok(level1Assets.panel === 'assets/frame/panel_9slice@3x.png?v=1', 'Level 1 panel is correct');
+  ok(level1Assets.bodyClass === '' && level1Assets.strip === null, 'Level 1 has no body class and no banner strip');
+  const level4Assets = S.stageAssets(4, '1');
+  ok(level4Assets.frame === 'assets/stages/stage4/well_frame_9slice@3x.png?v=1', 'Level 4 frame is correct');
+}
+
+{
+  const urls = new Set();
+  for (let n = 1; n <= 10; n++) {
+    const assets = S.stageAssets(n, '1');
+    const imageUrls = S.stageImageUrls(n, '1');
+    ok(imageUrls.length === 4, `Level ${n} imageUrls length is 4`);
+    ok(imageUrls[0] === assets.tiles, `Level ${n} imageUrls[0] is tiles`);
+    ok(imageUrls[1] === assets.halos, `Level ${n} imageUrls[1] is halos`);
+    ok(imageUrls[2] === assets.frame, `Level ${n} imageUrls[2] is frame`);
+    ok(imageUrls[3] === assets.panel, `Level ${n} imageUrls[3] is panel`);
+    ok(imageUrls[0] !== assets.strip, `Level ${n} imageUrls[0] is not strip`);
+    imageUrls.forEach(url => urls.add(url));
+  }
+  ok(urls.size === 40, 'There are 40 unique URLs');
+}
+
+{
+  ok(Object.keys(S.PLACEHOLDER_LEVELS).length === 0, 'No placeholder levels');
+  const p = S.placeholderOf(11, 2);
+  ok(p.n === 11, 'Placeholder n is 11');
+  ok(p.name === 'FROST (placeholder)', 'Placeholder name is FROST (placeholder)');
+  ok(p.placeholder === true, 'Placeholder is true');
+  ok(p.banner === false, 'Placeholder banner is false');
+  ok(p.assetsFrom === 2, 'Placeholder assetsFrom is 2');
+  ok(p.colors.I === S.STAGE_TABLE[2].colors.I, 'Placeholder colors.I matches level 2');
+  ok(p.colors !== S.STAGE_TABLE[2].colors, 'Placeholder colors is a copy');
+  ok(p.accent === S.STAGE_TABLE[2].accent, 'Placeholder accent matches level 2');
+  ok(S.STAGE_COUNT === 10, 'STAGE_COUNT remains 10');
+}
+
+{
+  if (typeof require === 'function') {
+    const fs = require('fs');
+    const path = require('path');
+    for (let n = 2; n <= 10; n++) {
+      const files = ['tiles128.webp', 'halos192.webp', 'well_frame_9slice@3x.png', 'panel_9slice@3x.png', 'stage_up.webp'];
+      files.forEach(file => {
+        const filePath = path.join(__dirname, 'assets', 'stages', 'stage' + n, file);
+        ok(fs.existsSync(filePath), `File ${filePath} exists`);
+        if (file === 'stage_up.webp') {
+          const stats = fs.statSync(filePath);
+          ok(stats.size < 600000, `File ${filePath} size is less than 600000 bytes`);
+        }
+      });
+    }
+    const stage1Files = ['well_frame_9slice@3x.png', 'panel_9slice@3x.png'];
+    stage1Files.forEach(file => {
+      const filePath = path.join(__dirname, 'assets', 'frame', file);
+      ok(fs.existsSync(filePath), `File ${filePath} exists`);
+    });
+    const tilesFiles = ['tiles128.webp', 'halos192.webp'];
+    tilesFiles.forEach(file => {
+      const filePath = path.join(__dirname, 'assets', 'tiles', file);
+      ok(fs.existsSync(filePath), `File ${filePath} exists`);
+    });
+    const cssContent = fs.readFileSync(path.join(__dirname, 'stages.css'), 'utf8');
+    for (let n = 2; n <= 10; n++) {
+      ok(cssContent.includes(`body.stage-${n} .well`), `CSS includes body.stage-${n} .well`);
+      ok(cssContent.includes(`body.stage-${n} .panel`), `CSS includes body.stage-${n} .panel`);
+    }
+    const urlMatches = cssContent.match(/url\('assets\/stages\/[^']*'\)/g);
+    ok(urlMatches && urlMatches.length >= 18, 'CSS has at least 18 url matches');
+    urlMatches.forEach(match => {
+      ok(match.includes('?v='), `CSS url match ${match} includes ?v=`);
+    });
+  }
+}
+
+{
+  const pre = [];
+  const mk = () => S.createStageController({
+    setArt: (n, done) => done(true),
+    setBodyClass: () => {},
+    playBanner: () => {},
+    playSfx: () => {},
+    preload: (n) => pre.push(n),
+    ver: '1'
+  });
+  const c = mk();
+  ok(c.warm() === true, 'Controller warm returns true');
+  ok(JSON.stringify(pre) === '[2]', 'Preload array is [2]');
+  c.onStage(2);
+  ok(JSON.stringify(pre) === '[2,3]', 'Preload array is [2,3]');
+  c.onStage(5);
+  ok(JSON.stringify(pre) === '[2,3,6]', 'Preload array is [2,3,6]');
+  c.onStage(10);
+  ok(JSON.stringify(pre) === '[2,3,6]', 'Preload array is still [2,3,6]');
+  c.reset();
+  ok(JSON.stringify(pre.slice(-1)) === '[2]', 'Preload array last entry is 2');
+  c.force(9);
+  ok(JSON.stringify(pre.slice(-1)) === '[10]', 'Preload array last entry is 10');
+  ok(c.warm() === true, 'Controller warm returns true');
+  ok(JSON.stringify(pre.slice(-2)) === '[10,10]', 'Preload array last entry is 10');
+  c.force(10);
+  ok(c.warm() === false, 'Controller warm returns false');
+  ok(JSON.stringify(pre.slice(-2)) === '[10,10]', 'Preload array last entry is still 10');
+
+  let threw = false;
+  try {
+    const d = S.createStageController({
+      setArt: (n, done) => done(true),
+      setBodyClass: () => {},
+      playBanner: () => {},
+      playSfx: () => {}
+    });
+    d.warm();
+    d.onStage(3);
+  } catch (e) {
+    threw = true;
+  }
+  ok(!threw, 'Controller without preload dep does not throw');
+}
+
+
+
+// fixed helpers for the menu tests (hand-written scaffold)
+const MN = (typeof require === 'function') ? require('./menu.js') : window.LotrisMenu;
+function mkStore(initialJson, throwOnSet) {
+  const st = { data: {}, getItem(k) { return Object.prototype.hasOwnProperty.call(st.data, k) ? st.data[k] : null; },
+    setItem(k, v) { if (throwOnSet) throw new Error('quota'); st.data[k] = String(v); }, removeItem(k) { delete st.data[k]; } };
+  if (initialJson !== undefined) st.data[MN.OPTIONS_KEY] = initialJson;
+  return st;
+}
+function mkMenu(state) {
+  const log = [];
+  const menu = MN.createPauseMenu({ isPlaying: () => state.playing, isPaused: () => state.paused,
+    setPaused: (p) => { state.paused = p; log.push('paused:' + p); }, show: (o) => log.push('show:' + o),
+    saveBest: () => log.push('save'), toTitle: () => log.push('title') });
+  return { menu, log };
+}
+const san = (id) => (id === 'B' ? 'B' : 'A');
+{
+  ok(MN.clampStartLevel(0) === 1, 'clampStartLevel(0) === 1');
+  ok(MN.clampStartLevel(1) === 1, 'clampStartLevel(1) === 1');
+  ok(MN.clampStartLevel(5) === 5, 'clampStartLevel(5) === 5');
+  ok(MN.clampStartLevel(10) === 10, 'clampStartLevel(10) === 10');
+  ok(MN.clampStartLevel(11) === 10, 'clampStartLevel(11) === 10');
+  ok(MN.clampStartLevel(-3) === 1, 'clampStartLevel(-3) === 1');
+  ok(MN.clampStartLevel(3.9) === 3, 'clampStartLevel(3.9) === 3');
+  ok(MN.clampStartLevel(NaN) === 1, 'clampStartLevel(NaN) === 1');
+  ok(MN.clampStartLevel('4') === 1, 'clampStartLevel(\'4\') === 1');
+  ok(MN.clampStartLevel(undefined) === 1, 'clampStartLevel(undefined) === 1');
+  ok(MN.clampStartLevel(null) === 1, 'clampStartLevel(null) === 1');
+}
+
+{
+  const st = mkStore(undefined);
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'loadOptions with mkStore(undefined) and san gives { score: \'A\', startLevel: 1 }');
+  ok(JSON.stringify(MN.loadOptions(null, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'loadOptions with no storage (null) the same');
+  st.data[MN.OPTIONS_KEY] = '{"score":"B","startLevel":7}';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 7 }), 'stored \'{"score":"B","startLevel":7}\' gives score \'B\', startLevel 7');
+  st.data[MN.OPTIONS_KEY] = '{"score":"Z","startLevel":99}';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 10 }), 'stored \'{"score":"Z","startLevel":99}\' gives \'A\' and 10');
+  st.data[MN.OPTIONS_KEY] = '{"startLevel":-5}';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'{"startLevel":-5}\' gives startLevel 1');
+  st.data[MN.OPTIONS_KEY] = 'not json';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'not json\' gives defaults');
+  st.data[MN.OPTIONS_KEY] = 'null';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'null\' gives defaults');
+  st.data[MN.OPTIONS_KEY] = '42';
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'42\' gives defaults');
+  st.data[MN.OPTIONS_KEY] = '{"score":"B","startLevel":7}';
+  ok(JSON.stringify(MN.loadOptions(st)) === JSON.stringify({ score: 'A', startLevel: 7 }), 'without a sanitize function the score is \'A\' even when stored B');
+}
+
+{
+  const st = mkStore(undefined);
+  ok(MN.saveOptions(st, { score: 'B', startLevel: 6 }) === true, 'MN.saveOptions(st, { score: \'B\', startLevel: 6 }) === true');
+  ok(JSON.stringify(JSON.parse(st.data[MN.OPTIONS_KEY])) === JSON.stringify({ score: 'B', startLevel: 6 }), 'JSON.parse(st.data[MN.OPTIONS_KEY]) deep equals score \'B\', startLevel 6');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 6 }), 'loadOptions(st, san) round trips to B and 6');
+  ok(MN.saveOptions(st, { score: 'B', startLevel: 40 }) === true, 'saveOptions with startLevel 40 stores 10');
+  ok(JSON.stringify(JSON.parse(st.data[MN.OPTIONS_KEY])) === JSON.stringify({ score: 'B', startLevel: 10 }), 'saveOptions with startLevel 40 stores 10');
+  ok(MN.saveOptions(null, { score: 'B', startLevel: 6 }) === false, 'saveOptions(null, {...}) === false');
+  let threw = false;
+  try {
+    MN.saveOptions(mkStore(undefined, true), { score: 'B', startLevel: 6 });
+  } catch (e) {
+    threw = true;
+  }
+  ok(threw === false, 'saveOptions(mkStore(undefined, true), {...}) === false and does not throw');
+}
+
+{
+  ok(MN.stepLevel(1, 1) === 2, '(1, 1) -> 2');
+  ok(MN.stepLevel(10, 1) === 10, '(10, 1) -> 10');
+  ok(MN.stepLevel(1, -1) === 1, '(1, -1) -> 1');
+  ok(MN.stepLevel(5, -2) === 3, '(5, -2) -> 3');
+  ok(MN.stepLevel(5, 100) === 10, '(5, 100) -> 10');
+  ok(MN.stepLevel(NaN, 1) === 2, '(NaN, 1) -> 2');
+}
+
+{
+  const sc = [{ id: 'A', approved: true }, { id: 'B', approved: false }, { id: 'C', approved: false }];
+  ok(MN.stepScore('A', 1, sc, false) === 'A', 'locked: (\'A\', 1) -> \'A\'');
+  ok(MN.stepScore('A', -1, sc, false) === 'A', 'locked: (\'A\', -1) -> \'A\'');
+  ok(MN.stepScore('B', 1, sc, false) === 'A', 'locked: (\'B\', 1) -> \'A\' (B is not selectable, so the first)');
+  ok(MN.stepScore('A', 1, sc, true) === 'B', 'unlocked (third argument true): (\'A\', 1, sc, true) -> \'B\'');
+  ok(MN.stepScore('B', 1, sc, true) === 'C', 'unlocked (third argument true): (\'B\', 1) -> \'C\'');
+  ok(MN.stepScore('C', 1, sc, true) === 'A', 'unlocked (third argument true): (\'C\', 1) -> \'A\'');
+  ok(MN.stepScore('A', -1, sc, true) === 'C', 'unlocked (third argument true): (\'A\', -1) -> \'C\'');
+  ok(MN.stepScore('C', -1, sc, true) === 'B', 'unlocked (third argument true): (\'C\', -1) -> \'B\'');
+  ok(MN.stepScore(null, 0, sc, true) === 'A', 'empty list -> \'A\'');
+}
+
+{
+  const { menu, log } = mkMenu({ playing: true, paused: false });
+  ok(menu.isOpen === false, 'menu.isOpen === false');
+  ok(menu.open() === true, 'menu.open() === true');
+  ok(menu.isOpen === true, 'menu.isOpen === true');
+  ok(log.join(',') === 'paused:true,show:true', 'log is exactly [\'paused:true\', \'show:true\']');
+  ok(menu.open() === false, 'menu.open() again returns false and log is unchanged in length');
+  ok(menu.close() === true, 'menu.close() === true');
+  ok(menu.isOpen === false, 'isOpen false');
+  ok(log.join(',') === 'paused:true,show:true,paused:false,show:false', 'log ends with \'paused:false\', \'show:false\'');
+  ok(menu.close() === false, 'menu.close() again returns false');
+}
+
+{
+  const { menu, log } = mkMenu({ playing: true, paused: false });
+  ok(menu.toggle() === true, 'toggle() returns true and isOpen true');
+  ok(menu.isOpen === true, 'toggle() returns true and isOpen true');
+  ok(menu.toggle() === true, 'toggle() again returns true and isOpen false');
+  ok(menu.isOpen === false, 'toggle() again returns true and isOpen false');
+  const { menu: menu2, log: log2 } = mkMenu({ playing: true, paused: true });
+  ok(menu2.open() === true, 'menu opened when the game is already paused (state.paused true before open) does not call setPaused(true)');
+  ok(log2.join(',') === 'show:true', 'log is just [\'show:true\']');
+}
+
+{
+  const { menu, log } = mkMenu({ playing: false, paused: false });
+  ok(menu.open() === false, 'open() === false');
+  ok(menu.isOpen === false, 'isOpen false');
+  ok(log.length === 0, 'log empty');
+  ok(menu.toggle() === false, 'toggle() === false');
+}
+
+{
+  const { menu, log } = mkMenu({ playing: true, paused: false });
+  ok(menu.open() === true, 'fresh menu opened');
+  ok(menu.exit() === true, 'exit() === true');
+  ok(log.join(',') === 'paused:true,show:true,save,show:false,title', 'log is the sequence paused:true, show:true, save, show:false, title');
+  ok(menu.isOpen === false, 'isOpen === false');
+  ok(log.indexOf('save') < log.indexOf('title'), 'the log contains \'save\' before \'title\'');
+  ok(menu.exit() === false, 'exit() on a closed menu returns false and the log has neither \'save\' nor \'title\'');
+  const closed = mkMenu({ playing: true, paused: false });
+  ok(closed.menu.exit() === false && closed.log.length === 0, 'exit() on a never-opened menu does nothing (no save, no title)');
+  ok(menu.exit() === false, 'After exit, exit() again returns false');
+}
+
+
+{
+  const scores = A.listScores();
+  ok(scores.length === 3, 'A.listScores() has 3 entries');
+  ok(scores[0].id === 'A' && scores[0].label === 'A' && scores[0].approved === true, 'A is approved');
+  ok(scores[1].id === 'B' && scores[1].label === 'B' && scores[1].approved === false, 'B is not approved');
+  ok(scores[2].id === 'C' && scores[2].label === 'C' && scores[2].approved === false, 'C is not approved');
+}
+
+{
+  ok(A.scoreIds('B') === A.scoreIds('A'), 'A.scoreIds(\'B\') === A.scoreIds(\'A\')');
+  ok(A.scoreIds('C') === A.SCORES.A.ids, 'A.scoreIds(\'C\') === A.SCORES.A.ids');
+  ok(A.scoreIds('Z') === A.SCORES.A.ids, 'A.scoreIds(\'Z\') === A.SCORES.A.ids');
+  ok(A.scoreIds('__proto__') === A.SCORES.A.ids, 'A.scoreIds(\'__proto__\') === A.SCORES.A.ids');
+  ok(A.scoreIds('toString') === A.SCORES.A.ids, 'A.scoreIds(\'toString\') === A.SCORES.A.ids');
+  ok(A.scoreIds(undefined) === A.SCORES.A.ids, 'A.scoreIds(undefined) === A.SCORES.A.ids');
+  const ids = A.scoreIds('A');
+  ok(ids.title === 'music_title_loop' && ids.stems.length === 4 && ids.sting === 'music_gameover_sting', 'A\'s ids has correct properties');
+}
+
+{
+  ok(A.sanitizeScore('A') === 'A', 'sanitizeScore(\'A\') === \'A\'');
+  ok(A.sanitizeScore('B') === 'A', 'sanitizeScore(\'B\') === \'A\'');
+  ok(A.sanitizeScore('C') === 'A', 'sanitizeScore(\'C\') === \'A\'');
+  ok(A.sanitizeScore('B', true) === 'B', 'sanitizeScore(\'B\', true) === \'B\'');
+  ok(A.sanitizeScore('C', true) === 'C', 'sanitizeScore(\'C\', true) === \'C\'');
+  ok(A.sanitizeScore('Z', true) === 'A', 'sanitizeScore(\'Z\', true) === \'A\'');
+  ok(A.sanitizeScore('__proto__', true) === 'A', 'sanitizeScore(\'__proto__\', true) === \'A\'');
+  ok(A.sanitizeScore('constructor', true) === 'A', 'sanitizeScore(\'constructor\', true) === \'A\'');
+  ok(A.sanitizeScore('toString', true) === 'A', 'sanitizeScore(\'toString\', true) === \'A\'');
+  ok(A.sanitizeScore(42, true) === 'A', 'sanitizeScore(42, true) === \'A\'');
+  ok(A.sanitizeScore(null, true) === 'A', 'sanitizeScore(null, true) === \'A\'');
+  ok(A.sanitizeScore(undefined) === 'A', 'sanitizeScore(undefined) === \'A\'');
+}
+
+{
+  const ids = A.scoreIds('A');
+  const gr = A.groupsFor(ids, ['sfx_x']);
+  ok(gr.length === 3, 'groupsFor returns 3 arrays');
+  ok(gr[0].join(',') === ids.title + ',' + ids.sting + ',sfx_x', 'gr[0] has correct elements');
+  ok(gr[1].join(',') === ids.stems[0] + ',' + ids.stems[1], 'gr[1] has correct elements');
+  ok(gr[2].join(',') === ids.stems[2] + ',' + ids.stems[3], 'gr[2] has correct elements');
+  const grNoExtra = A.groupsFor(ids);
+  ok(grNoExtra[0].length === 2, 'groupsFor without extra has gr[0].length === 2');
+}
+
+{
+  const { env } = mockEnv();
+  const a = A.createAudio(env);
+  ok(a.getScore() === 'A', 'a.getScore() === \'A\'');
+  ok(a.status().score === 'A', 'a.status().score === \'A\'');
+  ok(a.setScore('B') === 'A', 'a.setScore(\'B\') returns \'A\'');
+  ok(a.getScore() === 'A', 'a.getScore() === \'A\'');
+  ok(a.setScore('B', true) === 'B', 'a.setScore(\'B\', true) returns \'B\'');
+  ok(a.getScore() === 'B', 'a.getScore() === \'B\'');
+  ok(a.status().score === 'B', 'a.status().score === \'B\'');
+  ok(a.setScore('nope', true) === 'A', 'a.setScore(\'nope\', true) returns \'A\'');
+  ok(a.listScores().length === 3, 'a.listScores().length === 3');
+}
+
+{
+  const saved = A.SCORES.B;
+  A.SCORES.B = { label: 'B', approved: true, ids: { title: 'music_title_B', stems: ['music_game_B1', 'music_game_B2', 'music_game_B3', 'music_game_B4'], sting: 'music_sting_B' } };
+  try {
+    ok(A.sanitizeScore('B') === 'B', 'sanitizeScore(\'B\') === \'B\' now');
+    ok(A.listScores()[1].approved === true, 'A.listScores()[1].approved === true');
+    ok(A.scoreIds('B').title === 'music_title_B', 'A.scoreIds(\'B\').title === \'music_title_B\'');
+    const { env, fetched } = mockEnv({ canPlayType: () => 'probably' });
+    const a = A.createAudio(env);
+    a.unlock();
+    await tick();
+    const before = fetched.length;
+    ok(fetched.every(u => u.indexOf('_B') < 0), 'score A does not fetch B files');
+    ok(a.setScore('B') === 'B', 'a.setScore(\'B\') === \'B\'');
+    await tick();
+    await tick();
+    ok(fetched.slice(before).some(u => u === 'audio/music/music_title_B.ogg'), 'B title file fetched');
+    ok(fetched.some(u => u === 'audio/music/music_game_B4.ogg'), 'B stem file fetched');
+  } finally {
+    A.SCORES.B = saved;
+    ok(A.sanitizeScore('B') === 'A', 'sanitizeScore(\'B\') === \'A\' again');
+    ok(A.listScores()[1].approved === false, 'A.listScores()[1].approved === false');
+  }
+}
+
+
+
+// preload sandbox (hand-written scaffold): runs art.js in node with a fake Image whose loads the test controls
+function mkArt() {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'art.js'), 'utf8');
+  const images = [];
+  function FakeImage() { this.decoded = 0; images.push(this); }
+  Object.defineProperty(FakeImage.prototype, 'src', { set(v) { this._src = v; }, get() { return this._src; } });
+  FakeImage.prototype.decode = function () { this.decoded++; return Promise.resolve(); };
+  const ctxProxy = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+  const fakeCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctxProxy });
+  const doc = { createElement: fakeCanvas, getElementById: () => fakeCanvas() };
+  const win = { devicePixelRatio: 1 };
+  const colors = { I: '#00f0f0', O: '#f0f000', T: '#a000f0', S: '#00f000', Z: '#f00000', J: '#0000f0', L: '#f0a000' };
+  const gameObj = createGame(seeded(1));
+  const S2 = S;
+  const fn = new Function('Image', 'document', 'window', 'colors', 'g', 'ctx', 'cellSize', 'canvas', 'holdPieceCanvas', 'drawBoard', 'updateUI', 'drawMiniPiece', 'drawCell', 'LotrisStages', 'LOTRIS_VERSION', src);
+  fn(FakeImage, doc, win, colors, gameObj, ctxProxy, 24, fakeCanvas(), fakeCanvas(), () => {}, () => {}, () => {}, () => {}, S2, '9.9.9');
+  const art = win.lotrisArt;
+  const initial = images.length;   // the two start-up images (tiles and halos of level 1)
+  return { art, colors, images, initial, S2, created: () => images.length - initial,
+    finish: (sub, ok) => images.filter((im) => im._src && im._src.indexOf(sub) >= 0 && !im._done).forEach((im) => { im._done = true; if (ok === false) im.onerror && im.onerror(); else im.onload && im.onload(); }),
+    finishAll: () => images.slice(initial).filter((im) => !im._done).forEach((im) => { im._done = true; im.onload && im.onload(); }) };
+}
+
+
+// ---- preload sandbox tests (node only) ----
+if (typeof require === 'function') {
+
+  {
+    const m = mkArt();
+    let r1;
+    m.art.setStage(3, (v) => { r1 = v; });
+    await tick();
+    ok(m.art.stage === 1, 'stage should remain 1');
+    ok(r1 === undefined, 'callback should not be called');
+    ok(m.created() === 4, '4 images should be created');
+    m.finish('tiles128');
+    await tick();
+    ok(m.art.stage === 1, 'stage should remain 1');
+    m.finish('halos192');
+    m.finish('well_frame_9slice');
+    await tick();
+    ok(m.art.stage === 1, 'stage should remain 1');
+    ok(r1 === undefined, 'callback should not be called');
+    m.finish('panel_9slice');
+    await tick();
+    ok(m.art.stage === 3, 'stage should be 3');
+    ok(r1 === true, 'callback should be true');
+    ok(m.colors.I === S.stageInfo(3).colors.I, 'colors.I should match stage 3');
+  }
+
+  {
+    const m = mkArt();
+    const p = m.art.preloadStage(5);
+    ok(m.created() === 5, 'created images: ' + m.created());
+    m.finishAll();
+    ok((await p) === true, 'preloadStage should resolve to true');
+    ok(m.created() === 5, 'created images: ' + m.created());
+    let r;
+    m.art.setStage(5, (v) => { r = v; });
+    await tick();
+    ok(m.created() === 5, 'created images: ' + m.created());
+    ok(m.art.stage === 5, 'stage should be 5');
+    ok(r === true, 'callback should be true');
+  }
+
+  {
+    const m = mkArt();
+    let r;
+    m.art.setStage(2, (v) => { r = v; });
+    m.finish('tiles128');
+    m.finish('halos192', false);
+    await tick();
+    ok(r === undefined, 'done is not called until every image has settled');
+    m.finish('well_frame');
+    m.finish('panel_9slice');
+    await tick();
+    ok(r === false, 'callback should be false');
+    ok(m.art.stage === 1, 'stage should remain 1');
+    ok(m.colors.I === '#00f0f0', 'colors.I should remain #00f0f0');
+    const before = m.created();
+    let r2;
+    m.art.setStage(2, (v) => { r2 = v; });
+    ok(m.created() === before + 1, 'only the failed halos is requested again');
+    m.finishAll();
+    await tick();
+    ok(r2 === true, 'callback should be true');
+    ok(m.art.stage === 2, 'stage should be 2');
+  }
+
+  {
+    const m = mkArt();
+    let a, b;
+    m.art.setStage(2, (v) => { a = v; });
+    m.art.setStage(3, (v) => { b = v; });
+    m.finishAll();
+    await tick();
+    ok(m.art.stage === 3, 'stage should be 3');
+    ok(b === true, 'callback for setStage(3) should be true');
+    ok(a === undefined, 'callback for setStage(2) should not be called');
+  }
+
+  {
+    const m = mkArt();
+    let r;
+    m.art.setStage(1, (v) => { r = v; });
+    ok(r === true, 'callback should be true');
+    ok(m.created() === 0, 'no new images should be created');
+    ok(m.art.stage === 1, 'stage should be 1');
+  }
+
+  {
+    const m = mkArt();
+    for (let n = 2; n <= 4; n++) {
+      const pr = m.art.preloadStage(n);
+      m.finishAll();
+      await pr;
+    }
+    ok(m.created() === 15, 'levels 2 to 4 created 5 images each: ' + m.created());
+    let r;
+    m.art.setStage(3, (v) => { r = v; });
+    await tick();
+    ok(r === true, 'callback should be true');
+    ok(m.art.stage === 3, 'stage should be 3');
+    const c0 = m.created();
+    m.art.loadImage(m.art.levelUrls(4)[0]);
+    ok(m.created() === c0, 'level 4 (the next level) is kept');
+    m.art.loadImage(m.art.levelUrls(2)[0]);
+    ok(m.created() === c0 + 1, 'level 2 was evicted and is requested again');
+  }
+
+  {
+    const m = mkArt();
+    const p1 = m.art.preloadStage(0);
+    const p2 = m.art.preloadStage(11);
+    ok((await p1) === false, 'preloadStage(0) should resolve to false');
+    ok((await p2) === false, 'preloadStage(11) should resolve to false');
+    ok(m.created() === 0, 'no images should be created');
+    ok(m.art.levelUrls(1).length === 4, 'levelUrls(1) should have 4 urls');
+    ok(m.art.levelUrls(2).length === 5, 'levelUrls(2) should have 5 urls');
+    ok(m.art.levelUrls(10)[4].indexOf('stage10/stage_up.webp') >= 0, 'levelUrls(10) should have the correct stage_up url');
+    const u = m.art.levelUrls(6)[0];
+    const p3 = m.art.loadImage(u);
+    const p4 = m.art.loadImage(u);
+    ok(p3 === p4, 'loadImage should return the same promise');
+    ok(m.created() === 1, 'only one image should be created');
+  }
+}
 
 {
   const stageInfo = S.stageInfo;
@@ -1298,11 +2041,11 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(stageInfo(2).name === 'FROST', 'stageInfo(2).name');
   ok(stageInfo(6).name === 'BLACKLIGHT', 'stageInfo(6).name');
   ok(stageInfo(0).n === 1, 'stageInfo(0).n');
-  ok(stageInfo(99).n === 6, 'stageInfo(99).n');
+  ok(stageInfo(99).n === 10, 'stageInfo(99).n');
   ok(stageInfo('x').n === 1, 'stageInfo(\'x\').n');
   ok(stageInfo(3.9).n === 3, 'stageInfo(3.9).n');
 
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 10; i++) {
     const info = stageInfo(i);
     const colors = info.colors;
     ok(Object.keys(colors).length === 7, `stageInfo(${i}).colors.length`);
@@ -1337,7 +2080,7 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(stage2Colors.I === '#bcf2fa', 'stageInfo(2).colors.I');
 
   const palettes = [];
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 10; i++) {
     palettes.push(JSON.stringify(stageInfo(i).colors));
   }
   for (let i = 0; i < palettes.length; i++) {
@@ -1367,11 +2110,11 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(assets3NoVer.strip === 'assets/stages/stage3/stage_up.webp', 'stageAssets(3).strip');
   ok(assets3NoVer.bodyClass === 'stage-3', 'stageAssets(3).bodyClass');
 
-  const assets9 = stageAssets(9, '');
-  ok(assets9.tiles === 'assets/stages/stage6/tiles128.webp', 'stageAssets(9, \'\').tiles');
-  ok(assets9.halos === 'assets/stages/stage6/halos192.webp', 'stageAssets(9, \'\').halos');
-  ok(assets9.strip === 'assets/stages/stage6/stage_up.webp', 'stageAssets(9, \'\').strip');
-  ok(assets9.bodyClass === 'stage-6', 'stageAssets(9, \'\').bodyClass');
+  const assets9 = stageAssets(99, '');
+  ok(assets9.tiles === 'assets/stages/stage10/tiles128.webp', 'stageAssets(99, \'\').tiles');
+  ok(assets9.halos === 'assets/stages/stage10/halos192.webp', 'stageAssets(99, \'\').halos');
+  ok(assets9.strip === 'assets/stages/stage10/stage_up.webp', 'stageAssets(99, \'\').strip');
+  ok(assets9.bodyClass === 'stage-10', 'stageAssets(99, \'\').bodyClass');
 
   const assets0 = stageAssets(0);
   ok(assets0.tiles === 'assets/tiles/tiles128.webp', 'stageAssets(0).tiles');
@@ -1381,7 +2124,7 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
 
   const tilePaths = [];
   const haloPaths = [];
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 10; i++) {
     const assets = stageAssets(i);
     tilePaths.push(assets.tiles);
     haloPaths.push(assets.halos);
@@ -1478,8 +2221,8 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(controller.reset() === false, 'stages: reset() at stage 1 is a no-op');
   ok(controller.force(4) === true && artCalls[artCalls.length - 1] === 4 && bodyClasses[bodyClasses.length - 1] === 'stage-4', 'stages: force(4) switches art and body class');
   ok(J(banners) === '[2,3]' && sfxCount === 2, 'stages: force plays no banner and no sound');
-  ok(controller.onStage(99) === true && controller.current === 6 && banners[banners.length - 1] === 6 && sfxCount === 3, 'stages: onStage(99) clamps to stage 6 and announces it');
-  ok(controller.onStage(1) === true && controller.current === 1 && banners[banners.length - 1] === 6 && sfxCount === 3, 'stages: onStage(1) goes back to stage 1 without a banner or sound');
+  ok(controller.onStage(99) === true && controller.current === 10 && banners[banners.length - 1] === 10 && sfxCount === 3, 'stages: onStage(99) clamps to the last level (10) and announces it');
+  ok(controller.onStage(1) === true && controller.current === 1 && banners[banners.length - 1] === 10 && sfxCount === 3, 'stages: onStage(1) goes back to stage 1 without a banner or sound');
 }
 
 {

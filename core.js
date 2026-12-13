@@ -22,35 +22,47 @@ const KICKS_I = {
   '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]
 };
 
-const STAGE_STEP = 10000;   // points per stage
-const STAGE_MAX = 6;        // last stage
-const STAGE_SPEED = [1, 1, 0.95, 0.90, 0.86, 0.82, 0.78];   // interval multiplier, indexed by stage number (index 0 is unused)
+// ---- Level config: the ONE place to tune the level curve ----
+const LOTRIS_CONFIG = {
+  LEVELS: 10,              // number of levels
+  MAX_SPEEDUP: 0.70,       // the last level is this much faster than level 1 (0.70 = 70% faster, so its interval is base / 1.7)
+  BASE_INTERVAL: 1000,     // milliseconds per row at level 1
+  MIN_INTERVAL: 50,        // floor in milliseconds
+  POINTS_PER_LEVEL: 10000  // a new level every this many points
+};
 
-function stageForScore(score) {
+function cfgOf(cfg) {
+  const config = {};
+  for (const key of Object.keys(LOTRIS_CONFIG)) {
+    config[key] = (cfg && typeof cfg[key] === 'number' && isFinite(cfg[key])) ? cfg[key] : LOTRIS_CONFIG[key];
+  }
+  return config;
+}
+
+function clampLevel(n, cfg) {
+  const config = cfgOf(cfg);
+  if (typeof n !== 'number' || isNaN(n)) return 1;
+  const level = Math.floor(n);
+  return Math.max(1, Math.min(level, config.LEVELS));
+}
+
+function levelForScore(score, cfg) {
+  const config = cfgOf(cfg);
   if (typeof score !== 'number' || isNaN(score) || score < 0) {
     return 1;
   }
-  return Math.min(STAGE_MAX, 1 + Math.floor(score / STAGE_STEP));
+  return Math.min(1 + Math.floor(score / config.POINTS_PER_LEVEL), config.LEVELS);
 }
 
-function stageSpeed(stage) {
-  if (typeof stage !== 'number' || isNaN(stage) || stage < 1) {
-    return STAGE_SPEED[1];
-  }
-  return STAGE_SPEED[Math.min(STAGE_MAX, Math.floor(stage))];
+function levelInterval(level, cfg) {
+  const config = cfgOf(cfg);
+  const clampedLevel = clampLevel(level, config);
+  const exponent = config.LEVELS === 1 ? 0 : (clampedLevel - 1) / (config.LEVELS - 1);
+  const interval = config.BASE_INTERVAL / Math.pow(1 + config.MAX_SPEEDUP, exponent);
+  return Math.max(config.MIN_INTERVAL, Math.round(interval));
 }
 
-// The normal level speed (milliseconds per row); this is the existing formula, keep it as is.
-function levelInterval(level) {
-  return Math.max(50, Math.round(1000 * Math.pow(0.8 - (level - 1) * 0.007, level - 1)));
-}
-
-function gravityInterval(level, stage) {
-  const interval = Math.round(levelInterval(level) * stageSpeed(stage));
-  return Math.max(50, interval);
-}
-
-function createGame(rng = Math.random) {
+function createGame(rng = Math.random, opts) {
   const BOARD_ROWS = 22;
   const BOARD_COLS = 10;
   const SHAPES_KEYS = Object.keys(SHAPES);
@@ -63,8 +75,8 @@ function createGame(rng = Math.random) {
   let current = { type: null, x: 3, y: 0, rot: 0 };
   let score = 0;
   let lines = 0;
-  let level = 1;
-  let stage = 1;
+  const startLevel = clampLevel(opts && opts.startLevel);
+  let level = startLevel;
   let gameOver = false;
   let paused = false;
   let lockTimer = 0;
@@ -141,15 +153,16 @@ function createGame(rng = Math.random) {
     return true;
   }
 
-  function dropInterval(level) {
-    return gravityInterval(level, stage);
+  function dropInterval(lv) {
+    return levelInterval(lv);
   }
 
-  function checkStage() {
-    const next = stageForScore(score);
-    if (next > stage) {
-      stage = next;
-      emit('stage', stage);
+  function checkLevel() {
+    const next = levelForScore(score);
+    if (next > level) {
+      level = next;
+      emit('levelup', level);
+      emit('stage', level);
     }
   }
 
@@ -158,7 +171,7 @@ function createGame(rng = Math.random) {
     if (!collides({ ...current, y: current.y + 1 })) {
       current.y++;
       score += 1;
-      checkStage();
+      checkLevel();
       lockTimer = 0;
       lockResets = 0;
       return true;
@@ -204,14 +217,9 @@ function createGame(rng = Math.random) {
       const n = linesToClear.length;
       score += SCORE_TABLE[n] * level;
       lines += n;
-      const newLevel = Math.floor(lines / 10) + 1;
       emit('clear', { count: n, rows: linesToClear });
-      if (newLevel > level) {
-        level = newLevel;
-        emit('levelup', level);
-      }
     }
-    checkStage();
+    checkLevel();
   }
 
   function togglePause() {
@@ -228,8 +236,7 @@ function createGame(rng = Math.random) {
     current = { type: null, x: 3, y: 0, rot: 0 };
     score = 0;
     lines = 0;
-    level = 1;
-    stage = 1;
+    level = startLevel;
     gameOver = false;
     paused = false;
     lockTimer = 0;
@@ -319,7 +326,7 @@ function createGame(rng = Math.random) {
       get score() { return score; },
       get lines() { return lines; },
       get level() { return level; },
-      get stage() { return stage; },
+      get stage() { return level; },
       get gameOver() { return gameOver; },
       get paused() { return paused; }
     },
@@ -340,17 +347,19 @@ function createGame(rng = Math.random) {
     debugSetScore(n) {
       if (isFinite(n) && n >= 0) {
         score = n;
-        checkStage();
+        checkLevel();
       }
     },
-    debugSetStage(n) {
-      const s = Math.max(1, Math.min(STAGE_MAX, Math.floor(Number(n)) || 1));
-      if (s !== stage) {
-        stage = s;
-        emit('stage', stage);
+    debugSetLevel(n) {
+      const s = clampLevel(Number(n));
+      if (s !== level) {
+        level = s;
+        emit('levelup', level);
+        emit('stage', level);
       }
     }
   };
+  api.debugSetStage = api.debugSetLevel;
 
   fillQueue();
   spawn();
@@ -358,4 +367,5 @@ function createGame(rng = Math.random) {
   return api;
 }
 
-if (typeof module !== 'undefined') module.exports = { createGame, stageForScore, stageSpeed, gravityInterval, levelInterval, STAGE_STEP, STAGE_MAX };
+if (typeof window !== 'undefined') window.LOTRIS_CONFIG = LOTRIS_CONFIG; // the browser test page reads it (a top-level const is not a window property)
+if (typeof module !== 'undefined') module.exports = { createGame, LOTRIS_CONFIG, cfgOf, clampLevel, levelForScore, levelInterval };

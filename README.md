@@ -26,7 +26,7 @@ Live: https://tommyjarvis-a.github.io/lotris/
 - **Swipe up**: hold the piece.
 - **Tap and hold**: after a very short moment (about 0.15 s) the piece drops fast (about 20 rows per second) for as long as your finger stays down; lift to stop. Small finger drift does not count as a swipe.
 - **Double tap** (two quick taps in the same spot): hard drop. The first tap still rotates instantly; the second one undoes that rotation and drops the piece.
-- Small corner buttons: pause (bottom-left on phones, top-left on desktop) and sound (opposite corner).
+- Corner buttons: the three-bar pause-menu button (top-left, 48 px) and sound (top-right).
 
 Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
 
@@ -34,11 +34,23 @@ Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
 
 The falling piece casts a soft coloured light on nearby blocks and the grid, blocks have soft drop shadows, and the well has an inner shadow. Hard drops and line clears flash with light. On browsers with WebGL a post-process pass adds bloom, a light vignette, faint scanlines and chromatic aberration, and a shockwave ripple on a 4-line clear; the static layers are cached and the shader pass only redraws when something changes. Without WebGL (or with ?nogl=1 in the address) the game keeps the plain 2D look.
 
-## Stages (v1.2.0)
+## Levels (v1.3.0)
 
-Every 10,000 points the game moves up a stage: 10k = stage 2 (FROST), 20k = 3 (EMBER), 30k = 4 (ABYSS), 40k = 5 (JEWEL), 50k = 6 (BLACKLIGHT, the last). At each swap the tile atlas, halos, board frame, panels and grid tint change, a STAGE N banner animation (16 frames, 0.89 s) plays and the existing level-up sound is reused. Each stage also multiplies the gravity interval on top of the level speed: x0.95, x0.90, x0.86, x0.82, x0.78 for stages 2-6 (never below 50 ms). The ghost piece, hold and next previews take the current stage's palette. A new game goes back to stage 1. The swap works in the WebGL path and in the 2D fallback (?nogl=1). Stage 1 art is unchanged.
+There are 10 levels, driven by the score: a new level every 10,000 points (level 10 at 90,000). Line clears score points but no longer change the level by themselves. Level 1 is the original speed (1000 ms per row); level 10 is 70% faster (588 ms). The speed of every level comes from one constant: `LOTRIS_CONFIG.MAX_SPEEDUP` in core.js (0.70), with `interval(n) = BASE_INTERVAL / (1 + MAX_SPEEDUP)^((n-1)/(LEVELS-1))` and a 50 ms floor. Change that one number (or LEVELS) and all ten levels rescale; level 1 always equals the base interval. There is no per-level speed table. The music keeps its tempo ramp (+3% per level, capped at 1.25).
 
-Debug: add ?stage=N (1-6) to the URL to start a game already in that stage (it does not touch the score or the best score).
+Each level also has its own look (the old "stages"): at each level-up the tile atlas, halos, board frame, panels and grid tint change, a banner plays and the level-up sound is reused. The levels are 1 original, 2 FROST, 3 EMBER, 4 ABYSS, 5 JEWEL, 6 BLACKLIGHT, 7 AURORA, 8 SYNTHWAVE SUNSET, 9 TOXIC, 10 REDLINE (7 to 10 are the Designer's approved v5 palettes). The ghost piece, hold and next previews take the level's palette. A new game starts at the start level chosen on the title screen. The swap works in the WebGL path and in the 2D fallback (?nogl=1).
+
+**Preloading.** While you play level n, the art of level n+1 (tiles, halos, frame, panel) and its banner strip are fetched and decoded in the background. A swap waits until all four images are decoded and keeps the old frame and fill on screen until then; if one fails the old look stays. The banner only starts once its strip is ready. Images of levels other than the current and next one are released. The banner strips were re-encoded (768 px wide, quality 70, about 0.2 MB each instead of 0.6 to 1.1 MB).
+
+Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it does not touch the best score). ?scores=all lets you pick the unapproved scores B and C in the title menu (they still play A).
+
+## Pause menu (v1.3.0)
+
+The three-bar button in the top-left corner (48 px, clear of the board and the HUD) pauses the game and opens a menu: Resume, Exit to title (saves the best score first), a music volume slider and an FX volume slider (both applied live and saved in localStorage), and the credit "Made by Steven Moran". P and Esc open and close it too. A paused game is never reloaded by the auto-update (the v1.2.1 rule). On phones the sound button moved to the top-right corner to free the bottom bar.
+
+## Title options (v1.3.0)
+
+The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1 to 10), like NES Tetris. Tap a button, or use the arrow keys (left/right = level, up/down = score). Both choices are saved in localStorage (`lotris.options`). Only score A is approved: B and C show "SOON" and cannot be selected. To ship a score: put its files (title loop, four game layers in the same order as A, game-over sting) in audio/music, add the file entries to audio/manifest.json, and in audio.js set `SCORES.B` to `{ approved: true, ids: { title, stems: [4 ids], sting } }` (see the "scores" entry in manifest.json); no other code changes are needed.
 
 ## Sound
 
@@ -65,12 +77,13 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | File | What |
 |---|---|
 | index.html | page, board loop, overlays, keyboard |
-| core.js | game logic (createGame()), no DOM; stage maths (stageForScore, stageSpeed, gravityInterval) and debugSetScore/debugSetStage |
+| core.js | game logic (createGame()), no DOM; LOTRIS_CONFIG (MAX_SPEEDUP, LEVELS, BASE_INTERVAL, 50 ms floor), levelForScore, levelInterval, startLevel option, debugSetScore/debugSetLevel |
 | touch.js | createGestures(h): tap / double tap / tap-and-hold fast drop / swipe / swipe-up state machine (testable), and setupTouch(el, h) that feeds it pointer events |
 | fx.js | createFx(canvas, opts): line-clear light beam, glass-shard and spark particles, shake and TETRIS! text, hard-drop and line-clear light flashes |
 | layout.js | board sizing (desktop and phone) and crisp mini pieces |
 | art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece, soft shadows, falling-piece light, cached static layer |
-| stages.js | pure stage data (palettes, asset paths, banner schedule), createStageController() and createBanner() |
+| stages.js | pure level data (10 palettes, asset paths, banner schedule), createStageController() (with next-level preload) and createBanner() |
+| menu.js, menu.css | title options (load/save, step functions) and the pause-menu state machine, plus their styles |
 | stages.css | per-stage frame/panel/grid accents (body.stage-N) and the STAGE N banner overlay |
 | art.css | fonts, synthwave background, neon board frame and panels |
 | effects.css | well inner shadow, WebGL layer, 44 px corner-button tap targets |
@@ -83,7 +96,7 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |
-| test.js, test.html | 2376 checks in node (2374 in test.html, which skips the two version.json file checks; includes the v1.2.0 stage tests and the v1.2.1 self-check and idle-update tests, many of them loops over level x stage and banner frames): game logic incl. all 28 SRS rotations, the touch gestures, the audio wiring (load, loops, layers, speed-up, sound effects, mute, tab visibility) against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
+| test.js, test.html | 2628 checks in node (2490 in test.html, which skips the two version.json file checks and the node-only groups: file-on-disk checks and the preload sandbox): game logic incl. all 28 SRS rotations, the level maths (MAX_SPEEDUP rescaling, start level, thresholds), the 10-level stage data and assets, the preload sandbox (fake Image: no swap before all four images decode, failure keeps the old look, eviction), menu.js (options and pause menu), the audio scores hook, the touch gestures, the audio wiring against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
 
 ## Credits
 

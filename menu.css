@@ -1,0 +1,190 @@
+/* LoTris v1.3.0: hamburger pause button, title-screen options and the pause menu. Loaded after the other stylesheets. */
+#pauseBtn {
+  width: 48px;
+  height: 48px;
+  top: calc(6px + env(safe-area-inset-top));
+  left: calc(6px + env(safe-area-inset-left));
+  bottom: auto;
+}
+
+#pauseBtn .bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#pauseBtn .bars i {
+  display: block;
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+body[data-overlay="start"] #pauseBtn,
+body[data-overlay="pause"] #pauseBtn,
+body[data-overlay="gameover"] #pauseBtn {
+  display: none;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  body {
+    padding-top: calc(env(safe-area-inset-top) + 52px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 6px);
+  }
+
+  #pauseBtn {
+    top: calc(env(safe-area-inset-top) + 2px);
+    bottom: auto;
+    left: calc(env(safe-area-inset-left) + 6px);
+    width: 48px;
+    height: 48px;
+  }
+
+  #soundLabel {
+    top: calc(env(safe-area-inset-top) + 2px);
+    bottom: auto;
+    right: calc(env(safe-area-inset-right) + 6px);
+  }
+}
+
+.title-options {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.opt-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.opt-label {
+  font-size: 0.55em;
+  letter-spacing: 0.3em;
+  color: rgba(0, 240, 255, 0.75);
+}
+
+.opt-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 340px;
+}
+
+.opt-group.levels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.opt {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid rgba(0, 240, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(10, 6, 28, 0.7);
+  color: #bff9ff;
+  font-family: Orbitron, sans-serif;
+  font-weight: 800;
+  font-size: 0.7em;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.opt.on {
+  background: #00f0ff;
+  color: #07070f;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+}
+
+.opt.soon {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.opt small {
+  font-size: 0.5em;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+
+/* the v1.2.1 .overlay is width:100% plus 16px side padding on a content-box, so on phones it is 32px wider than the screen and its centred content sits 16px right of centre */
+.overlay { box-sizing: border-box; }
+
+.menu-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(340px, 86vw);
+  padding: 22px 20px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  background: rgba(10, 6, 28, 0.94);
+  box-shadow: 0 0 24px rgba(0, 240, 255, 0.25);
+}
+
+.menu-card h1 {
+  margin: 0;
+  font-size: 1.4em;
+  text-align: center;
+}
+
+.menu-btn {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 240, 255, 0.6);
+  background: rgba(0, 240, 255, 0.08);
+  color: #00f0ff;
+  font-family: Orbitron, sans-serif;
+  font-weight: 800;
+  font-size: 0.55em;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+
+.menu-btn.primary {
+  background: #00f0ff;
+  color: #07070f;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 62px 1fr 38px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.5em;
+  letter-spacing: 0.2em;
+}
+
+.slider-row input[type=range] {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  accent-color: var(--stage-accent, #00f0ff);
+}
+
+.slider-row output {
+  text-align: right;
+}
+
+.credit {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.45em;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+  text-transform: none;
+}

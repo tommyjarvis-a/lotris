@@ -1038,6 +1038,32 @@
    "seconds": 3.6
   }
  },
+ "scores": {
+  "_doc": "Title-screen music scores. A is shipped. B and C are not approved yet: while approved is false and ids is null they play A's files. To ship one: add its files under music (same 4-layer structure as A: pads_bass, drums, arps, lead, plus a title loop and a game-over sting), then set approved true and fill ids here AND in audio.js SCORES (the same ids).",
+  "A": {
+   "approved": true,
+   "ids": {
+    "title": "music_title_loop",
+    "stems": [
+     "music_game_L1_pads_bass",
+     "music_game_L2_drums",
+     "music_game_L3_arps",
+     "music_game_L4_lead"
+    ],
+    "sting": "music_gameover_sting"
+   }
+  },
+  "B": {
+   "approved": false,
+   "ids": null,
+   "placeholderFor": "A"
+  },
+  "C": {
+   "approved": false,
+   "ids": null,
+   "placeholderFor": "A"
+  }
+ },
  "decoderOffsetsSamples": {
   "music_game_full.ogg": 0,
   "music_game_full.m4a": 0,

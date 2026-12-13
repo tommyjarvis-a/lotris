@@ -11,6 +11,48 @@
   const STEMS = ['music_game_L1_pads_bass', 'music_game_L2_drums', 'music_game_L3_arps', 'music_game_L4_lead'];
   const TITLE = 'music_title_loop', STING = 'music_gameover_sting';
 
+  // ---- Music scores ----
+  // A is the shipped score. B and C are being composed and are NOT approved yet: until they are, they play A's files.
+  // To ship one: set approved: true and fill ids = { title, stems (4 ids, same layer order as A), sting } with the new file ids
+  // (audio/music/<id>.ogg and .m4a, plus a manifest.json entry per file); no other code changes are needed.
+  const SCORES = {
+    A: { label: 'A', approved: true, ids: { title: TITLE, stems: STEMS, sting: STING } },
+    B: { label: 'B', approved: false, ids: null },
+    C: { label: 'C', approved: false, ids: null }
+  };
+
+  function hasScore(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SCORES, id); }
+
+  function scoreIds(id) {
+    if (!hasScore(id) || !SCORES[id].ids) {
+      return SCORES.A.ids;
+    }
+    return SCORES[id].ids;
+  }
+
+  function listScores() {
+    return Object.keys(SCORES).map(id => ({
+      id,
+      label: SCORES[id].label,
+      approved: SCORES[id].approved === true
+    }));
+  }
+
+  function sanitizeScore(id, unlocked) {
+    if (hasScore(id) && (SCORES[id].approved === true || unlocked)) {
+      return id;
+    }
+    return 'A';
+  }
+
+  function groupsFor(ids, extra) {
+    return [
+      [ids.title, ids.sting].concat(extra || []),
+      [ids.stems[0], ids.stems[1]],
+      [ids.stems[2], ids.stems[3]]
+    ];
+  }
+
   // TODO A: SFX table. One entry per event id. Fields: files (array of file ids), vol (0..1), voices (max at once), cd (cooldown seconds between plays), pitch (random pitch range in semitones, +/-), db (random gain range in dB, +/-).
   // File ids: single files are 'sfx_<id>'; harddrop has sfx_harddrop_01..03; lock, rotate, move and softdrop each have _01.._04 variations.
   // Values (id: vol, voices, cd, pitch, db):
@@ -299,8 +341,9 @@
 
   // ctx: AudioContext. out: the music gain node. buffers: { get(id) -> AudioBuffer or null }.
   // Existing helpers: PAD, GAME_LOOP, TITLE_LOOP, STEMS, TITLE, STING, RATE_RAMP, stemTargets(level, paused), rateForLevel(level), createMusicClock(ctx) -> { reset(rate), rampTo(rate, secs), position(), current(), target() }.
-  function createMusic(ctx, out, buffers) {
+  function createMusic(ctx, out, buffers, ids0) {
     const clock = createMusicClock(ctx);
+    let ids = ids0 || SCORES.A.ids;
     let want = 'none';          // 'none' | 'title' | 'game' | 'over'
     let level = 1, paused = false;
     const live = {};            // stem id -> { src, gain }
@@ -355,7 +398,7 @@
       want = 'title';
       stopStems(0.3);
       if (title) return;
-      const buf = buffers.get(TITLE);
+      const buf = buffers.get(ids.title);
       if (!buf) return;
       const gain = ctx.createGain();
       gain.gain.value = 1;
@@ -368,7 +411,7 @@
       want = 'over';
       stopStems(0.3);
       stopTitle(0.3);
-      const buf = buffers.get(STING);
+      const buf = buffers.get(ids.sting);
       if (!buf) return;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -387,8 +430,8 @@
     function applyGains(tc) {
       const now = ctx.currentTime;
       const t = stemTargets(level, paused);
-      for (let i = 0; i < STEMS.length; i++) {
-        const id = STEMS[i];
+      for (let i = 0; i < ids.stems.length; i++) {
+        const id = ids.stems[i];
         if (live[id]) {
           live[id].gain.gain.setTargetAtTime(t[i], now, tc);
         }
@@ -417,8 +460,8 @@
       if (want !== 'game') return;
 
       let started = false;
-      for (let i = 0; i < STEMS.length; i++) {
-        const id = STEMS[i];
+      for (let i = 0; i < ids.stems.length; i++) {
+        const id = ids.stems[i];
         if (!live[id]) {
           const buf = buffers.get(id);
           if (buf) {
@@ -480,7 +523,10 @@
       };
     }
 
-    return { playTitle, playGame, setLevel, setPaused, sting, stop, refresh, state };
+    function setIds(newIds) {
+      if (newIds && newIds.title && newIds.stems && newIds.sting) ids = newIds;
+    }
+    return { playTitle, playGame, setLevel, setPaused, sting, stop, refresh, state, setIds };
   }
 
   // env: { AudioContext, fetch, storage (localStorage-like), canPlayType(type) -> string, random() -> float in [0,1), onMute(muted) }
@@ -491,7 +537,8 @@
     const ext = pickFormat(t => env.canPlayType(t));
     let ctx = null, master = null, musicGain = null, sfxGain = null, loader = null, music = null, sfx = null;
     let loading = false;
-    let scene = 'title', level = 1;       // what the game last asked for: 'title' | 'game' | 'over'
+  let scene = 'title', level = 1;       // what the game last asked for: 'title' | 'game' | 'over'
+    let scoreId = 'A';  // the chosen music score
     const st = { lastClear: 0, hardDrop: false };
     let prefs = loadPrefs();
 
@@ -527,8 +574,8 @@
     function startLoading() {
       if (loading) return;
       loading = true;
-      const ids = [].concat(...Object.keys(SFX).map(k => SFX[k].files));
-      loader.loadGroups([[TITLE, STING].concat(ids), [STEMS[0], STEMS[1]], [STEMS[2], STEMS[3]]], () => music.refresh());
+      const sfxIds = [].concat(...Object.keys(SFX).map(k => SFX[k].files));
+        loader.loadGroups(groupsFor(scoreIds(scoreId), sfxIds), () => music.refresh());
     }
 
     function unlock() {
@@ -544,7 +591,7 @@
           sfxGain.connect(master);
           loader = createLoader(ctx, env.fetch, ext);
           const view = { get: id => loader.get(id) };
-          music = createMusic(ctx, musicGain, view);
+          music = createMusic(ctx, musicGain, view, scoreIds(scoreId));
           sfx = createSfx(ctx, sfxGain, view, env.random);
           applyPrefs();
           startLoading();
@@ -671,16 +718,25 @@
         muted: prefs.muted,
         music: prefs.music,
         sfx: prefs.sfx,
+        score: scoreId,
         loaded: loader ? loader.status().loaded : [],
         failed: loader ? loader.status().failed : [],
         engine: music ? music.state() : null
       };
     }
 
-    return { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status };
+    function setScore(id, unlocked) {
+        scoreId = sanitizeScore(id, unlocked);
+        const ids = scoreIds(scoreId);
+        if (music) music.setIds(ids);
+        if (loader) loader.loadGroups(groupsFor(ids), () => { if (music) music.refresh(); });
+        return scoreId;
+      }
+      function getScore() { return scoreId; }
+      return { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, listScores };
   }
 
-  const api = { createAudio, createLoader, createMusic, createMusicClock, createSfx, SFX, STEMS, TITLE, STING, PAD, GAME_LOOP, TITLE_LOOP, RATE_PER_LEVEL, RATE_MAX, RATE_RAMP, pickFormat, urlFor, stemTargets, pickVariant, semisToRate, planEvent, rateForLevel };
+  const api = { SCORES, scoreIds, listScores, sanitizeScore, groupsFor, createAudio, createLoader, createMusic, createMusicClock, createSfx, SFX, STEMS, TITLE, STING, PAD, GAME_LOOP, TITLE_LOOP, RATE_PER_LEVEL, RATE_MAX, RATE_RAMP, pickFormat, urlFor, stemTargets, pickVariant, semisToRate, planEvent, rateForLevel };
   root.LotrisAudio = api;
   root.createAudio = createAudio;
   if (typeof module !== 'undefined') module.exports = api;

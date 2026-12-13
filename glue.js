@@ -17,12 +17,7 @@
   document.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
 
   // Corner buttons
-  document.getElementById('pauseBtn').addEventListener('click', () => {
-    if (phase === 'play') {
-      g.togglePause();
-      showOverlay(g.state.paused ? 'pause' : null);
-    }
-  });
+  document.getElementById('pauseBtn').addEventListener('click', () => { if (window.lotrisPauseOpen) window.lotrisPauseOpen(); });
 
   document.getElementById('soundLabel').addEventListener('click', toggleMute);
 
@@ -39,20 +34,150 @@
   const stageCtl = LotrisStages.createStageController({
     setArt: (n, done) => window.lotrisArt.setStage(n, done),
     setBodyClass: (cls) => {
-      document.body.classList.remove('stage-2', 'stage-3', 'stage-4', 'stage-5', 'stage-6');
+      Array.from(document.body.classList).forEach(c => {
+        if (/^stage-\d+$/.test(c)) {
+          document.body.classList.remove(c);
+        }
+      });
       if (cls) document.body.classList.add(cls);
     },
-    playBanner: (n) => banner.play(n, cellSize * 10, LOTRIS_VERSION),
-    playSfx: () => audio.event('levelup', g.state.level),
-    ver: LOTRIS_VERSION
+    playBanner: (n) => window.lotrisArt.preloadStage(n).then(ok => { if (ok && stageCtl.current === n) banner.play(n, cellSize * 10, LOTRIS_VERSION); }),
+    playSfx: () => {}, // the core emits 'levelup', which the audio module already plays
+    ver: LOTRIS_VERSION,
+    preload: (n) => { window.lotrisArt.preloadStage(n); }
   });
   window.lotrisStageCtl = stageCtl;
   window.lotrisStageStart = function () {
     banner.stop();
     stageCtl.reset();
-    const m = /[?&]stage=([1-6])\b/.exec(location.search);
-    if (m) g.debugSetStage(Number(m[1]));
+    const lv = g.state.level;
+    if (lv > 1) stageCtl.force(lv);
+    stageCtl.warm();
+    const m = /[?&]stage=(\d+)\b/.exec(location.search);
+    if (m) g.debugSetLevel(Number(m[1]));
   };
+  window.lotrisStageTitle = function () { banner.stop(); stageCtl.reset(); };
+
+  // ---- Title options and pause menu (menu.js) ----
+  const scoresUnlocked = /[?&]scores=all\b/.test(location.search);   // preview flag: lets B and C be picked (they still play A until their music is approved)
+  let options = LotrisMenu.loadOptions(window.localStorage, (id) => LotrisAudio.sanitizeScore(id, scoresUnlocked));
+  window.lotrisOptions = () => options;
+  const scoreSelect = document.getElementById('scoreSelect');
+  const levelSelect = document.getElementById('levelSelect');
+
+  function renderOptions() {
+    scoreSelect.textContent = '';
+    levelSelect.textContent = '';
+    audio.listScores().forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.dataset.score = s.id;
+      btn.setAttribute('role', 'radio');
+      btn.textContent = s.label;
+      btn.setAttribute('aria-checked', String(options.score === s.id));
+      if (options.score === s.id) btn.classList.add('on');
+      if (!(s.approved || scoresUnlocked)) {
+        btn.disabled = true;
+        btn.classList.add('soon');
+        btn.title = 'Coming soon';
+        const small = document.createElement('small');
+        small.textContent = 'SOON';
+        btn.appendChild(small);
+      }
+      scoreSelect.appendChild(btn);
+    });
+    for (let n = 1; n <= LotrisMenu.MAX_START_LEVEL; n++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.dataset.level = String(n);
+      btn.setAttribute('role', 'radio');
+      btn.textContent = String(n);
+      btn.setAttribute('aria-checked', String(options.startLevel === n));
+      if (options.startLevel === n) btn.classList.add('on');
+      levelSelect.appendChild(btn);
+    }
+  }
+
+  function setOption(patch) {
+    options = Object.assign({}, options, patch);
+    options.score = LotrisAudio.sanitizeScore(options.score, scoresUnlocked);
+    options.startLevel = LotrisMenu.clampStartLevel(options.startLevel);
+    LotrisMenu.saveOptions(window.localStorage, options);
+    audio.setScore(options.score, scoresUnlocked);
+    renderOptions();
+  }
+
+  document.getElementById('titleOptions').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.score) setOption({ score: b.dataset.score });
+    else if (b.dataset.level) setOption({ startLevel: Number(b.dataset.level) });
+  });
+
+  window.lotrisTitleKey = function (key) {
+    switch (key) {
+      case 'ArrowLeft':
+        setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, -1) });
+        return true;
+      case 'ArrowRight':
+        setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, 1) });
+        return true;
+      case 'ArrowUp':
+        setOption({ score: LotrisMenu.stepScore(options.score, -1, audio.listScores(), scoresUnlocked) });
+        return true;
+      case 'ArrowDown':
+        setOption({ score: LotrisMenu.stepScore(options.score, 1, audio.listScores(), scoresUnlocked) });
+        return true;
+      default:
+        return false;
+    }
+  };
+
+  audio.setScore(options.score, scoresUnlocked);
+  renderOptions();
+
+  const resumeBtn = document.getElementById('resumeBtn');
+  const exitBtn = document.getElementById('exitBtn');
+  const musicVol = document.getElementById('musicVol');
+  const sfxVol = document.getElementById('sfxVol');
+  const musicVolOut = document.getElementById('musicVolOut');
+  const sfxVolOut = document.getElementById('sfxVolOut');
+
+  function syncSliders() {
+    const st = audio.status();
+    musicVol.value = String(Math.round(st.music * 100));
+    sfxVol.value = String(Math.round(st.sfx * 100));
+    musicVolOut.textContent = musicVol.value;
+    sfxVolOut.textContent = sfxVol.value;
+  }
+
+  const pauseMenu = LotrisMenu.createPauseMenu({
+    isPlaying: () => phase === 'play',
+    isPaused: () => g.state.paused,
+    setPaused: (p) => { if (g.state.paused !== p) g.togglePause(); },
+    show: (open) => { showOverlay(open ? 'pause' : null); if (open) { syncSliders(); resumeBtn.focus(); } },
+    saveBest: () => saveBest(),
+    toTitle: () => exitToTitle()
+  });
+
+  resumeBtn.addEventListener('click', () => pauseMenu.close());
+  exitBtn.addEventListener('click', () => pauseMenu.exit());
+  window.lotrisPauseOpen = () => pauseMenu.open();
+  window.lotrisPauseToggle = () => pauseMenu.toggle();
+  window.lotrisPauseMenu = pauseMenu;
+
+  musicVol.addEventListener('input', () => {
+    audio.setMusicVolume(Number(musicVol.value) / 100);
+    musicVolOut.textContent = musicVol.value;
+  });
+
+  sfxVol.addEventListener('input', () => {
+    audio.setSfxVolume(Number(sfxVol.value) / 100);
+    sfxVolOut.textContent = sfxVol.value;
+  });
 
   window.onNeonEvent = function(name, data) {
     if (name === 'lock') {

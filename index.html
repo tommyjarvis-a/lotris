@@ -7,10 +7,10 @@
     <meta name="apple-mobile-web-app-title" content="LoTris &lt;3">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" href="assets/icons/favicon.svg?v=1.2.1" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.2.1">
-    <link rel="manifest" href="manifest.webmanifest?v=1.2.1">
-    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.2.1" as="image">
+    <link rel="icon" href="assets/icons/favicon.svg?v=1.3.0" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.3.0">
+    <link rel="manifest" href="manifest.webmanifest?v=1.3.0">
+    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.3.0" as="image">
     <title>LoTris &lt;3</title>
     <style>
         body {
@@ -135,10 +135,11 @@
             color: #00f0ff;
         }
     </style>
-    <link rel="stylesheet" href="mobile.css?v=1.2.1">
-    <link rel="stylesheet" href="art.css?v=1.2.1">
-    <link rel="stylesheet" href="stages.css?v=1.2.1">
-    <link rel="stylesheet" href="effects.css?v=1.2.1">
+    <link rel="stylesheet" href="mobile.css?v=1.3.0">
+    <link rel="stylesheet" href="art.css?v=1.3.0">
+    <link rel="stylesheet" href="stages.css?v=1.3.0">
+    <link rel="stylesheet" href="effects.css?v=1.3.0">
+    <link rel="stylesheet" href="menu.css?v=1.3.0">
 </head>
 <body>
     <div class="container">
@@ -171,9 +172,19 @@
     </div>
     <div class="overlay start" id="startOverlay">
         <h1 class="wordmark">
-            <img src="assets/lotris_wordmark_1120.webp?v=1.2.1" alt="LoTris &lt;3" width="1120" height="231" decoding="async">
+            <img src="assets/lotris_wordmark_1120.webp?v=1.3.0" alt="LoTris &lt;3" width="1120" height="231" decoding="async">
         </h1>
         <p>PRESS ENTER / TAP TO PLAY</p>
+        <div class="title-options" id="titleOptions">
+            <div class="opt-row">
+                <span class="opt-label" id="scoreLabel">MUSIC</span>
+                <div class="opt-group" id="scoreSelect" role="radiogroup" aria-labelledby="scoreLabel"></div>
+            </div>
+            <div class="opt-row">
+                <span class="opt-label" id="levelLabel">START LEVEL</span>
+                <div class="opt-group levels" id="levelSelect" role="radiogroup" aria-labelledby="levelLabel"></div>
+            </div>
+        </div>
         <div class="controls" id="controlsText">
             <p>Controls:</p>
             <p>MOVE: Arrow Keys / Swipe</p>
@@ -182,8 +193,23 @@
             <p>PAUSE: P / Escape</p>
         </div>
     </div>
-    <div class="overlay pause" id="pauseOverlay">
-        <h1>PAUSED</h1>
+    <div class="overlay pause" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
+        <div class="menu-card">
+            <h1>PAUSED</h1>
+            <button type="button" class="menu-btn primary" id="resumeBtn">RESUME</button>
+            <div class="slider-row">
+                <label for="musicVol">MUSIC</label>
+                <input type="range" id="musicVol" min="0" max="100" step="1" value="100" aria-label="Music volume">
+                <output id="musicVolOut" for="musicVol">100</output>
+            </div>
+            <div class="slider-row">
+                <label for="sfxVol">FX</label>
+                <input type="range" id="sfxVol" min="0" max="100" step="1" value="100" aria-label="Effects volume">
+                <output id="sfxVolOut" for="sfxVol">100</output>
+            </div>
+            <button type="button" class="menu-btn" id="exitBtn">EXIT TO TITLE</button>
+            <p class="credit">Made by Steven Moran</p>
+        </div>
     </div>
     <div class="overlay gameover" id="gameoverOverlay">
         <h1>GAME OVER</h1>
@@ -191,15 +217,16 @@
         <div id="bestMessage"></div>
         <p>ENTER / TAP TO RETRY</p>
     </div>
-    <button class="corner-btn" id="pauseBtn" aria-label="Pause">&#10074;&#10074;</button>
+    <button class="corner-btn" id="pauseBtn" aria-label="Pause menu" aria-haspopup="dialog" type="button"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <button class="corner-btn" id="soundLabel" aria-label="Sound">&#128266;</button>
-    <script src="update.js?v=1.2.1"></script>
-    <script src="core.js?v=1.2.1"></script>
-    <script src="touch.js?v=1.2.1"></script>
-    <script src="fx.js?v=1.2.1"></script>
-    <script src="post.js?v=1.2.1"></script>
-    <script src="audio.js?v=1.2.1"></script>
-    <script src="stages.js?v=1.2.1"></script>
+    <script src="update.js?v=1.3.0"></script>
+    <script src="core.js?v=1.3.0"></script>
+    <script src="touch.js?v=1.3.0"></script>
+    <script src="fx.js?v=1.3.0"></script>
+    <script src="post.js?v=1.3.0"></script>
+    <script src="audio.js?v=1.3.0"></script>
+    <script src="stages.js?v=1.3.0"></script>
+    <script src="menu.js?v=1.3.0"></script>
     <script>
         'use strict';
 
@@ -247,6 +274,7 @@
             startOverlay.classList.toggle('hidden', name !== 'start');
             pauseOverlay.classList.toggle('hidden', name !== 'pause');
             gameoverOverlay.classList.toggle('hidden', name !== 'gameover');
+            document.body.dataset.overlay = name || '';
         }
 
         function drawCell(ctx, x, y, size, color) {
@@ -372,13 +400,35 @@
         }
 
         function startGame() {
-            g = createGame();
+            const o = window.lotrisOptions ? window.lotrisOptions() : { score: 'A', startLevel: 1 };
+            g = createGame(undefined, { startLevel: o.startLevel });
             window.game = g;
             attachEvents(g);
             phase = 'play';
             showOverlay(null);
-            audio.startGame(1);
+            audio.startGame(g.state.level);
             if (window.lotrisStageStart) window.lotrisStageStart();
+        }
+
+        function saveBest() {
+            if (g.state.score > bestScore) {
+                bestScore = g.state.score;
+                localStorage.setItem('neonstack.best', bestScore);
+                bestDisplay.textContent = bestScore;
+            }
+        }
+
+        function exitToTitle() {
+            const o = window.lotrisOptions ? window.lotrisOptions() : { score: 'A', startLevel: 1 };
+            g = createGame(undefined, { startLevel: o.startLevel });
+            window.game = g;
+            attachEvents(g);
+            phase = 'start';
+            if (window.lotrisStageTitle) window.lotrisStageTitle();
+            updateUI();
+            drawBoard();
+            audio.showTitle();
+            showOverlay('start');
         }
 let lastUI = 0;
         function gameLoop(timestamp) {
@@ -454,6 +504,7 @@ let lastUI = 0;
         document.addEventListener('keydown', (e) => {
             ensureAudio();
             if (phase === 'start' || phase === 'over') {
+                if (phase === 'start' && window.lotrisTitleKey && window.lotrisTitleKey(e.key)) { e.preventDefault(); return; }
                 if (e.key.toLowerCase() === 'enter') {
                     startGame();
                 }
@@ -491,25 +542,18 @@ let lastUI = 0;
                     break;
                 case 'p':
                 case 'escape':
-                    g.togglePause();
-                    showOverlay(g.state.paused ? 'pause' : null);
+                    if (window.lotrisPauseToggle) window.lotrisPauseToggle();
                     break;
             }
         });
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && phase === 'play' && !g.state.paused) {
-                g.togglePause();
-                showOverlay('pause');
+                if (window.lotrisPauseOpen) window.lotrisPauseOpen();
             }
         });
 
         startOverlay.addEventListener('click', startGame);
-        pauseOverlay.addEventListener('click', () => {
-            if (phase === 'play') {
-                g.togglePause();
-                showOverlay(null);
-            }
-        });
+        // (the pause overlay is the pause menu now: it no longer resumes on a tap anywhere)
         gameoverOverlay.addEventListener('click', startGame);
 
         window.addEventListener('resize', () => resizeBoard());
@@ -519,8 +563,8 @@ let lastUI = 0;
         showOverlay('start');
         requestAnimationFrame(gameLoop);
     </script>
-    <script src="layout.js?v=1.2.1"></script>
-    <script src="art.js?v=1.2.1"></script>
-    <script src="glue.js?v=1.2.1"></script>
+    <script src="layout.js?v=1.3.0"></script>
+    <script src="art.js?v=1.3.0"></script>
+    <script src="glue.js?v=1.3.0"></script>
 </body>
 </html>

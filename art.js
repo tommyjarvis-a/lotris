@@ -28,57 +28,102 @@
   let gridDot = 'rgba(0,240,255,0.22)';   // grid dot colour of the current stage
   let swapToken = 0;                      // newest swap wins; an older swap that finishes later is ignored
 
-  // Switch all tile art to stage n. Loads the new atlas and halo images first and only swaps once BOTH loaded, so the board never shows a half-switched look. done(ok) is optional and is called with true when the swap happened and false when an image failed to load; it is not called at all if a newer setStage call replaced this one.
+  const imgCache = new Map();   // url -> { img, promise }; promise resolves true when the image is loaded AND decoded, false when it failed
+  function curVer() { return typeof LOTRIS_VERSION === 'string' ? LOTRIS_VERSION : ''; }
+
+  function loadImage(url) {
+    if (imgCache.has(url)) {
+      return imgCache.get(url).promise;
+    }
+    const img = new Image();
+    const promise = new Promise((resolve) => {
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().then(() => resolve(true), () => resolve(true));
+        } else {
+          resolve(true);
+        }
+      };
+      img.onerror = () => {
+        imgCache.delete(url);
+        resolve(false);
+      };
+      img.src = url;
+    });
+    imgCache.set(url, { img, promise });
+    return promise;
+  }
+
+  function levelUrls(n) {
+    const urls = LotrisStages.stageImageUrls(n, curVer());
+    const assets = LotrisStages.stageAssets(n, curVer());
+    if (assets.strip) {
+      urls.push(assets.strip);
+    }
+    return urls;
+  }
+
+  function preloadStage(n) {
+    if (n < 1 || n > LotrisStages.STAGE_COUNT) {
+      return Promise.resolve(false);
+    }
+    return Promise.all(levelUrls(n).map(loadImage)).then(results => results.every(Boolean));
+  }
+
+  function releaseExcept(keepLevels) {
+    const keepUrls = new Set();
+    keepLevels.forEach(level => {
+      levelUrls(level).forEach(url => keepUrls.add(url));
+    });
+    imgCache.forEach((entry, url) => {
+      if (!keepUrls.has(url)) {
+        imgCache.delete(url);
+      }
+    });
+  }
+
+  // Switch all tile art to level n. Loads (or reuses the preloaded) images first and only swaps once ALL of tiles, halos, frame and panel are loaded and decoded. done(ok) is optional: ok is true when the swap happened and false when an image failed to load. It is not called if a newer setStage call replaced this one.
   function setStage(n, done) {
     const info = LotrisStages.stageInfo(n);
-    const assets = LotrisStages.stageAssets(info.n, typeof LOTRIS_VERSION === 'string' ? LOTRIS_VERSION : '');
-   
+    const urls = LotrisStages.stageImageUrls(info.n, curVer());
     if (info.n === stageNo) {
-      swapToken++;
+      ++swapToken;
       if (done) done(true);
       return;
     }
 
     const mine = ++swapToken;
-    const nextAtlas = new Image();
-    const nextHalos = new Image();
-    let left = 2;
-    let failed = false;
-
-    function finish() {
-      left -= 1;
-      if (left > 0) return;
+    Promise.all(urls.map(loadImage)).then(results => {
       if (mine !== swapToken) return;
-      if (failed) {
+      if (!results.every(Boolean)) {
         if (done) done(false);
         return;
       }
-      atlas = nextAtlas;
-      halos = nextHalos;
+      atlas = imgCache.get(urls[0]).img;
+      halos = imgCache.get(urls[1]).img;
       stageNo = info.n;
       gridLine = info.grid;
       gridDot = info.dot;
       ready = true;
       Object.assign(colors, info.colors);
-      for (let t in TYPE_OF) delete TYPE_OF[t];
-      for (let t in colors) TYPE_OF[colors[t]] = t;
+      for (const key in TYPE_OF) {
+        delete TYPE_OF[key];
+      }
+      for (const t in colors) {
+        TYPE_OF[colors[t]] = t;
+      }
       cache.clear();
       gridCache.key = '';
       gridCache.canvas = null;
       staticLayer.key = '';
       staticLayer.canvas = null;
       lastFrameKey = '';
+      releaseExcept([info.n, info.n + 1]);
       drawBoard();
       updateUI();
       if (done) done(true);
-    }
-
-    nextAtlas.onload = nextHalos.onload = finish;
-    nextAtlas.onerror = nextHalos.onerror = function () { failed = true; finish(); };
-    nextAtlas.src = assets.tiles;
-    nextHalos.src = assets.halos;
+    });
   }
-
 
   function tileCanvas(type, variant, px) {
     const key = type + variant + px;
@@ -287,5 +332,5 @@
     holdPieceCanvas.style.opacity = '1';
   };
 
-  window.lotrisArt = { setStage: setStage, get stage() { return stageNo; }, tileCanvas: tileCanvas, invalidate: function () { lastFrameKey = ''; }, get ready() { return ready; } };
+  window.lotrisArt = { setStage: setStage, preloadStage: preloadStage, loadImage: loadImage, levelUrls: levelUrls, get stage() { return stageNo; }, tileCanvas: tileCanvas, invalidate: function () { lastFrameKey = ''; }, get ready() { return ready; } };
 })();
