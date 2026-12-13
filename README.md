@@ -42,7 +42,7 @@ Each level also has its own look (the old "stages"): at each level-up the tile a
 
 **Preloading.** While you play level n, the art of level n+1 (tiles, halos, frame, panel) and its banner strip are fetched and decoded in the background. A swap waits until all four images are decoded and keeps the old frame and fill on screen until then; if one fails the old look stays. The banner only starts once its strip is ready. Images of levels other than the current and next one are released. The banner strips were re-encoded (768 px wide, quality 70, about 0.2 MB each instead of 0.6 to 1.1 MB).
 
-Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it does not touch the best score). ?scores=all lets you pick the unapproved scores B and C in the title menu (they still play A).
+Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it does not touch the best score). The old ?scores=all preview flag still does nothing harmful: since v1.3.1 B and C are selectable without it, so it is simply ignored.
 
 ## Pause menu (v1.3.0)
 
@@ -50,7 +50,7 @@ The three-bar button in the top-left corner (48 px, clear of the board and the H
 
 ## Title options (v1.3.0)
 
-The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1 to 10), like NES Tetris. Tap a button, or use the arrow keys (left/right = level, up/down = score). Both choices are saved in localStorage (`lotris.options`). Only score A is approved: B and C show "SOON" and cannot be selected. To ship a score: put its files (title loop, four game layers in the same order as A, game-over sting) in audio/music, add the file entries to audio/manifest.json, and in audio.js set `SCORES.B` to `{ approved: true, ids: { title, stems: [4 ids], sting } }` (see the "scores" entry in manifest.json); no other code changes are needed.
+The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1 to 10), like NES Tetris. Tap a button, or use the arrow keys (left/right = level, up/down = score). Both choices are saved in localStorage (`lotris.options`). Since v1.3.1 all three scores are playable: **A** Neon Heart (the original synthwave theme), **B** Koi Pond Nocturne (90 BPM, C# minor, a melancholic rainy koi pond with koto, shakuhachi and taiko-style parts) and **C** Neon Rain Alley (125 BPM, E minor, a driving rainy Tokyo alley with shamisen-style riffs and taiko). B and C are the hiss-free v2 renders from Game Sound. They use the same four layers as A (level 1 = pads/bass + drums, level 2 adds the arps, level 3 and up the lead), loop seamlessly (0.5 s padded loops of 149.333 s and 153.6 s), sit at about -16 LUFS when all four layers play, and follow the same tempo rule (+3% per level, capped at 1.25). B and C have no separate title loop or game-over sting: on the title screen they loop their own pads/bass stem, and at game over the music simply stops while the game-over effect plays. **Lazy loading:** B and C are fetched only when you pick them (4.8 MB of ogg for B and 5.3 MB for C; the m4a files that Safari uses are 6.0 MB and 6.3 MB), never on a default load, so the first-load payload is unchanged. The scores table lives in audio.js (SCORES) and is mirrored in audio/manifest.json (scores); a test checks that they match and that every file exists. To add another score, put its files in audio/music, add their entries to audio/manifest.json and add an entry to SCORES.
 
 ## Sound
 
@@ -96,7 +96,7 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |
-| test.js, test.html | 2628 checks in node (2490 in test.html, which skips the two version.json file checks and the node-only groups: file-on-disk checks and the preload sandbox): game logic incl. all 28 SRS rotations, the level maths (MAX_SPEEDUP rescaling, start level, thresholds), the 10-level stage data and assets, the preload sandbox (fake Image: no swap before all four images decode, failure keeps the old look, eviction), menu.js (options and pause menu), the audio scores hook, the touch gestures, the audio wiring against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
+| test.js, test.html | 2780 checks in node (2537 in test.html, which skips the two version.json file checks and the node-only groups: file-on-disk checks and the preload sandbox): game logic incl. all 28 SRS rotations, the level maths (MAX_SPEEDUP rescaling, start level, thresholds), the 10-level stage data and assets, the preload sandbox (fake Image: no swap before all four images decode, failure keeps the old look, eviction), menu.js (options and pause menu), the audio scores hook, the touch gestures, the audio wiring against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
 
 ## Credits
 

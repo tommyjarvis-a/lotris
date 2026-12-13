@@ -109,11 +109,6 @@ body[data-overlay="gameover"] #pauseBtn {
   box-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
 }
 
-.opt.soon {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .opt small {
   font-size: 0.5em;
   letter-spacing: 0.12em;

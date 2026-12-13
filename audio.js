@@ -12,13 +12,16 @@
   const TITLE = 'music_title_loop', STING = 'music_gameover_sting';
 
   // ---- Music scores ----
-  // A is the shipped score. B and C are being composed and are NOT approved yet: until they are, they play A's files.
-  // To ship one: set approved: true and fill ids = { title, stems (4 ids, same layer order as A), sting } with the new file ids
-  // (audio/music/<id>.ogg and .m4a, plus a manifest.json entry per file); no other code changes are needed.
+  // A, B and C are all shipped (v1.3.1). ids = { title, stems (4 ids, layer order pads/bass, drums, arps, lead), sting, gameLoop, titleLoop }
+  // (loop lengths in seconds, without the 0.5 s padding; they default to GAME_LOOP / TITLE_LOOP). Files are audio/music/<id>.ogg and .m4a.
+  // B and C have no separate title loop or game-over sting: their title screen loops their own pads/bass stem and they have no sting (sting: null).
+  // B and C are only fetched when picked (or when a saved choice is restored), never on a default load. audio/manifest.json "scores" mirrors this table (a test checks it).
+  const B_STEMS = ['music_scoreBjp_L1_pads_bass', 'music_scoreBjp_L2_drums', 'music_scoreBjp_L3_arps', 'music_scoreBjp_L4_lead'];
+  const C_STEMS = ['music_scoreCjp_L1_pads_bass', 'music_scoreCjp_L2_drums', 'music_scoreCjp_L3_arps', 'music_scoreCjp_L4_lead'];
   const SCORES = {
-    A: { label: 'A', approved: true, ids: { title: TITLE, stems: STEMS, sting: STING } },
-    B: { label: 'B', approved: false, ids: null },
-    C: { label: 'C', approved: false, ids: null }
+    A: { label: 'A', name: 'Neon Heart', approved: true, ids: { title: TITLE, stems: STEMS, sting: STING, gameLoop: GAME_LOOP, titleLoop: TITLE_LOOP } },
+    B: { label: 'B', name: 'Koi Pond Nocturne', approved: true, ids: { title: B_STEMS[0], stems: B_STEMS, sting: null, gameLoop: 7168000 / 48000, titleLoop: 7168000 / 48000 } },
+    C: { label: 'C', name: 'Neon Rain Alley', approved: true, ids: { title: C_STEMS[0], stems: C_STEMS, sting: null, gameLoop: 7372800 / 48000, titleLoop: 7372800 / 48000 } }
   };
 
   function hasScore(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SCORES, id); }
@@ -34,10 +37,12 @@
     return Object.keys(SCORES).map(id => ({
       id,
       label: SCORES[id].label,
+      name: SCORES[id].name,
       approved: SCORES[id].approved === true
     }));
   }
 
+  // the second argument is the old ?scores=all preview flag: ignored now that every score is approved (kept so old callers do nothing odd)
   function sanitizeScore(id, unlocked) {
     if (hasScore(id) && (SCORES[id].approved === true || unlocked)) {
       return id;
@@ -47,7 +52,7 @@
 
   function groupsFor(ids, extra) {
     return [
-      [ids.title, ids.sting].concat(extra || []),
+      [ids.title, ids.sting].filter(Boolean).concat(extra || []),
       [ids.stems[0], ids.stems[1]],
       [ids.stems[2], ids.stems[3]]
     ];
@@ -347,7 +352,9 @@
     let want = 'none';          // 'none' | 'title' | 'game' | 'over'
     let level = 1, paused = false;
     const live = {};            // stem id -> { src, gain }
-    let title = null;           // { src, gain } while the title loop plays
+    let title = null;           // { src, gain, id } while the title loop plays
+    const gameLoop = () => (ids && ids.gameLoop) || GAME_LOOP;
+    const titleLoop = () => (ids && ids.titleLoop) || TITLE_LOOP;
 
     // TODO A: startLoop(buf, dest, loopSec, offset, rate): create a buffer source, set buffer, loop = true, loopStart = PAD, loopEnd = PAD + loopSec, playbackRate.value = rate, connect to dest, call src.start(ctx.currentTime, offset), return src.
     function startLoop(buf, dest, loopSec, offset, rate) {
@@ -397,13 +404,14 @@
     function playTitle() {
       want = 'title';
       stopStems(0.3);
-      if (title) return;
+      if (title && title.id === ids.title) return;
       const buf = buffers.get(ids.title);
-      if (!buf) return;
+      if (!buf) return;          // the chosen score's title is not loaded yet: the old title keeps playing and refresh() swaps it in
+      stopTitle(0.3);
       const gain = ctx.createGain();
       gain.gain.value = 1;
       gain.connect(out);
-      title = { src: startLoop(buf, gain, TITLE_LOOP, PAD, 1), gain };
+      title = { src: startLoop(buf, gain, titleLoop(), PAD, 1), gain, id: ids.title };
     }
 
     // TODO F: sting(): want = 'over'; stopStems(0.3); stopTitle(0.3); const buf = buffers.get(STING); if (!buf) return; create a buffer source with that buffer (no loop), connect it to out, and start it at ctx.currentTime + 0.25.
@@ -411,7 +419,7 @@
       want = 'over';
       stopStems(0.3);
       stopTitle(0.3);
-      const buf = buffers.get(ids.sting);
+      const buf = ids.sting ? buffers.get(ids.sting) : null;
       if (!buf) return;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -468,8 +476,8 @@
             const gain = ctx.createGain();
             gain.gain.value = 0;
             gain.connect(out);
-            const offset = PAD + (clock.position() % GAME_LOOP);
-            const src = startLoop(buf, gain, GAME_LOOP, offset, clock.current());
+            const offset = PAD + (clock.position() % gameLoop());
+            const src = startLoop(buf, gain, gameLoop(), offset, clock.current());
             applyRate(src);
             live[id] = { src, gain };
             started = true;
@@ -524,7 +532,10 @@
     }
 
     function setIds(newIds) {
-      if (newIds && newIds.title && newIds.stems && newIds.sting) ids = newIds;
+      if (newIds && newIds.title && newIds.stems && newIds.stems.length === 4) {
+        ids = newIds;
+        if (want === 'title') playTitle();   // swaps to the new score's title now if it is loaded, otherwise when it finishes loading
+      }
     }
     return { playTitle, playGame, setLevel, setPaused, sting, stop, refresh, state, setIds };
   }

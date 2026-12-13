@@ -1536,12 +1536,12 @@ function tetrisOnce(g) {
 
 {
   for (let n = 2; n <= 10; n++) {
-    const assets = S.stageAssets(n, '1.3.0');
+    const assets = S.stageAssets(n, '1.3.1');
     ok(assets.bodyClass === 'stage-' + n, `Level ${n} bodyClass is 'stage-${n}'`);
-    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.0`, `Level ${n} strip is correct`);
-    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.0`, `Level ${n} tiles is correct`);
-    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.0`, `Level ${n} frame is correct`);
-    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.0`, `Level ${n} panel is correct`);
+    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.1`, `Level ${n} strip is correct`);
+    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.1`, `Level ${n} tiles is correct`);
+    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.1`, `Level ${n} frame is correct`);
+    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.1`, `Level ${n} panel is correct`);
   }
   const level1Assets = S.stageAssets(1, '1');
   ok(level1Assets.frame === 'assets/frame/well_frame_9slice@3x.png?v=1', 'Level 1 frame is correct');
@@ -1805,13 +1805,13 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   const scores = A.listScores();
   ok(scores.length === 3, 'A.listScores() has 3 entries');
   ok(scores[0].id === 'A' && scores[0].label === 'A' && scores[0].approved === true, 'A is approved');
-  ok(scores[1].id === 'B' && scores[1].label === 'B' && scores[1].approved === false, 'B is not approved');
-  ok(scores[2].id === 'C' && scores[2].label === 'C' && scores[2].approved === false, 'C is not approved');
+  ok(scores[1].id === 'B' && scores[1].label === 'B' && scores[1].approved === true && scores[1].name === 'Koi Pond Nocturne', 'B is approved (Koi Pond Nocturne)');
+  ok(scores[2].id === 'C' && scores[2].label === 'C' && scores[2].approved === true && scores[2].name === 'Neon Rain Alley', 'C is approved (Neon Rain Alley)');
 }
 
 {
-  ok(A.scoreIds('B') === A.scoreIds('A'), 'A.scoreIds(\'B\') === A.scoreIds(\'A\')');
-  ok(A.scoreIds('C') === A.SCORES.A.ids, 'A.scoreIds(\'C\') === A.SCORES.A.ids');
+  ok(A.scoreIds('B') === A.SCORES.B.ids && A.scoreIds('B') !== A.scoreIds('A'), 'A.scoreIds(\'B\') is B\'s own ids');
+  ok(A.scoreIds('C') === A.SCORES.C.ids && A.scoreIds('C') !== A.scoreIds('B'), 'A.scoreIds(\'C\') is C\'s own ids');
   ok(A.scoreIds('Z') === A.SCORES.A.ids, 'A.scoreIds(\'Z\') === A.SCORES.A.ids');
   ok(A.scoreIds('__proto__') === A.SCORES.A.ids, 'A.scoreIds(\'__proto__\') === A.SCORES.A.ids');
   ok(A.scoreIds('toString') === A.SCORES.A.ids, 'A.scoreIds(\'toString\') === A.SCORES.A.ids');
@@ -1822,8 +1822,8 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
 
 {
   ok(A.sanitizeScore('A') === 'A', 'sanitizeScore(\'A\') === \'A\'');
-  ok(A.sanitizeScore('B') === 'A', 'sanitizeScore(\'B\') === \'A\'');
-  ok(A.sanitizeScore('C') === 'A', 'sanitizeScore(\'C\') === \'A\'');
+  ok(A.sanitizeScore('B') === 'B', 'sanitizeScore(\'B\') === \'B\' (no flag needed since v1.3.1)');
+  ok(A.sanitizeScore('C') === 'C', 'sanitizeScore(\'C\') === \'C\' (no flag needed since v1.3.1)');
   ok(A.sanitizeScore('B', true) === 'B', 'sanitizeScore(\'B\', true) === \'B\'');
   ok(A.sanitizeScore('C', true) === 'C', 'sanitizeScore(\'C\', true) === \'C\'');
   ok(A.sanitizeScore('Z', true) === 'A', 'sanitizeScore(\'Z\', true) === \'A\'');
@@ -1851,8 +1851,8 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   const a = A.createAudio(env);
   ok(a.getScore() === 'A', 'a.getScore() === \'A\'');
   ok(a.status().score === 'A', 'a.status().score === \'A\'');
-  ok(a.setScore('B') === 'A', 'a.setScore(\'B\') returns \'A\'');
-  ok(a.getScore() === 'A', 'a.getScore() === \'A\'');
+  ok(a.setScore('B') === 'B', 'a.setScore(\'B\') returns \'B\' (selectable by default)');
+  ok(a.getScore() === 'B', 'a.getScore() === \'B\'');
   ok(a.setScore('B', true) === 'B', 'a.setScore(\'B\', true) returns \'B\'');
   ok(a.getScore() === 'B', 'a.getScore() === \'B\'');
   ok(a.status().score === 'B', 'a.status().score === \'B\'');
@@ -1872,7 +1872,7 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
     a.unlock();
     await tick();
     const before = fetched.length;
-    ok(fetched.every(u => u.indexOf('_B') < 0), 'score A does not fetch B files');
+    ok(fetched.every(u => u.indexOf('_B') < 0 && u.indexOf('scoreBjp') < 0 && u.indexOf('scoreCjp') < 0), 'score A does not fetch B files (or any B/C file)');
     ok(a.setScore('B') === 'B', 'a.setScore(\'B\') === \'B\'');
     await tick();
     await tick();
@@ -1880,12 +1880,113 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
     ok(fetched.some(u => u === 'audio/music/music_game_B4.ogg'), 'B stem file fetched');
   } finally {
     A.SCORES.B = saved;
-    ok(A.sanitizeScore('B') === 'A', 'sanitizeScore(\'B\') === \'A\' again');
-    ok(A.listScores()[1].approved === false, 'A.listScores()[1].approved === false');
+    ok(A.SCORES.B === saved && A.scoreIds('B').title === 'music_scoreBjp_L1_pads_bass', 'B restored to the shipped ids after the override test');
   }
 }
 
 
+
+// ---- v1.3.1: scores B and C (Koi Pond Nocturne, Neon Rain Alley): selectable, lazy-loaded, looped, tempo rule, manifest, licences
+{
+  const ls = A.listScores();
+  ok(ls.every(x => x.approved === true), 'menu: A, B and C are all approved (selectable by default)');
+  let cur = 'A'; const seen = [];
+  for (let i = 0; i < 3; i++) { cur = MN.stepScore(cur, 1, ls, false); seen.push(cur); }
+  ok(seen.join('') === 'BCA', 'menu: arrow-down with the real score list and no unlock flag goes A -> B -> C -> A');
+  ok(MN.stepScore('A', -1, ls, false) === 'C', 'menu: arrow-up from A reaches C');
+  ok(MN.loadOptions({ getItem: () => JSON.stringify({ score: 'C', startLevel: 3 }) }, (id) => A.sanitizeScore(id)).score === 'C', 'menu: a saved C choice is restored');
+  ok(A.sanitizeScore('C', true) === 'C' && A.sanitizeScore('C', false) === 'C' && A.sanitizeScore('B', undefined) === 'B', '?scores=all (the old unlock flag) is a harmless no-op');
+  for (const id of ['B', 'C']) {
+    const ids = A.scoreIds(id);
+    ok(ids.stems.length === 4 && ids.stems.every(x => typeof x === 'string') && ids.title === ids.stems[0] && ids.sting === null, id + ': four stems, the title loops the pads/bass stem, no sting');
+    const gr = A.groupsFor(ids, ['sfx_x']);
+    ok(gr.length === 3 && gr.every(g => g.every(x => typeof x === 'string' && x.length > 0)), id + ': groupsFor has 3 groups and no null ids');
+    ok(gr[1].join() === ids.stems[0] + ',' + ids.stems[1] && gr[2].join() === ids.stems[2] + ',' + ids.stems[3], id + ': load order is L1+L2 first, then L3+L4');
+  }
+  ok(near(A.scoreIds('B').gameLoop, 7168000 / 48000) && near(A.scoreIds('C').gameLoop, 7372800 / 48000), 'B and C loop lengths are 149.333 s and 153.6 s');
+  ok(A.scoreIds('A').gameLoop === 160 && A.scoreIds('A').titleLoop === 40, 'A keeps its 160 s and 40 s loops');
+  for (let lv = 1; lv <= 12; lv++) ok(near(A.rateForLevel(lv), Math.min(1 + 0.03 * (lv - 1), 1.25)), 'tempo rule (+3% per level, cap 1.25) at level ' + lv + ' is shared by A, B and C');
+
+  // laziness: a default load fetches no B/C file; picking B fetches only B; picking C then fetches only C's additions
+  const { env, fetched } = mockEnv({ canPlayType: () => 'probably' });
+  const a = A.createAudio(env);
+  a.unlock(); await tick(); await tick(); await tick();
+  ok(fetched.length > 0 && fetched.every(u => !/score[BC]jp/.test(u)), 'lazy: a fresh default (A) load requests no B or C file (' + fetched.length + ' requests)');
+  ok(fetched.some(u => u === 'audio/music/music_title_loop.ogg'), 'lazy: A title still loads');
+  const nA = fetched.length;
+  ok(a.setScore('B') === 'B', 'picking B'); await tick(); await tick(); await tick();
+  const fb = fetched.slice(nA);
+  ok(fb.length === 4 && fb.every(u => /scoreBjp_L[1-4]_/.test(u)) && fb.every(u => u.endsWith('.ogg')), 'lazy: picking B fetches exactly its 4 ogg stems (' + fb.length + ')');
+  ok(a.setScore('C') === 'C', 'picking C'); await tick(); await tick(); await tick();
+  const fc = fetched.slice(nA + fb.length);
+  ok(fc.length === 4 && fc.every(u => /scoreCjp_L[1-4]_/.test(u)), 'lazy: picking C fetches exactly its 4 stems and nothing of B');
+  ok(a.setScore('B') === 'B', 'back to B'); await tick(); await tick();
+  ok(fetched.length === nA + 8, 'lazy: B again is served from the loader cache (no re-fetch)');
+}
+
+{
+  // B and C really play and loop: stems start looping with their own loop points, the title loops the pads/bass stem, the sting is skipped
+  for (const [id, tag, loopSec] of [['B', 'Bjp', 7168000 / 48000], ['C', 'Cjp', 7372800 / 48000]]) {
+    const { env, ctxs } = mockEnv({ canPlayType: () => 'probably' });
+    const a = A.createAudio(env);
+    a.setScore(id);
+    a.unlock(); await tick(); await tick(); await tick();
+    const ctx = ctxs[0];
+    const titleSrc = ctx.log.sources.filter(s => s.loop && s.stopped === null && s.buffer && s.buffer.url.indexOf('score' + tag + '_L1_pads_bass') >= 0);
+    ok(titleSrc.length === 1 && near(titleSrc[0].loopStart, 0.5) && near(titleSrc[0].loopEnd, 0.5 + loopSec) && titleSrc[0].started !== null, id + ': the title screen loops the L1 stem with loopStart 0.5 and loopEnd 0.5 + ' + loopSec.toFixed(3));
+    a.startGame(1); await tick(); await tick();
+    let live = ctx.log.sources.filter(s => s.loop && s.stopped === null && s.buffer.url.indexOf('score' + tag) >= 0);
+    ok(live.length >= 4, id + ': four looping stems play in game (' + live.length + ')');
+    ok(live.every(s => near(s.loopEnd, 0.5 + loopSec) && near(s.loopStart, 0.5) && s.loop === true), id + ': every stem loops 0.5 .. 0.5 + loopSec');
+    ok(ctx.log.sources.every(s => !(s.buffer && /music_(game_|title_loop|gameover)/.test(s.buffer.url) && s.started)), id + ': none of A\'s music files plays');
+    const before10 = ctx.log.sources.length;
+    a.startGame(10); await tick();
+    const l10 = ctx.log.sources.slice(before10).filter(x => x.loop && x.buffer.url.indexOf('score' + tag) >= 0);
+    ok(l10.length >= 4 && l10.every(x => near(x.playbackRate.value, 1.25)) && near(A.rateForLevel(10), 1.25), id + ': a game started at level 10 plays at the capped 1.25 tempo');
+    a.event('gameover'); await tick();
+    ok(a.status().engine.live.length === 0, id + ': game over stops the stems; with no sting file nothing else starts');
+  }
+  // changing the score on the title swaps the title loop once the new title has loaded
+  const { env, ctxs } = mockEnv({ canPlayType: () => 'probably' });
+  const a = A.createAudio(env);
+  a.unlock(); await tick(); await tick(); await tick();
+  const ctx = ctxs[0];
+  const playing = () => ctx.log.sources.filter(s => s.loop && s.stopped === null && s.buffer && /music_/.test(s.buffer.url)).map(s => s.buffer.url);
+  ok(playing().some(u => u.indexOf('music_title_loop') >= 0), 'title: A\'s title loop plays first');
+  a.setScore('B'); await tick(); await tick(); await tick();
+  const now = playing();
+  ok(now.some(u => u.indexOf('scoreBjp_L1_pads_bass') >= 0), 'title: picking B on the title screen switches the title loop to B');
+  ok(ctx.log.sources.filter(s => s.buffer && s.buffer.url.indexOf('music_title_loop') >= 0).every(s => s.stopped !== null), 'title: A\'s title loop was stopped');
+}
+
+if (typeof require === 'function') {
+  const fs = require('fs'), path = require('path');
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'audio', 'manifest.json'), 'utf8'));
+  for (const id of ['A', 'B', 'C']) {
+    const e = man.scores[id], ids = A.SCORES[id].ids;
+    ok(e && e.approved === true && e.name === A.SCORES[id].name, 'manifest: score ' + id + ' is approved and named like audio.js');
+    ok(e.ids.title === ids.title && e.ids.sting === ids.sting && JSON.stringify(e.ids.stems) === JSON.stringify(ids.stems) && near(e.ids.gameLoop, ids.gameLoop) && near(e.ids.titleLoop, ids.titleLoop), 'manifest: score ' + id + ' ids match the SCORES table in audio.js');
+    const used = [ids.title].concat(ids.stems, ids.sting ? [ids.sting] : []);
+    for (const mid of used) {
+      const entry = man.music[mid];
+      ok(!!entry, 'manifest: ' + mid + ' has a music entry');
+      for (const ext of ['ogg', 'm4a']) {
+        const f = path.join(__dirname, A.urlFor(mid, ext));
+        ok(fs.existsSync(f) && fs.statSync(f).size > 10000, 'file: ' + A.urlFor(mid, ext) + ' exists');
+        ok(entry.files.indexOf('music/' + mid + '.' + ext) >= 0 && entry.bytes[ext] === fs.statSync(f).size, 'manifest: ' + mid + '.' + ext + ' is listed with its real byte size');
+      }
+      if (ids.stems.indexOf(mid) >= 0) ok(entry.loop === true && near(entry.loopStart, 0.5) && near(entry.loopEnd - entry.loopStart, ids.gameLoop, 1e-4), 'manifest: ' + mid + ' loop points match the score loop length');
+    }
+  }
+  ok(!fs.existsSync(path.join(__dirname, 'audio', 'music', 'music_scoreBjp_full.ogg')) && fs.readdirSync(path.join(__dirname, 'audio', 'music')).every(n => !/full/.test(n)), 'the unused "full" mixes of B and C are not shipped');
+  const gsrc = fs.readFileSync(path.join(__dirname, 'glue.js'), 'utf8');
+  ok(!/scores=all/.test(gsrc) && !/SOON/.test(gsrc) && !/Coming soon/.test(gsrc), 'glue.js no longer reads ?scores=all and has no SOON lock');
+  ok(!/\.opt\.soon/.test(fs.readFileSync(path.join(__dirname, 'menu.css'), 'utf8')), 'menu.css has no .soon lock style');
+  const lic = fs.readFileSync(path.join(__dirname, 'LICENSES.md'), 'utf8');
+  ok(/VSCO 2/.test(lic) && /VCSL/.test(lic) && /CC0/.test(lic) && /Koi Pond Nocturne/.test(lic) && /Neon Rain Alley/.test(lic), 'LICENSES.md credits VSCO 2 CE / VCSL (CC0) and names both scores');
+  const rd = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+  ok(/Koi Pond Nocturne/.test(rd) && !/B and C show "SOON"/.test(rd), 'README describes B and C and no longer says SOON');
+}
 
 // preload sandbox (hand-written scaffold): runs art.js in node with a fake Image whose loads the test controls
 function mkArt() {

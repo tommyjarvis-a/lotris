@@ -182,6 +182,190 @@
    "seamJump": 0.00126,
    "p999Step": 0.10793,
    "purpose": "Title / start screen loop, 96 BPM, 16 bars"
+  },
+  "music_scoreBjp_L1_pads_bass": {
+   "files": [
+    "music/music_scoreBjp_L1_pads_bass.ogg",
+    "music/music_scoreBjp_L1_pads_bass.m4a"
+   ],
+   "seconds": 150.3333,
+   "loop": true,
+   "lufs": -20.2,
+   "truePeak_dBTP": -9.1,
+   "bytes": {
+    "ogg": 1214113,
+    "m4a": 1541273
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 149.833333,
+   "loopStartSample": 24000,
+   "loopEndSample": 7192000,
+   "loopLengthSamples": 7168000,
+   "purpose": "Score B (Koi Pond Nocturne) stem L1: pads + bass (always on in play; also the title-screen loop)"
+  },
+  "music_scoreBjp_L2_drums": {
+   "files": [
+    "music/music_scoreBjp_L2_drums.ogg",
+    "music/music_scoreBjp_L2_drums.m4a"
+   ],
+   "seconds": 150.3333,
+   "loop": true,
+   "lufs": -21.2,
+   "truePeak_dBTP": -7.37,
+   "bytes": {
+    "ogg": 1216285,
+    "m4a": 1544207
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 149.833333,
+   "loopStartSample": 24000,
+   "loopEndSample": 7192000,
+   "loopLengthSamples": 7168000,
+   "purpose": "Score B (Koi Pond Nocturne) stem L2: percussion (always on in play)"
+  },
+  "music_scoreBjp_L3_arps": {
+   "files": [
+    "music/music_scoreBjp_L3_arps.ogg",
+    "music/music_scoreBjp_L3_arps.m4a"
+   ],
+   "seconds": 150.3333,
+   "loop": true,
+   "lufs": -23.7,
+   "truePeak_dBTP": -12.41,
+   "bytes": {
+    "ogg": 1248070,
+    "m4a": 1528161
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 149.833333,
+   "loopStartSample": 24000,
+   "loopEndSample": 7192000,
+   "loopLengthSamples": 7168000,
+   "purpose": "Score B (Koi Pond Nocturne) stem L3: koto / shamisen-style arps (from level 2)"
+  },
+  "music_scoreBjp_L4_lead": {
+   "files": [
+    "music/music_scoreBjp_L4_lead.ogg",
+    "music/music_scoreBjp_L4_lead.m4a"
+   ],
+   "seconds": 150.3333,
+   "loop": true,
+   "lufs": -20.7,
+   "truePeak_dBTP": -9.65,
+   "bytes": {
+    "ogg": 1166519,
+    "m4a": 1406307
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 149.833333,
+   "loopStartSample": 24000,
+   "loopEndSample": 7192000,
+   "loopLengthSamples": 7168000,
+   "purpose": "Score B (Koi Pond Nocturne) stem L4: shakuhachi-style lead + fuller drums (from level 3)"
+  },
+  "music_scoreCjp_L1_pads_bass": {
+   "files": [
+    "music/music_scoreCjp_L1_pads_bass.ogg",
+    "music/music_scoreCjp_L1_pads_bass.m4a"
+   ],
+   "seconds": 154.6,
+   "loop": true,
+   "lufs": -20.6,
+   "truePeak_dBTP": -9.62,
+   "bytes": {
+    "ogg": 1240685,
+    "m4a": 1583234
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 154.1,
+   "loopStartSample": 24000,
+   "loopEndSample": 7396800,
+   "loopLengthSamples": 7372800,
+   "purpose": "Score C (Neon Rain Alley) stem L1: pads + bass (always on in play; also the title-screen loop)"
+  },
+  "music_scoreCjp_L2_drums": {
+   "files": [
+    "music/music_scoreCjp_L2_drums.ogg",
+    "music/music_scoreCjp_L2_drums.m4a"
+   ],
+   "seconds": 154.6,
+   "loop": true,
+   "lufs": -21.6,
+   "truePeak_dBTP": -9.7,
+   "bytes": {
+    "ogg": 1358494,
+    "m4a": 1589835
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 154.1,
+   "loopStartSample": 24000,
+   "loopEndSample": 7396800,
+   "loopLengthSamples": 7372800,
+   "purpose": "Score C (Neon Rain Alley) stem L2: percussion (always on in play)"
+  },
+  "music_scoreCjp_L3_arps": {
+   "files": [
+    "music/music_scoreCjp_L3_arps.ogg",
+    "music/music_scoreCjp_L3_arps.m4a"
+   ],
+   "seconds": 154.6,
+   "loop": true,
+   "lufs": -24.1,
+   "truePeak_dBTP": -12.78,
+   "bytes": {
+    "ogg": 1463363,
+    "m4a": 1587854
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 154.1,
+   "loopStartSample": 24000,
+   "loopEndSample": 7396800,
+   "loopLengthSamples": 7372800,
+   "purpose": "Score C (Neon Rain Alley) stem L3: koto / shamisen-style arps (from level 2)"
+  },
+  "music_scoreCjp_L4_lead": {
+   "files": [
+    "music/music_scoreCjp_L4_lead.ogg",
+    "music/music_scoreCjp_L4_lead.m4a"
+   ],
+   "seconds": 154.6,
+   "loop": true,
+   "lufs": -21.1,
+   "truePeak_dBTP": -10.38,
+   "bytes": {
+    "ogg": 1213632,
+    "m4a": 1513183
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original composition and mix owned by Steven Moran; instrument samples CC0 1.0 (VSCO 2 Community Edition, VCSL); see LICENSES.md",
+   "loopStart": 0.5,
+   "loopEnd": 154.1,
+   "loopStartSample": 24000,
+   "loopEndSample": 7396800,
+   "loopLengthSamples": 7372800,
+   "purpose": "Score C (Neon Rain Alley) stem L4: shakuhachi-style lead + fuller drums (from level 3)"
   }
  },
  "sfx": {
@@ -1039,7 +1223,7 @@
   }
  },
  "scores": {
-  "_doc": "Title-screen music scores. A is shipped. B and C are not approved yet: while approved is false and ids is null they play A's files. To ship one: add its files under music (same 4-layer structure as A: pads_bass, drums, arps, lead, plus a title loop and a game-over sting), then set approved true and fill ids here AND in audio.js SCORES (the same ids).",
+  "_doc": "Title-screen music scores. A, B and C are all approved and shipped; this table mirrors the SCORES table in audio.js (a test checks they match). Each score = title loop id, 4 stem ids (pads_bass, drums, arps, lead), sting id (or null), gameLoop and titleLoop in seconds (without the 0.5 s padding). B and C are fetched only when picked.",
   "A": {
    "approved": true,
    "ids": {
@@ -1050,18 +1234,45 @@
      "music_game_L3_arps",
      "music_game_L4_lead"
     ],
-    "sting": "music_gameover_sting"
-   }
+    "sting": "music_gameover_sting",
+    "gameLoop": 160,
+    "titleLoop": 40
+   },
+   "name": "Neon Heart"
   },
   "B": {
-   "approved": false,
-   "ids": null,
-   "placeholderFor": "A"
+   "name": "Koi Pond Nocturne",
+   "approved": true,
+   "ids": {
+    "title": "music_scoreBjp_L1_pads_bass",
+    "stems": [
+     "music_scoreBjp_L1_pads_bass",
+     "music_scoreBjp_L2_drums",
+     "music_scoreBjp_L3_arps",
+     "music_scoreBjp_L4_lead"
+    ],
+    "sting": null,
+    "gameLoop": 149.33333333333334,
+    "titleLoop": 149.33333333333334
+   },
+   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; no game-over sting (the sfx_gameover effect still plays). Lazy-loaded: fetched only when this score is picked."
   },
   "C": {
-   "approved": false,
-   "ids": null,
-   "placeholderFor": "A"
+   "name": "Neon Rain Alley",
+   "approved": true,
+   "ids": {
+    "title": "music_scoreCjp_L1_pads_bass",
+    "stems": [
+     "music_scoreCjp_L1_pads_bass",
+     "music_scoreCjp_L2_drums",
+     "music_scoreCjp_L3_arps",
+     "music_scoreCjp_L4_lead"
+    ],
+    "sting": null,
+    "gameLoop": 153.6,
+    "titleLoop": 153.6
+   },
+   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; no game-over sting (the sfx_gameover effect still plays). Lazy-loaded: fetched only when this score is picked."
   }
  },
  "decoderOffsetsSamples": {

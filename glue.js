@@ -59,8 +59,8 @@
   window.lotrisStageTitle = function () { banner.stop(); stageCtl.reset(); };
 
   // ---- Title options and pause menu (menu.js) ----
-  const scoresUnlocked = /[?&]scores=all\b/.test(location.search);   // preview flag: lets B and C be picked (they still play A until their music is approved)
-  let options = LotrisMenu.loadOptions(window.localStorage, (id) => LotrisAudio.sanitizeScore(id, scoresUnlocked));
+  // v1.3.1: scores A, B and C are all selectable. The old URL preview flag for unlocking scores is no longer read (it is simply ignored).
+  let options = LotrisMenu.loadOptions(window.localStorage, (id) => LotrisAudio.sanitizeScore(id));
   window.lotrisOptions = () => options;
   const scoreSelect = document.getElementById('scoreSelect');
   const levelSelect = document.getElementById('levelSelect');
@@ -77,14 +77,7 @@
       btn.textContent = s.label;
       btn.setAttribute('aria-checked', String(options.score === s.id));
       if (options.score === s.id) btn.classList.add('on');
-      if (!(s.approved || scoresUnlocked)) {
-        btn.disabled = true;
-        btn.classList.add('soon');
-        btn.title = 'Coming soon';
-        const small = document.createElement('small');
-        small.textContent = 'SOON';
-        btn.appendChild(small);
-      }
+      if (s.name) btn.title = s.name;
       scoreSelect.appendChild(btn);
     });
     for (let n = 1; n <= LotrisMenu.MAX_START_LEVEL; n++) {
@@ -102,10 +95,10 @@
 
   function setOption(patch) {
     options = Object.assign({}, options, patch);
-    options.score = LotrisAudio.sanitizeScore(options.score, scoresUnlocked);
+    options.score = LotrisAudio.sanitizeScore(options.score);
     options.startLevel = LotrisMenu.clampStartLevel(options.startLevel);
     LotrisMenu.saveOptions(window.localStorage, options);
-    audio.setScore(options.score, scoresUnlocked);
+    audio.setScore(options.score);
     renderOptions();
   }
 
@@ -126,17 +119,17 @@
         setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, 1) });
         return true;
       case 'ArrowUp':
-        setOption({ score: LotrisMenu.stepScore(options.score, -1, audio.listScores(), scoresUnlocked) });
+        setOption({ score: LotrisMenu.stepScore(options.score, -1, audio.listScores()) });
         return true;
       case 'ArrowDown':
-        setOption({ score: LotrisMenu.stepScore(options.score, 1, audio.listScores(), scoresUnlocked) });
+        setOption({ score: LotrisMenu.stepScore(options.score, 1, audio.listScores()) });
         return true;
       default:
         return false;
     }
   };
 
-  audio.setScore(options.score, scoresUnlocked);
+  audio.setScore(options.score);
   renderOptions();
 
   const resumeBtn = document.getElementById('resumeBtn');
