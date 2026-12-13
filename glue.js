@@ -110,24 +110,16 @@
     else if (b.dataset.level) setOption({ startLevel: Number(b.dataset.level) });
   });
 
+  // Title screen keys: arrows and WASD do the same thing (v1.3.2), see LotrisMenu.titleKeyAction. Everything else (Enter...) is not handled here.
   window.lotrisTitleKey = function (key) {
-    switch (key) {
-      case 'ArrowLeft':
-        setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, -1) });
-        return true;
-      case 'ArrowRight':
-        setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, 1) });
-        return true;
-      case 'ArrowUp':
-        setOption({ score: LotrisMenu.stepScore(options.score, -1, audio.listScores()) });
-        return true;
-      case 'ArrowDown':
-        setOption({ score: LotrisMenu.stepScore(options.score, 1, audio.listScores()) });
-        return true;
-      default:
-        return false;
-    }
+    const act = LotrisMenu.titleKeyAction(key);
+    if (!act) return false;
+    if (act.kind === 'level') setOption({ startLevel: LotrisMenu.stepLevel(options.startLevel, act.delta) });
+    else setOption({ score: LotrisMenu.stepScore(options.score, act.delta, audio.listScores()) });
+    return true;
   };
+
+
 
   audio.setScore(options.score);
   renderOptions();

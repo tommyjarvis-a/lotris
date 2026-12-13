@@ -81,6 +81,18 @@ function createPauseMenu(deps) {
   return { open, close, toggle, exit, get isOpen() { return isOpen; } };
 }
 
-const LotrisMenu = { OPTIONS_KEY, MAX_START_LEVEL, clampStartLevel, loadOptions, saveOptions, stepLevel, stepScore, createPauseMenu };
+// Title-screen keys (v1.3.2): arrows and WASD are the same. A / D (or Left / Right) = start level -1 / +1, W / S (or Up / Down) = music score up / down.
+// Returns { kind: 'level' | 'score', delta: -1 | 1 } or null (the key is not a title option key: Enter etc.).
+function titleKeyAction(key) {
+  switch (String(key).toLowerCase()) {
+    case 'arrowleft': case 'a': return { kind: 'level', delta: -1 };
+    case 'arrowright': case 'd': return { kind: 'level', delta: 1 };
+    case 'arrowup': case 'w': return { kind: 'score', delta: -1 };
+    case 'arrowdown': case 's': return { kind: 'score', delta: 1 };
+    default: return null;
+  }
+}
+
+const LotrisMenu = { titleKeyAction, OPTIONS_KEY, MAX_START_LEVEL, clampStartLevel, loadOptions, saveOptions, stepLevel, stepScore, createPauseMenu };
 if (typeof window !== 'undefined') window.LotrisMenu = LotrisMenu;
 if (typeof module !== 'undefined') module.exports = LotrisMenu;

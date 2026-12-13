@@ -1,5 +1,5 @@
 var { createGame } = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines the global createGame
-var { createGestures } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the global createGestures
+var { createGestures, playKeyAction, createKeyInput } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the globals createGestures, playKeyAction and createKeyInput
 var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio;
 var { createPost, createSelfCheck } = (typeof require === 'function') ? require('./post.js') : window; // browser: post.js defines the global createPost // browser: audio.js defines window.LotrisAudio
 let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('FAIL', m);} };
@@ -1042,6 +1042,17 @@ try {
 
   // Root cause (v1.1.0 black board): every texture must be defined before the first draw, or an undefined fx texture samples opaque black.
   { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(cfg.gl.undefinedAtFirstDraw === 0, 'post: all textures are defined before the first draw (undefined at first draw: ' + cfg.gl.undefinedAtFirstDraw + ')'); ok(cfg.gl.created.length >= 4, 'post: created board, fx and two bloom textures'); }); }
+  // v1.3.2: the board texture is re-uploaded on the frame(s) after every change (WebKit hands texImage2D the previous 2D-canvas frame on the first one)
+  { const cfg = mkcfg({ texCalls: [] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(80);
+      const per = () => { const out = []; for (let i = 0; i < 8; i++) { const n0 = cfg.texCalls.length; h.step(1); out.push(cfg.texCalls.length - n0); } return out; };
+      const idle = per(); ok(idle.every(n => n === 0), 'post: no board uploads while nothing changes (' + idle.join(',') + ')');
+      p.markBoard(); const a1 = per();
+      ok(p.BOARD_UPLOADS >= 2, 'post: BOARD_UPLOADS is at least 2 (' + p.BOARD_UPLOADS + ')');
+      ok(a1.slice(0, p.BOARD_UPLOADS).every(n => n === 1) && a1.slice(p.BOARD_UPLOADS).every(n => n === 0), 'post: after markBoard the board uploads on each of the next ' + p.BOARD_UPLOADS + ' frames and then stops (' + a1.join(',') + ')');
+      p.markBoard(); h.step(1); p.markBoard(); const a2 = per();
+      ok(a2.slice(0, p.BOARD_UPLOADS).every(n => n === 1) && a2.slice(p.BOARD_UPLOADS).every(n => n === 0), 'post: a new change in the middle restarts the re-upload window (' + a2.join(',') + ')');
+      p.setSize(35, 3); const a3 = per(); ok(a3.slice(0, p.BOARD_UPLOADS).every(n => n >= 1), 'post: a resize also re-uploads on consecutive frames (' + a3.join(',') + ')');
+      ok(p.active === true && h.lostCalls.length === 0, 'post: still active after the extra uploads'); }); }
   // Healthy output stays on
   { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); ok(!!p && p.active === true, 'post: created active'); p.setSize(35, 3); h.step(6); ok(p.active === true && p.reason === null, 'post: good readback keeps the post layer'); ok(h.lostCalls.length === 0, 'post: onLost not called when output is fine'); ok(h.inserted.length === 1 && h.inserted[0].parentNode === h.well, 'post: canvas is inserted in the well'); }); }
   // Blank output while the source has content -> tear down (same state as ?nogl=1)
@@ -1536,12 +1547,12 @@ function tetrisOnce(g) {
 
 {
   for (let n = 2; n <= 10; n++) {
-    const assets = S.stageAssets(n, '1.3.1');
+    const assets = S.stageAssets(n, '1.3.2');
     ok(assets.bodyClass === 'stage-' + n, `Level ${n} bodyClass is 'stage-${n}'`);
-    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.1`, `Level ${n} strip is correct`);
-    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.1`, `Level ${n} tiles is correct`);
-    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.1`, `Level ${n} frame is correct`);
-    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.1`, `Level ${n} panel is correct`);
+    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.2`, `Level ${n} strip is correct`);
+    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.2`, `Level ${n} tiles is correct`);
+    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.2`, `Level ${n} frame is correct`);
+    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.2`, `Level ${n} panel is correct`);
   }
   const level1Assets = S.stageAssets(1, '1');
   ok(level1Assets.frame === 'assets/frame/well_frame_9slice@3x.png?v=1', 'Level 1 frame is correct');
@@ -1986,6 +1997,100 @@ if (typeof require === 'function') {
   ok(/VSCO 2/.test(lic) && /VCSL/.test(lic) && /CC0/.test(lic) && /Koi Pond Nocturne/.test(lic) && /Neon Rain Alley/.test(lic), 'LICENSES.md credits VSCO 2 CE / VCSL (CC0) and names both scores');
   const rd = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
   ok(/Koi Pond Nocturne/.test(rd) && !/B and C show "SOON"/.test(rd), 'README describes B and C and no longer says SOON');
+}
+
+// ---- v1.3.2: every piece x every rotate input keeps a valid piece, WASD, held soft drop ----
+{
+  const TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+  const visCells = (g) => g.getCells(g.state.current).filter(([x, y]) => y >= 2);
+  const place = (g, type, x, y, rot) => { const sn = g.snapshot(); sn.current = { type, x, y, rot }; return g.restore(sn); };
+  // every piece, every rotate input (CW = Up/W/X, CCW = Z/Control), 8 presses from y=1 (all cells on screen) on an empty board: the piece stays, has 4 cells, stays on the board, is rotated and never drops below 2 visible cells
+  for (const type of TYPES) for (const dir of ['cw', 'ccw']) {
+    const g = createGame(seeded(3)); place(g, type, 3, 1, 0);
+    let good = true, why = '';
+    for (let i = 1; i <= 8; i++) {
+      const before = g.state.current; const ok1 = dir === 'cw' ? g.rotateCW() : g.rotateCCW(); const c = g.state.current; const cells = g.getCells(c);
+      const wantRot = (before.rot + (dir === 'cw' ? 1 : 3)) % 4;
+      const onBoard = cells.every(([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 22);
+      if (!(ok1 && c.type === type && cells.length === 4 && new Set(cells.map(q => q.join())).size === 4 && c.rot === wantRot && onBoard && visCells(g).length >= 2 && c.x === before.x && c.y === before.y)) { good = false; why = 'press ' + i + ' ' + JSON.stringify(c); break; }
+    }
+    ok(good, 'rotate ' + type + ' ' + dir + ': 8 presses from y=1 keep a rotated 4-cell piece with >= 2 visible cells ' + why);
+  }
+  // all positions on an empty board (walls included): a rotate either succeeds with a valid 4-cell piece or leaves the piece exactly as it was
+  { let bad = 0, n = 0, blocked = 0;
+    for (const type of TYPES) for (let rot = 0; rot < 4; rot++) for (let x = -2; x <= 9; x++) for (let y = 1; y <= 19; y++) for (const dir of ['cw', 'ccw']) {
+      const g = createGame(seeded(5)); if (!place(g, type, x, y, rot)) continue; n++;
+      const b = JSON.stringify(g.state.current); const r = dir === 'cw' ? g.rotateCW() : g.rotateCCW(); const c = g.state.current; const cells = g.getCells(c);
+      if (!r) { blocked++; if (JSON.stringify(c) !== b) bad++; continue; }
+      if (c.type !== type || cells.length !== 4 || !cells.every(([cx, cy]) => cx >= 0 && cx < 10 && cy < 22) || c.rot !== (rot + (dir === 'cw' ? 1 : 3)) % 4) bad++;
+    }
+    ok(n > 3000 && bad === 0, 'rotate: ' + n + ' empty-board placements x 2 directions all valid (' + blocked + ' blocked, none altered), bad=' + bad); }
+  // random play (spawn rows untouched): every rotate either succeeds with a valid, really rotated 4-cell piece or leaves the piece exactly as it was
+  { let seed = 99; const rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    let rots = 0, badRot = 0;
+    for (let game = 0; game < 120; game++) {
+      const g = createGame(rng, { startLevel: 1 + (game % 10) });
+      for (let step = 0; step < 1500 && !g.state.gameOver; step++) {
+        const r = rng(); const ser = g.snapshot().serial; let dir = 0; const before = g.state.current; let res = null;
+        if (r < 0.25) { dir = 1; res = g.rotateCW(); } else if (r < 0.35) { dir = 3; res = g.rotateCCW(); } else if (r < 0.5) g.moveLeft(); else if (r < 0.65) g.moveRight(); else if (r < 0.72) g.softDrop(); else if (r < 0.74) g.hardDrop(); else g.tick(100 + rng() * 300);
+        if (dir) { rots++; const c = g.state.current, cells = g.getCells(c);
+          if (res) { if (!(c.type === before.type && cells.length === 4 && new Set(cells.map(q => q.join())).size === 4 && c.rot === (before.rot + dir) % 4 && cells.every(([x, y]) => x >= 0 && x < 10 && y < 22))) badRot++; }
+          else if (JSON.stringify(c) !== JSON.stringify(before)) badRot++; }
+      }
+    }
+    ok(rots > 5000 && badRot === 0, 'random play: ' + rots + ' rotations, all valid or cleanly blocked (bad=' + badRot + ')'); }
+}
+
+{
+  // key map during play
+  const map = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowDown: 'soft', s: 'soft', S: 'soft', ArrowUp: 'cw', w: 'cw', W: 'cw', x: 'cw', X: 'cw', z: 'ccw', Z: 'ccw', Control: 'ccw', ' ': 'hard', c: 'hold', C: 'hold', Shift: 'hold', p: 'pause', P: 'pause', Escape: 'pause' };
+  for (const k of Object.keys(map)) ok(playKeyAction(k) === map[k], 'key map: "' + k + '" -> ' + map[k]);
+  for (const k of ['q', 'e', 'Enter', 'Tab', 'm', '1', 'ArrowDownX']) ok(playKeyAction(k) === null, 'key map: "' + k + '" does nothing in play');
+  const mk = (enabled) => { const log = []; const h = { enabled: () => enabled.v }; for (const n of ['left', 'right', 'soft', 'cw', 'ccw', 'hard', 'hold', 'pause']) h[n] = () => log.push(n); return { log, h, ki: createKeyInput(h) }; };
+  const on = { v: true };
+  for (const k of Object.keys(map)) { const t = mk(on); t.ki.keydown(k, false); ok(t.log.length === 1 && t.log[0] === map[k], 'play: keydown "' + k + '" fires exactly one ' + map[k]); t.ki.keyup(k); }
+  { const t = mk(on); for (const k of ['q', 'Enter', 'm']) t.ki.keydown(k, false); ok(t.log.length === 0, 'play: unmapped keys fire nothing'); }
+  // rotate / move keep the OS key repeat (held Up keeps rotating, held A / D keep moving)
+  { const t = mk(on); t.ki.keydown('w', false); t.ki.keydown('w', true); t.ki.keydown('a', true); ok(t.log.join() === 'cw,cw,left', 'play: OS repeat still repeats rotate and move'); }
+  // not playing / paused (enabled false): only the pause key does anything, WASD and arrows are inert
+  { const off = { v: false }; const t = mk(off); for (const k of ['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'x', 'z', 'c']) t.ki.keydown(k, false); ok(t.log.length === 0, 'paused / menu open / title: WASD, arrows and the other game keys are inert');
+    t.ki.keydown('p', false); t.ki.keydown('Escape', false); ok(t.log.join() === 'pause,pause', 'paused: P and Escape still reach the pause menu'); }
+  // held soft drop: first row at once, then after 150 ms one row every 50 ms (20 rows/s), own timing
+  { const t = mk(on); t.ki.keydown('s', false); ok(t.log.length === 1, 'soft drop: the first row drops on keydown');
+    t.ki.update(100); ok(t.log.length === 1, 'soft drop: nothing more during the 150 ms start delay');
+    t.ki.update(49); ok(t.log.length === 1, 'soft drop: still nothing at 149 ms'); t.ki.update(1); ok(t.log.length === 2, 'soft drop: the repeat starts at 150 ms');
+    t.ki.update(49); ok(t.log.length === 2, 'soft drop: next row not before 50 ms later'); t.ki.update(1); ok(t.log.length === 3, 'soft drop: next row at 200 ms');
+    for (let i = 0; i < 80; i++) t.ki.update(10); const rows1 = t.log.length;   // elapsed is now 1000 ms
+    ok(rows1 === 19, 'soft drop: 19 rows after holding for 1.0 s (1 + 17 repeats of 50 ms after the 150 ms delay... = ' + rows1 + ')');
+    for (let i = 0; i < 100; i++) t.ki.update(10); ok(t.log.length - rows1 === 20, 'soft drop: steady rate is exactly 20 rows per second (' + (t.log.length - rows1) + ')');
+    t.ki.update(100); t.ki.update(100); ok(t.log.length - rows1 === 24, 'soft drop: big frame steps (100 ms) catch up to the same 20 rows/s');
+    t.ki.keyup('s'); const stop = t.log.length; t.ki.update(500); ok(t.log.length === stop && !t.ki.isSoftHeld(), 'soft drop: stops on keyup');
+    t.ki.keydown('s', false); ok(t.log.length === stop + 1, 'soft drop: a new press starts again with an immediate row'); }
+  // OS key repeat events are ignored: the game drives the repeat
+  { const t = mk(on); t.ki.keydown('ArrowDown', false); for (let i = 0; i < 30; i++) t.ki.keydown('ArrowDown', true); ok(t.log.length === 1, 'soft drop: 30 OS key-repeat keydowns add no rows'); t.ki.update(1000); ok(t.log.length === 19, 'soft drop: Down alone, 1.0 s -> 19 rows (same as S)'); }
+  // S and Down together: one repeater, no double fire; it keeps going until both are up
+  { const t = mk(on); t.ki.keydown('s', false); t.ki.keydown('ArrowDown', false); ok(t.log.length === 1, 'S + Down: the second key adds no extra row');
+    t.ki.update(1000); ok(t.log.length === 19, 'S + Down held for 1.0 s: 19 rows, not 38');
+    t.ki.keyup('s'); t.ki.update(100); ok(t.log.length === 21, 'S + Down: releasing S while Down is held keeps dropping (20 rows/s)');
+    t.ki.keyup('ArrowDown'); const n2 = t.log.length; t.ki.update(500); ok(t.log.length === n2, 'S + Down: stops when both are released'); }
+  // pause / blur / game over release the key
+  { const flag = { v: true }; const t = mk(flag); t.ki.keydown('s', false); t.ki.update(300); const n0 = t.log.length; flag.v = false; t.ki.update(100); flag.v = true; t.ki.update(1000);
+    ok(t.log.length === n0 && !t.ki.isSoftHeld(), 'soft drop: pausing releases the key (no drop after resume until pressed again)');
+    t.ki.keydown('s', false); t.ki.update(300); const n1 = t.log.length; t.ki.releaseAll(); t.ki.update(1000); ok(t.log.length === n1, 'soft drop: releaseAll (window blur) stops the repeat'); }
+  // real game: points and distance per soft-dropped row are unchanged (1 point per row)
+  { const g = createGame(seeded(21)); const y0 = g.state.current.y, s0 = g.state.score; let rows = 0;
+    const ki = createKeyInput({ enabled: () => !g.state.paused && !g.state.gameOver, left() {}, right() {}, soft() { if (g.softDrop()) rows++; }, cw() {}, ccw() {}, hard() {}, hold() {}, pause() {} });
+    ki.keydown('s', false); for (let i = 0; i < 50; i++) ki.update(10);
+    ok(rows >= 8 && g.state.current.y - y0 === rows && g.state.score - s0 === rows, 'soft drop in a real game: ' + rows + ' rows in 0.5 s, the piece moved ' + (g.state.current.y - y0) + ' rows and scored ' + (g.state.score - s0) + ' (1 per row)');
+    g.togglePause(); ki.update(100); ok(!ki.isSoftHeld(), 'soft drop in a real game: pause releases'); }
+  // title screen: WASD mirrors the arrows (A/D start level, W/S music), nothing else is stolen
+  const T = MN.titleKeyAction;
+  ok(T('ArrowUp').kind === 'score' && T('ArrowUp').delta === -1 && T('w').kind === 'score' && T('W').delta === -1, 'title: W mirrors Up (music score up)');
+  ok(T('ArrowDown').delta === 1 && T('s').kind === 'score' && T('S').delta === 1, 'title: S mirrors Down (music score down)');
+  ok(T('ArrowLeft').kind === 'level' && T('ArrowLeft').delta === -1 && T('a').kind === 'level' && T('A').delta === -1, 'title: A mirrors Left (start level -1)');
+  ok(T('ArrowRight').delta === 1 && T('d').kind === 'level' && T('D').delta === 1, 'title: D mirrors Right (start level +1)');
+  ok(['Enter', ' ', 'x', 'z', 'p', 'm', 'Escape', 'c', 'Shift', 'q'].every(k => T(k) === null), 'title: Enter, Space, X, Z, P, M, Esc, C, Shift are not title option keys');
+  ok(MN.stepScore('A', T('s').delta, [{ id: 'A', approved: true }, { id: 'B', approved: true }, { id: 'C', approved: true }]) === 'B' && MN.stepLevel(1, T('d').delta) === 2 && MN.stepLevel(1, T('a').delta) === 1, 'title: S then selects B, D raises the level, A at level 1 stays at 1');
 }
 
 // preload sandbox (hand-written scaffold): runs art.js in node with a fake Image whose loads the test controls

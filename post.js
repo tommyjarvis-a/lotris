@@ -205,7 +205,11 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
   out.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
   well.insertBefore(out, fxCanvas.nextSibling);
 
-  let W = 1, H = 1, dpr = 1, boardDirty = true, fxWasRunning = false, need = true, lost = false, raf = 0;
+  // v1.3.2: how many consecutive frames the board canvas is re-uploaded to its texture after every change. WebKit (Safari, iOS) can hand texImage2D the 2D
+  // canvas's PREVIOUS frame when the upload happens in the same frame as the redraw; with a single upload the stale shape then stayed on screen until the next
+  // change (a rotated piece showed its old orientation, or only the ghost). Uploading again on the following frames always picks up the settled canvas.
+  const BOARD_UPLOADS = 2;
+  let W = 1, H = 1, dpr = 1, boardDirty = BOARD_UPLOADS, fxWasRunning = false, need = true, lost = false, raf = 0;
   let check = createSelfCheck(), small = null, smallCtx = null;
   const AREA_BUDGET = 4 * 1024 * 1024;   // 4 Mpx: well inside iOS canvas-memory limits
   let maxDim = 4096;
@@ -214,7 +218,7 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     maxDim = Math.max(256, Math.min(4096, mt || 4096, vp && vp.length ? Math.min(vp[0], vp[1]) : 4096));
   } catch (e) { /* keep the default */ }
   let ripple = null;   // { t0, y } y = row centre as a fraction of the board height from the top
-  const post = { active: true, reason: null, setSize, markBoard, ripple: startRipple, destroy, get size() { return [W, H, dpr]; } };
+  const post = { active: true, reason: null, BOARD_UPLOADS, setSize, markBoard, ripple: startRipple, destroy, get size() { return [W, H, dpr]; } };
 
   out.addEventListener('webglcontextlost', function (e) { if (e && e.preventDefault) e.preventDefault(); fail('contextlost'); }, false);
 
@@ -235,11 +239,11 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     deleteTarget(A); deleteTarget(B);
     A = target(W >> 2 || 1, H >> 2 || 1);
     B = target(W >> 2 || 1, H >> 2 || 1);
-    boardDirty = true;
+    boardDirty = BOARD_UPLOADS;
     need = true;
     check = createSelfCheck();   // new backing size: judge the output again
   }
-  function markBoard() { boardDirty = true; need = true; }
+  function markBoard() { boardDirty = BOARD_UPLOADS; need = true; }
   function startRipple(y) { ripple = { t0: performance.now(), y: y }; need = true; }
 
   function upload(tex, src) {
@@ -275,7 +279,7 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     const sampling = check.state === 'wait' && check.due(now);   // the self-check needs a freshly drawn frame: force one when a sample is due
     if (!need && !boardDirty && !fxOn && !fxWasRunning && r === null && !sampling) return;
     try {
-      if (boardDirty) { upload(texBoard, boardCanvas); boardDirty = false; }
+      if (boardDirty > 0) { upload(texBoard, boardCanvas); boardDirty--; }   // stays > 0 for the next frame(s): see BOARD_UPLOADS
       if (fxOn || fxWasRunning) upload(texFx, fxCanvas);
     } catch (e) { fail('upload: ' + (e && e.message)); return; }   // e.g. tainted canvas when opened from file:// in Chrome: fall back to 2D
     fxWasRunning = fxOn; need = false;

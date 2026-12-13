@@ -9,15 +9,19 @@ Live: https://tommyjarvis-a.github.io/lotris/
 
 | Key | Action |
 |---|---|
-| Left / Right | move |
-| Down | soft drop |
+| Left / Right or A / D | move |
+| Down or S | soft drop (hold it: one row at once, then 20 rows per second) |
 | Space | hard drop |
-| Up / X | rotate clockwise |
+| Up, W or X | rotate clockwise |
 | Z / Ctrl | rotate counter-clockwise |
 | C / Shift | hold |
-| P / Esc | pause / resume |
+| P / Esc | pause menu / resume |
 | M | mute / unmute |
 | Enter | start / retry |
+
+Since v1.3.2 WASD works like the arrow keys during play. On the title screen W / S pick the music score and A / D the start level, like Up / Down and Left / Right. The soft drop has its own repeat that does not depend on the operating system's key repeat: the first row drops on the key press, after 150 ms it drops a row every 50 ms (20 rows per second, the same as holding a finger on the touch screen) until you let go of Down / S (holding both is still one repeater), pause, or the window loses focus. A soft-dropped row still scores 1 point.
+
+**Fix in v1.3.2: the falling piece no longer shows a stale or missing shape after you rotate it (Safari / WebKit with WebGL).** The rotation itself was always correct (the game state rotates every time). The WebGL post layer (post.js) copied the board canvas into its texture on the same frame the board was redrawn and then cleared its "board changed" flag. WebKit hands over the previous frame's pixels for that copy, so nothing uploaded the new frame afterwards: the screen kept the pre-rotation shape (or only the ghost) until something else changed the board, such as the next gravity step. The layer now keeps the board marked as changed for the next two frames after every change, so the fresh frame is always uploaded (post.js BOARD_UPLOADS). Chrome and Firefox were not affected. This bug is older than v1.3.x (it is in v1.2.1 as well). Pieces still spawn on the two hidden top rows, as before.
 
 **Touch (phones and tablets)** - the whole board area is the touch surface:
 
@@ -96,7 +100,7 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |
-| test.js, test.html | 2780 checks in node (2537 in test.html, which skips the two version.json file checks and the node-only groups: file-on-disk checks and the preload sandbox): game logic incl. all 28 SRS rotations, the level maths (MAX_SPEEDUP rescaling, start level, thresholds), the 10-level stage data and assets, the preload sandbox (fake Image: no swap before all four images decode, failure keeps the old look, eviction), menu.js (options and pause menu), the audio scores hook, the touch gestures, the audio wiring against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
+| test.js, test.html | 2888 checks in node (2645 in test.html, which skips the two version.json file checks and the node-only groups: file-on-disk checks and the preload sandbox): game logic incl. all 28 SRS rotations, the level maths (MAX_SPEEDUP rescaling, start level, thresholds), the 10-level stage data and assets, the preload sandbox (fake Image: no swap before all four images decode, failure keeps the old look, eviction), menu.js (options and pause menu), the audio scores hook, the touch gestures, the audio wiring against a mock AudioContext, the WebGL post layer self-check and fallback against a mock GL context, and the auto-update version compare and loop guard |
 
 ## Credits
 

@@ -6,6 +6,7 @@
   'use strict';
   const HOLD_DELAY = 150;  // ms of finger down (without becoming a swipe) before fast soft drop starts
   const SOFT_MS = 50;      // ms per row while soft-dropping (20 rows per second)
+  const SOFT_KEY_DELAY = 150;   // keyboard: ms a soft-drop key is held before the fast repeat starts (same as the touch HOLD_DELAY)
   const DOUBLE_MS = 250;   // max ms from the first tap's release to the second tap's press
 
   function createGestures(h) {
@@ -137,7 +138,63 @@
     };
   }
 
+  // ---- Keyboard (v1.3.2) ----
+  // playKeyAction(key): what a KeyboardEvent.key does during play, or null. Arrows and WASD are equivalent; X / Z / Control rotate, C / Shift hold,
+  // Space hard-drops, P / Escape open the pause menu.
+  function playKeyAction(key) {
+    switch (String(key).toLowerCase()) {
+      case 'arrowleft': case 'a': return 'left';
+      case 'arrowright': case 'd': return 'right';
+      case 'arrowdown': case 's': return 'soft';
+      case 'arrowup': case 'w': case 'x': return 'cw';
+      case 'z': case 'control': return 'ccw';
+      case ' ': return 'hard';
+      case 'c': case 'shift': return 'hold';
+      case 'p': case 'escape': return 'pause';
+      default: return null;
+    }
+  }
+
+  // createKeyInput(h): keyboard state for play, with a game-driven soft-drop repeat that does not depend on the OS key repeat.
+  // h: { enabled() -> bool (a game is running and not paused), left(), right(), soft() (one row down, scores as before), cw(), ccw(), hard(), hold(), pause() }
+  // keydown(key, repeat) / keyup(key) / update(dtMs) / releaseAll(). Holding Down or S (or both) drops one row at once, then after SOFT_KEY_DELAY ms
+  // one row every SOFT_MS ms (20 rows/s) until every soft-drop key is released, the game is paused, or the window loses focus. Both keys together are one repeater.
+  function createKeyInput(h) {
+    const held = new Set();   // soft-drop keys currently down (normalised)
+    let elapsed = 0, nextAt = SOFT_KEY_DELAY;
+    function releaseAll() { held.clear(); elapsed = 0; nextAt = SOFT_KEY_DELAY; }
+    function keydown(key, repeat) {
+      const action = playKeyAction(key);
+      if (!action) return null;
+      if (action === 'pause') { h.pause(); return action; }
+      if (!h.enabled()) return action;
+      if (action === 'soft') {
+        const k = String(key).toLowerCase();
+        if (repeat || held.has(k)) return action;   // OS key repeat and a second press of the same key are ignored: the game drives the repeat
+        const first = held.size === 0;
+        held.add(k);
+        if (first) { elapsed = 0; nextAt = SOFT_KEY_DELAY; h.soft(); }   // the 2nd key held at the same time joins the running repeater: no extra step
+        return action;
+      }
+      h[action]();
+      return action;
+    }
+    function keyup(key) {
+      if (playKeyAction(key) === 'soft') { held.delete(String(key).toLowerCase()); if (held.size === 0) releaseAll(); }
+    }
+    function update(dt) {
+      if (held.size === 0) return;
+      if (!h.enabled()) { releaseAll(); return; }
+      elapsed += dt;
+      let guard = 0;
+      while (elapsed >= nextAt && guard++ < 20) { h.soft(); nextAt += SOFT_MS; }
+    }
+    return { keydown, keyup, update, releaseAll, isSoftHeld: () => held.size > 0 };
+  }
+
   root.createGestures = createGestures;
   root.setupTouch = setupTouch;
-  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures };
+  root.playKeyAction = playKeyAction;
+  root.createKeyInput = createKeyInput;
+  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY };
 })(typeof window !== 'undefined' ? window : globalThis);
