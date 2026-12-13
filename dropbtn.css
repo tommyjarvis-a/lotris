@@ -1,0 +1,81 @@
+/* dropbtn.css - the touch screen's "drop faster" button (v1.3.3). Hold it: one row at once, then 20 rows per second (same as holding Down / S).
+   Shown only on coarse-pointer (touch) devices and only while a game is running (body[data-overlay=""]); hidden on the title, pause and game-over screens.
+   Everything you may want to tweak is in the variables right below. */
+:root {
+  --dropbtn-w: 76px;            /* button size: width and height of the thumb target (44 px is the minimum) */
+  --dropbtn-h: 76px;
+  --dropbtn-edge-x: 16px;       /* gap to the right screen edge, added to env(safe-area-inset-right) */
+  --dropbtn-edge-y: 16px;       /* gap to the bottom screen edge, added to env(safe-area-inset-bottom) */
+  --dropbtn-color: #00f0ff;     /* neon outline, glow and glyph */
+  --dropbtn-fill: rgba(2, 10, 28, 0.5);   /* semi-transparent fill, so the backdrop shows through like the see-through board */
+  --dropbtn-fill-down: rgba(0, 240, 255, 0.26);
+  --dropbtn-opacity: 0.92;
+  --dropbtn-strip: 0px;         /* room reserved under the board for the button (only the phone portrait layout needs it, see below) */
+}
+/* Phone portrait: the board already fills the screen, so the button gets its own strip under the board, centred (works for either thumb). */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --dropbtn-w: 176px;
+    --dropbtn-h: 48px;
+    --dropbtn-edge-y: 6px;
+    --dropbtn-strip: calc(var(--dropbtn-h) + var(--dropbtn-edge-y) + 4px);
+  }
+  body { padding-bottom: calc(env(safe-area-inset-bottom) + var(--dropbtn-strip)); }
+}
+
+.drop-btn {
+  display: none;
+  position: fixed;
+  z-index: 20;
+  right: calc(env(safe-area-inset-right) + var(--dropbtn-edge-x));
+  bottom: calc(env(safe-area-inset-bottom) + var(--dropbtn-edge-y));
+  width: var(--dropbtn-w);
+  height: var(--dropbtn-h);
+  box-sizing: border-box;
+  padding: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--dropbtn-color);
+  border-radius: calc(min(var(--dropbtn-w), var(--dropbtn-h)) / 2);
+  background: var(--dropbtn-fill);
+  color: var(--dropbtn-color);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.55), inset 0 0 12px rgba(0, 240, 255, 0.22);
+  opacity: var(--dropbtn-opacity);
+  font-family: 'Orbitron', monospace;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 6px currentColor;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 60ms linear, box-shadow 60ms linear, transform 60ms linear;
+}
+.drop-btn svg { width: 26px; height: 20px; display: block; filter: drop-shadow(0 0 4px currentColor); pointer-events: none; }
+.drop-btn .drop-label { pointer-events: none; line-height: 1; }
+.drop-btn.is-down {
+  background: var(--dropbtn-fill-down);
+  box-shadow: 0 0 18px var(--dropbtn-color), 0 0 34px rgba(255, 42, 109, 0.55), inset 0 0 18px rgba(0, 240, 255, 0.45);
+  transform: scale(0.95);
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  body[data-overlay=""] .drop-btn { display: flex; }
+}
+/* Phone portrait: wide pill centred in the strip under the board. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .drop-btn {
+    left: calc(env(safe-area-inset-left) + 6px);
+    right: calc(env(safe-area-inset-right) + 6px);
+    margin: 0 auto;
+    flex-direction: row;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .drop-btn svg { width: 22px; height: 18px; }
+}

@@ -1,0 +1,151 @@
+/* LoTris title screen v2 (mockup): rainy neon Tokyo title, menu, options, how to play, credits. Loaded after menu.css. */
+@font-face { font-family: 'Pixelify Sans'; src: url('assets/fonts/PixelifySans-subset.woff2?v=1.4.0') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'DotGothic16'; src: url('assets/fonts/DotGothic16-subset.woff2?v=1.4.0') format('woff2'); font-display: swap; }
+
+:root {
+  --panel-fill-opacity: 0.55;               /* same 55% ink as the approved see-through board */
+  --ink: 9, 7, 25;
+  --tv-pink: #ff4fa3;
+  --tv-pink-hot: #ff2a6d;
+  --tv-cyan: #2ee8ff;
+  --tv-text: #e9f6ff;
+}
+
+#startOverlay {
+  background: #05040e;
+  -webkit-backdrop-filter: none; backdrop-filter: none;   /* no blur over an animated scene: costly on phones */
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 10;   /* above the board's #post canvas (z-index 2), which otherwise shows through; below the corner buttons (20) */
+  justify-content: flex-start;
+  color: var(--tv-text);
+  font-size: 24px;
+}
+
+/* ---- backdrop plates: always fitted to the WIDTH, so the side signs (ホテル, 雨の中, ...) are never cropped.
+   Tall screens (aspect < 9:16, e.g. phone 390x844) use the portrait plate extended top and bottom; wider portrait screens
+   (iPad 820x1180, 1024x1366) use the plain portrait plate anchored to the top. Landscape uses the wide plate extended top and bottom,
+   centred vertically. The *-tall plates are the approved plates with generated sky above and mirrored, fading pavement below. ---- */
+.tv-plate { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; width: 100vw; height: auto; }
+.tv-plate.tv-portrait { top: 0; aspect-ratio: 9 / 16; }
+.tv-plate.tv-wide { display: none; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1920 / 1857; }
+.tv-plate > img.tv-bg-tall, .tv-plate > img.tv-sign-tall { display: none; }
+@media (max-aspect-ratio: 9/16) {
+  .tv-plate.tv-portrait { top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1080 / 2766; }
+  .tv-plate.tv-portrait > img.tv-bg-base, .tv-plate.tv-portrait > img.tv-sign-base { display: none; }
+  .tv-plate.tv-portrait > img.tv-bg-tall { display: block; }
+  .tv-plate.tv-portrait > img.tv-sign-tall { display: block; }
+}
+@media (min-aspect-ratio: 1/1) {
+  .tv-plate.tv-portrait { display: none; }
+  .tv-plate.tv-wide { display: block; }
+  .tv-plate.tv-wide > img.tv-bg-base, .tv-plate.tv-wide > img.tv-sign-base { display: none; }
+  .tv-plate.tv-wide > img.tv-bg-tall, .tv-plate.tv-wide > img.tv-sign-tall { display: block; }
+}
+.tv-plate > img { position: absolute; display: block; }
+.tv-plate > img.tv-bg { left: 0; top: 0; width: 100%; height: 100%; }
+.tv-plate > img.tv-sign { opacity: 0; }   /* flicker is driven from title.js (bursts of opacity changes) so an idle page makes no frames */
+.tv-vignette { position: absolute; inset: 0;  pointer-events: none; background: radial-gradient(ellipse at 50% 42%, rgba(5,4,14,0) 38%, rgba(5,4,14,.55) 100%); }
+#tvFx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- views ---- */
+.tv-view { position: relative;   /* no z-index on the layers: they stack in DOM order, so the logo's screen blend sees the plate under it */
+  width: 100%; box-sizing: border-box; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+.tv-view[hidden] { display: none; }
+.tv-title { justify-content: flex-start; padding-top: clamp(40px, 29dvh, 260px); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.tv-logo { margin: 0; line-height: 0; text-shadow: none !important; }
+.tv-logo img { display: block; width: min(92vw, 360px, 62dvh); height: auto; mix-blend-mode: screen; }
+.tv-tap {
+  margin: clamp(10px, 3dvh, 28px) 0 clamp(10px, 2.4dvh, 22px);
+  font-family: 'Pixelify Sans', 'Oxanium', monospace; font-weight: 600; font-size: .9em; letter-spacing: .2em; text-indent: .2em; white-space: nowrap;
+  color: #ff9ccb; text-shadow: 0 0 6px rgba(255,79,163,.9), 0 0 18px rgba(255,42,109,.7);
+  /* pulse: opacity is set from title.js on the same 30 fps tick as the rain */
+}
+.tv-tap::before, .tv-tap::after { content: '\2665'; font-family: 'DotGothic16', sans-serif; font-size: .8em; color: var(--tv-pink); margin: 0 .5em; text-shadow: 0 0 8px var(--tv-pink); }
+
+.tv-menu { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.tv-btn, .tv-menu .tv-btn {
+  box-sizing: border-box; width: min(290px, 78vw); min-height: 54px; padding: 6px 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 2px solid rgba(46,232,255,.75); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(var(--ink), calc(var(--panel-fill-opacity) + .08)), rgba(var(--ink), var(--panel-fill-opacity)));
+  color: var(--tv-text); font-family: 'Pixelify Sans', 'Oxanium', monospace; font-weight: 600; font-size: .62em; letter-spacing: .28em; text-indent: .28em;
+  box-shadow: 0 0 10px rgba(46,232,255,.35), inset 0 0 14px rgba(46,232,255,.12);
+  text-shadow: 0 0 8px rgba(46,232,255,.6);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; text-transform: uppercase;
+}
+.tv-btn small { font-family: 'DotGothic16', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', sans-serif; font-size: .62em; letter-spacing: .16em; text-indent: .16em; opacity: .78; text-transform: none; font-weight: 400; }
+.tv-btn.pink { border-color: rgba(255,79,163,.85); box-shadow: 0 0 12px rgba(255,79,163,.45), inset 0 0 16px rgba(255,79,163,.16); text-shadow: 0 0 8px rgba(255,79,163,.75); }
+.tv-btn.cur, .tv-btn:focus-visible, .tv-btn:hover { outline: none; background: linear-gradient(180deg, rgba(46,232,255,.22), rgba(var(--ink), var(--panel-fill-opacity))); box-shadow: 0 0 18px rgba(46,232,255,.7), inset 0 0 18px rgba(46,232,255,.22); border-color: #8ff4ff; }
+.tv-btn.pink.cur, .tv-btn.pink:focus-visible, .tv-btn.pink:hover { background: linear-gradient(180deg, rgba(255,79,163,.28), rgba(var(--ink), var(--panel-fill-opacity))); box-shadow: 0 0 20px rgba(255,79,163,.8), inset 0 0 18px rgba(255,79,163,.28); border-color: #ffb0d6; }
+.tv-btn:active { transform: scale(.98); }
+.tv-btn.cur::before { content: '\25B8'; position: absolute; }
+.tv-btn { position: relative; }
+.tv-btn.cur::before { left: 14px; color: currentColor; font-size: 1.1em; }
+
+/* ---- glass panels (see-through: ink at --panel-fill-opacity over the glowing title scene) ---- */
+.tv-view.tv-sub { justify-content: center; padding: calc(env(safe-area-inset-top) + 44px) 0 calc(env(safe-area-inset-bottom) + 12px); }   /* top gap keeps the sound button clear */
+.tv-panel {
+  box-sizing: border-box; width: min(372px, 92vw); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+  border-radius: 16px; border: 2px solid rgba(46,232,255,.7);
+  background: linear-gradient(180deg, rgba(var(--ink), calc(var(--panel-fill-opacity) + .06)), rgba(var(--ink), var(--panel-fill-opacity)));
+  box-shadow: 0 0 22px rgba(46,232,255,.38), 0 0 46px rgba(255,79,163,.18), inset 0 0 22px rgba(46,232,255,.10);
+  text-align: left; font-size: 1em;
+}
+.tv-panel.wide { width: min(760px, 94vw); }
+.tv-h { margin: 0; text-align: center; font-family: 'Pixelify Sans', 'Orbitron', monospace; font-weight: 700; font-size: 1.28em; letter-spacing: .26em; text-indent: .26em; color: #ffb0d6; text-shadow: 0 0 8px rgba(255,79,163,.9), 0 0 22px rgba(255,42,109,.6); }
+.tv-h small { display: block; font-family: 'DotGothic16', 'Noto Sans CJK JP', sans-serif; font-weight: 400; font-size: .5em; letter-spacing: .3em; color: var(--tv-cyan); text-shadow: 0 0 8px rgba(46,232,255,.8); margin-top: 3px; }
+.tv-panel .tv-btn { width: 100%; }
+.tv-panel .title-options { margin-top: 0; gap: 14px; }
+.tv-panel .opt-label, .tv-panel .slider-row label { font-family: 'Pixelify Sans', 'Oxanium', monospace; font-weight: 600; color: var(--tv-cyan); text-shadow: 0 0 6px rgba(46,232,255,.7); font-size: .6em; letter-spacing: .3em; }
+.tv-panel .opt-group { max-width: none; width: 100%; }
+.tv-panel .opt-group.levels { grid-template-columns: repeat(5, 1fr); }
+.tv-panel .opt-row { align-items: stretch; }
+.tv-panel .opt-row .opt-label { text-align: center; }
+.tv-panel .opt {
+  border: 2px solid rgba(46,232,255,.55); border-radius: 10px; min-height: 46px; color: var(--tv-text);
+  background: rgba(var(--ink), calc(var(--panel-fill-opacity) + .1)); font-family: 'Pixelify Sans', 'Orbitron', sans-serif; font-weight: 600; font-size: .78em;
+}
+.tv-panel .opt-group:not(.levels) .opt { flex: 1 1 0; }
+.tv-panel .opt.on { background: rgba(255,79,163,.30); border-color: #ff9ccb; color: #fff; box-shadow: 0 0 14px rgba(255,79,163,.75), inset 0 0 10px rgba(255,79,163,.3); text-shadow: 0 0 8px #ff4fa3; }
+.tv-panel .opt.cur-key, .tv-row-cur { box-shadow: 0 0 0 2px rgba(143,244,255,.0); }
+.tv-panel .cursor-ring { border-radius: 10px; outline: 2px dashed rgba(143,244,255,.9); outline-offset: 5px; }
+.tv-panel .slider-row { grid-template-columns: 58px 1fr 38px; font-size: .62em; }
+.tv-panel .slider-row output { font-family: 'Pixelify Sans', monospace; color: var(--tv-text); font-size: 1.25em; letter-spacing: .05em; }
+.tv-panel .slider-row input[type=range] { accent-color: var(--tv-pink); }
+.tv-sliders { display: flex; flex-direction: column; gap: 2px; }
+.tv-sub-label { font-family: 'Pixelify Sans', 'Oxanium', monospace; font-weight: 600; color: var(--tv-cyan); text-shadow: 0 0 6px rgba(46,232,255,.7); font-size: .6em; letter-spacing: .3em; text-align: center; margin-bottom: 2px; }
+
+/* ---- how to play ---- */
+.tv-cols { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 700px) { .tv-cols { grid-template-columns: 1fr 1fr; gap: 22px; } }
+.tv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.tv-list li { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; font-family: 'Oxanium', monospace; font-weight: 600; font-size: .56em; letter-spacing: .04em; text-transform: none; line-height: 1.2; color: var(--tv-text); min-height: 26px; }
+.tv-list li .keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.tv-list kbd { display: inline-block; min-width: 22px; box-sizing: border-box; padding: 3px 6px; text-align: center; font-family: 'Pixelify Sans', 'Oxanium', monospace; font-weight: 600; font-size: 1.05em; color: #bff9ff; border: 1.5px solid rgba(46,232,255,.8); border-radius: 6px; background: rgba(46,232,255,.10); box-shadow: 0 0 6px rgba(46,232,255,.4); text-transform: none; }
+.tv-list kbd.t { color: #ffd0e6; border-color: rgba(255,79,163,.85); background: rgba(255,79,163,.12); box-shadow: 0 0 6px rgba(255,79,163,.45); }
+.tv-list + .tv-note { margin-top: 8px; }
+.tv-note { margin: 0; font-family: 'Oxanium', monospace; font-weight: 500; font-size: .5em; letter-spacing: .04em; text-transform: none; color: rgba(233,246,255,.78); line-height: 1.4; }
+
+/* ---- credits ---- */
+.tv-credit-big { text-align: center; font-family: 'Pixelify Sans', monospace; font-weight: 600; font-size: 1.1em; letter-spacing: .1em; color: #fff; text-shadow: 0 0 10px rgba(255,79,163,.9), 0 0 24px rgba(46,232,255,.5); text-transform: none; margin: 4px 0; }
+.tv-credit-big small { display: block; font-family: 'Oxanium', monospace; font-size: .5em; letter-spacing: .3em; color: var(--tv-cyan); margin-bottom: 6px; text-transform: uppercase; }
+.tv-credits-text { text-align: center; }
+.tv-credits-text p { margin: 0 0 8px; font-family: 'Oxanium', monospace; font-weight: 500; font-size: .54em; letter-spacing: .04em; text-transform: none; line-height: 1.45; color: rgba(233,246,255,.82); }
+
+/* ---- reduced motion: title.js draws one still frame and never starts the loop; the canvas is hidden ---- */
+@media (prefers-reduced-motion: reduce) {
+  .tv-tap { opacity: 1; }
+  #tvFx { display: none; }
+}
+
+/* phones in portrait / short screens */
+@media (max-height: 700px) { .tv-title { padding-top: 24px; } .tv-btn { min-height: 46px; } }
+.tv-menu .tv-btn { background: linear-gradient(180deg, rgba(var(--ink), .78), rgba(var(--ink), .68)); }   /* menu buttons sit over busy signs: a bit more ink than the panels */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  .tv-title { padding-top: clamp(30px, 26dvh, 230px); }
+  .tv-logo img { width: min(500px, 62dvh, 60vw); }
+  .tv-menu { gap: 10px; }
+  .tv-btn { min-height: 48px; width: 300px; }
+}

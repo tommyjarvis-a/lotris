@@ -17,10 +17,8 @@ body.gl-on #board, body.gl-on #fx { opacity: 0; }   /* the 2D canvases still dra
 }
 .corner-btn { color: rgba(0, 240, 255, 0.75); }
 #pauseBtn { top: calc(6px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); }
-#soundLabel { top: calc(6px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); }
 @media (max-width: 700px) and (orientation: portrait) {
-  #pauseBtn, #soundLabel { top: auto; width: 44px; height: 44px; opacity: 1; }
+  #pauseBtn { top: auto; width: 44px; height: 44px; opacity: 1; }
   .corner-btn::before { left: 6px; top: 6px; right: 6px; bottom: 6px; opacity: 0.5; }
   #pauseBtn { left: calc(env(safe-area-inset-left) + 6px); bottom: calc(env(safe-area-inset-bottom)); }
-  #soundLabel { right: calc(env(safe-area-inset-right) + 6px); bottom: calc(env(safe-area-inset-bottom)); }
 }

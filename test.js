@@ -83,22 +83,21 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
   ok(calls.hardDrop === 0, 'hardDrop 0');
 }
 
-// TODO 2 hold timing: down at 0; ticks 0..140 -> softDrop 0; tick(150) -> softDrop 1; ticks 160..1150 -> softDrop between 19 and 22 (about 20 rows per second); up at 1160 -> rotate 0; ticks 1200..2000 -> softDrop unchanged after release.
+// TODO 2 (v1.3.3) long press on the board no longer soft-drops: down at 0, a 1.1 s press that stays put, up -> nothing at all (no drop, no rotate).
 {
   const { h, calls, gs } = mock();
   gs.down(1, 100, 100, 0);
-  ticks(gs, 0, 140);
-  ok(calls.softDrop === 0, 'softDrop 0');
-  ticks(gs, 150, 1150);
-  ok(calls.softDrop >= 19 && calls.softDrop <= 22, 'softDrop between 19 and 22');
+  ticks(gs, 0, 1150);
+  ok(calls.softDrop === 0, 'long press: softDrop 0');
+  ok(calls.hardDrop === 0, 'long press: hardDrop 0');
   gs.up(1, 100, 100, 1160);
-  ok(calls.rotate === 0, 'rotate 0');
-  const before = calls.softDrop;
+  ok(calls.rotate === 0, 'long press: rotate 0');
   ticks(gs, 1200, 2000);
-  ok(calls.softDrop === before, 'softDrop unchanged after release');
+  ok(calls.softDrop === 0 && calls.hardDrop === 0, 'long press: still no drop after release');
+  ok(gs.mode === 'idle' && !gs.active, 'long press: back to idle');
 }
 
-// TODO 3 short press is not a hold: down 0, ticks 0..120, up at 130 -> softDrop 0 and rotate 1.
+// TODO 3 short press is a tap: down 0, ticks 0..120, up at 130 -> softDrop 0 and rotate 1; a 200 ms press still taps, a 300 ms press does not.
 {
   const { h, calls, gs } = mock();
   gs.down(1, 100, 100, 0);
@@ -106,20 +105,25 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
   gs.up(1, 100, 100, 130);
   ok(calls.softDrop === 0, 'softDrop 0');
   ok(calls.rotate === 1, 'rotate 1');
+  gs.down(1, 100, 100, 1000); gs.up(1, 100, 100, 1200);
+  ok(calls.rotate === 2, 'a 200 ms press is still a tap');
+  gs.down(1, 100, 100, 2000); gs.up(1, 100, 100, 2300);
+  ok(calls.rotate === 2 && calls.softDrop === 0, 'a 300 ms press that stays put is not a tap and does not drop');
 }
 
-// TODO 4 hold with slight drift: down(1,100,100,0); move to (106,104) at t=40 and (96,108) at t=90; ticks 0..400 -> softDrop >= 5, left 0, right 0; up at 410 -> rotate 0.
+// TODO 4 long press with slight drift: no drop, no move, no rotate.
 {
   const { h, calls, gs } = mock();
   gs.down(1, 100, 100, 0);
   gs.move(1, 106, 104, 40);
   gs.move(1, 96, 108, 90);
   ticks(gs, 0, 400);
-  ok(calls.softDrop >= 5, 'softDrop >= 5');
+  ok(calls.softDrop === 0, 'drifting long press: softDrop 0');
   ok(calls.left === 0, 'left 0');
   ok(calls.right === 0, 'right 0');
   gs.up(1, 96, 108, 410);
   ok(calls.rotate === 0, 'rotate 0');
+  ok(calls.hardDrop === 0, 'hardDrop 0');
 }
 
 // TODO 5 swipe is not a hold: down(1,100,100,0); move to (120,100) at 20 and (135,100) at 40; ticks 0..600 -> right 1, softDrop 0; up at 610 -> rotate 0.
@@ -147,7 +151,7 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
   ok(calls.rotate === 0, 'rotate 0');
 }
 
-// TODO 7 double tap (mock): tap at 0/50 then second press at 200 near (105,103), up at 240 -> rotate 1, restore 1, hardDrop 1.
+// TODO 7 (v1.3.3) double tap (mock): tap at 0/60 then second press at 200 near (105,103), up at 240 -> rotate 2, no restore, no hardDrop, no softDrop.
 {
   const { h, calls, gs } = mock();
   gs.down(1, 100, 100, 0);
@@ -156,9 +160,10 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
   gs.down(1, 105, 103, 200);
   ticks(gs, 200, 240);
   gs.up(1, 105, 103, 240);
-  ok(calls.rotate === 1, 'rotate 1');
-  ok(calls.restore === 1, 'restore 1');
-  ok(calls.hardDrop === 1, 'hardDrop 1');
+  ok(calls.rotate === 2, 'double tap: rotate 2');
+  ok(calls.restore === 0, 'double tap: restore 0');
+  ok(calls.hardDrop === 0, 'double tap: hardDrop 0');
+  ok(calls.softDrop === 0, 'double tap: softDrop 0');
 }
 
 // TODO 8 slow second tap: taps at 0/50 and 400/450 -> rotate 2, hardDrop 0.
@@ -202,10 +207,7 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
   ok(calls.restore === 0, 'restore 0');
 }
 
-// TODO 11 real game double tap: let g1 = createGame(seeded(11)) and g2 = createGame(seeded(11)); if g1.state.current.type is 'O' call g1.hardDrop() and g2.hardDrop() first.
-//   h for g1: { cell: () => 30, enabled: () => true, rotate: () => g1.rotateCW(), hardDrop: () => g1.hardDrop(), softDrop: () => g1.softDrop(), left: () => g1.moveLeft(), right: () => g1.moveRight(), hold: () => g1.hold(), snapshot: () => g1.snapshot(), restore: s => g1.restore(s) }
-//   const rot0 = g1.state.current.rot; tap at 0/50 -> ok(g1.state.current.rot !== rot0, 'first tap rotates instantly');
-//   second tap 150/190 -> then g2.hardDrop(); ok(JSON.stringify(g1.state.board) === JSON.stringify(g2.state.board), 'double tap undoes the rotation and hard-drops');
+// TODO 11 (v1.3.3) real game double tap: the piece rotates twice (cw x2) and does not drop or lock.
 {
   const g1 = createGame(seeded(11));
   const g2 = createGame(seeded(11));
@@ -213,29 +215,17 @@ function ticks(gs, from, to) { for (let t = from; t <= to; t += 10) gs.tick(t); 
     g1.hardDrop();
     g2.hardDrop();
   }
-  const h = {
-    cell: () => 30,
-    enabled: () => true,
-    rotate: () => g1.rotateCW(),
-    hardDrop: () => g1.hardDrop(),
-    softDrop: () => g1.softDrop(),
-    left: () => g1.moveLeft(),
-    right: () => g1.moveRight(),
-    hold: () => g1.hold(),
-    snapshot: () => g1.snapshot(),
-    restore: s => g1.restore(s)
-  };
-  const rot0 = g1.state.current.rot;
+  const h = { cell: () => 30, enabled: () => true, rotate: () => g1.rotateCW(), left: () => g1.moveLeft(), right: () => g1.moveRight(), hold: () => g1.hold() };
   const gs = createGestures(h);
+  const y0 = g1.state.current.y, board0 = JSON.stringify(g1.state.board), rot0 = g1.state.current.rot;
   gs.down(1, 100, 100, 0);
-  ticks(gs, 0, 50);
   gs.up(1, 100, 100, 60);
   ok(g1.state.current.rot !== rot0, 'first tap rotates instantly');
   gs.down(1, 100, 100, 150);
-  ticks(gs, 150, 190);
   gs.up(1, 100, 100, 200);
-  g2.hardDrop();
-  ok(JSON.stringify(g1.state.board) === JSON.stringify(g2.state.board), 'double tap undoes the rotation and hard-drops');
+  g2.rotateCW(); g2.rotateCW();
+  ok(g1.state.current.rot === g2.state.current.rot && g1.state.current.x === g2.state.current.x && g1.state.current.y === g2.state.current.y, 'double tap = two clockwise rotations');
+  ok(g1.state.current.y === y0 && JSON.stringify(g1.state.board) === board0, 'double tap does not drop or lock the piece');
 }
 
 // TODO 12 restore after a lock fails: g = createGame(seeded(12)); const s = g.snapshot(); g.hardDrop(); ok(g.restore(s) === false, 'restore refused after the piece locked');
@@ -1103,7 +1093,7 @@ try {
 {
   const U = (typeof require === 'function') ? require('./update.js') : { LOTRIS_VERSION: LOTRIS_VERSION, parseVersion: parseVersion, versionDiffers: versionDiffers, createUpdater: createUpdater, isIdlePhase: isIdlePhase, LOTRIS_IDLE_DELAY_MS: LOTRIS_IDLE_DELAY_MS };
   ok(/^\d+\.\d+\.\d+$/.test(U.LOTRIS_VERSION), 'update: baked version looks like x.y.z (' + U.LOTRIS_VERSION + ')');
-  if (typeof require === 'function') { const vj = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'version.json'), 'utf8')); ok(vj.version === U.LOTRIS_VERSION, 'update: version.json matches the baked-in version'); ok(typeof vj.commit === 'string' && vj.commit.length >= 7, 'update: version.json has a commit'); }
+  if (typeof require === 'function') { const vj = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'version.json'), 'utf8')); ok(vj.version === U.LOTRIS_VERSION, 'update: version.json matches the baked-in version'); ok(vj.tag === 'v' + vj.version, 'update: version.json tag is v + version'); ok(/^[0-9a-f]{40}$/.test(vj.parent), 'update: version.json parent is a full 40-hex commit SHA'); ok(!('commit' in vj), 'update: version.json no longer claims a (self-referential) commit field'); }
   // version compare
   ok(U.versionDiffers('1.1.1', '1.1.1') === false, 'compare: same version -> no update');
   ok(U.versionDiffers('1.1.1', ' 1.1.1 ') === false, 'compare: same version with whitespace -> no update');
@@ -1547,12 +1537,12 @@ function tetrisOnce(g) {
 
 {
   for (let n = 2; n <= 10; n++) {
-    const assets = S.stageAssets(n, '1.3.2');
+    const assets = S.stageAssets(n, '1.4.0');
     ok(assets.bodyClass === 'stage-' + n, `Level ${n} bodyClass is 'stage-${n}'`);
-    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.3.2`, `Level ${n} strip is correct`);
-    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.3.2`, `Level ${n} tiles is correct`);
-    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.3.2`, `Level ${n} frame is correct`);
-    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.3.2`, `Level ${n} panel is correct`);
+    ok(assets.strip === `assets/stages/stage${n}/stage_up.webp?v=1.4.0`, `Level ${n} strip is correct`);
+    ok(assets.tiles === `assets/stages/stage${n}/tiles128.webp?v=1.4.0`, `Level ${n} tiles is correct`);
+    ok(assets.frame === `assets/stages/stage${n}/well_frame_9slice@3x.png?v=1.4.0`, `Level ${n} frame is correct`);
+    ok(assets.panel === `assets/stages/stage${n}/panel_9slice@3x.png?v=1.4.0`, `Level ${n} panel is correct`);
   }
   const level1Assets = S.stageAssets(1, '1');
   ok(level1Assets.frame === 'assets/frame/well_frame_9slice@3x.png?v=1', 'Level 1 frame is correct');
@@ -2077,6 +2067,23 @@ if (typeof require === 'function') {
   { const flag = { v: true }; const t = mk(flag); t.ki.keydown('s', false); t.ki.update(300); const n0 = t.log.length; flag.v = false; t.ki.update(100); flag.v = true; t.ki.update(1000);
     ok(t.log.length === n0 && !t.ki.isSoftHeld(), 'soft drop: pausing releases the key (no drop after resume until pressed again)');
     t.ki.keydown('s', false); t.ki.update(300); const n1 = t.log.length; t.ki.releaseAll(); t.ki.update(1000); ok(t.log.length === n1, 'soft drop: releaseAll (window blur) stops the repeat'); }
+  // v1.3.3 drop button: pressSoft('btn') / releaseSoft('btn') is the same repeater as a held Down / S
+  { const t = mk(on); ok(t.ki.pressSoft('btn') === true && t.log.length === 1, 'drop button: first row at once');
+    t.ki.update(149); ok(t.log.length === 1, 'drop button: nothing during the 150 ms delay'); t.ki.update(1); ok(t.log.length === 2, 'drop button: repeat starts at 150 ms');
+    t.ki.update(850); ok(t.log.length === 19, 'drop button: 19 rows after 1.0 s, exactly like Down / S (' + t.log.length + ')');
+    ok(t.ki.isSoftHeld('btn') && t.ki.isSoftHeld(), 'drop button: reported as held');
+    t.ki.releaseSoft('btn'); const n = t.log.length; t.ki.update(500); ok(t.log.length === n && !t.ki.isSoftHeld() && !t.ki.isSoftHeld('btn'), 'drop button: stops on release');
+    t.ki.pressSoft('btn'); ok(t.log.length === n + 1, 'drop button: a new press starts again with an immediate row'); }
+  { const t = mk(on); t.ki.pressSoft('btn'); t.ki.pressSoft('btn'); ok(t.log.length === 1, 'drop button: a second press event of the same source adds no row'); }
+  { const t = mk(on); t.ki.pressSoft('btn'); t.ki.keydown('s', false); ok(t.log.length === 1, 'drop button + S: one repeater, no extra row');
+    t.ki.update(1000); ok(t.log.length === 19, 'drop button + S for 1.0 s: 19 rows, not 38');
+    t.ki.releaseSoft('btn'); t.ki.update(100); ok(t.log.length === 21, 'drop button released while S held: keeps dropping');
+    t.ki.keyup('s'); const n = t.log.length; t.ki.update(300); ok(t.log.length === n, 'drop button + S: stops when both are up'); }
+  { const flag = { v: true }; const t = mk(flag); t.ki.pressSoft('btn'); t.ki.update(300); const n0 = t.log.length; flag.v = false; t.ki.update(100); flag.v = true; t.ki.update(1000);
+    ok(t.log.length === n0 && !t.ki.isSoftHeld('btn'), 'drop button: pause releases it (no drop after resume until pressed again)');
+    ok(t.ki.pressSoft('btn') === true && t.log.length === n0 + 1, 'drop button: works again after the pause');
+    flag.v = false; ok(t.ki.pressSoft('btn') === false, 'drop button: a press while paused / on the title does nothing');
+    flag.v = true; t.ki.releaseAll(); const n1 = t.log.length; t.ki.update(1000); ok(t.log.length === n1, 'drop button: releaseAll (window blur) stops the repeat'); }
   // real game: points and distance per soft-dropped row are unchanged (1 point per row)
   { const g = createGame(seeded(21)); const y0 = g.state.current.y, s0 = g.state.score; let rows = 0;
     const ki = createKeyInput({ enabled: () => !g.state.paused && !g.state.gameOver, left() {}, right() {}, soft() { if (g.softDrop()) rows++; }, cw() {}, ccw() {}, hard() {}, hold() {}, pause() {} });
@@ -2487,6 +2494,24 @@ if (typeof require === 'function') {
 }
 
 } catch (e) { fail++; console.log('CRASH v1.2.0', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+
+// ---- v1.3.3 touch drop button: static checks (node only) ----
+if (typeof require === 'function') {
+  const fs = require('fs'), path = require('path');
+  const rd = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const touchSrc = rd('touch.js'), glueSrc = rd('glue.js'), htmlSrc = rd('index.html'), cssSrc = rd('dropbtn.css');
+  const code = touchSrc.replace(/\/\/.*$/gm, '').replace(/h\.soft\(\)/g, '');
+  ok(!/DOUBLE_MS|HOLD_DELAY|lastTap|hardDrop|softDrop/.test(code), 'touch.js has no double-tap / tap-and-hold drop code left');
+  ok(!/hardDrop|softDrop|snapshot|restore/.test(glueSrc.slice(0, glueSrc.indexOf("document.addEventListener('pointerdown'"))), 'glue.js passes no drop handlers to setupTouch');
+  ok(!/DOUBLE TAP|TAP AND HOLD/.test(glueSrc + htmlSrc), 'no help text still mentions double tap or tap and hold');
+  ok(/HOLD THE DROP BUTTON/.test(glueSrc), 'touch help text explains the drop button');
+  ok(/id="dropBtn"/.test(htmlSrc) && /dropbtn\.css/.test(htmlSrc) && /setupDropButton\(dropBtn, window\.lotrisKeys\)/.test(glueSrc), 'drop button is in the page and wired to the keyboard repeater');
+  const rootVars = (cssSrc.match(/:root \{[^}]*\}/) || [''])[0];
+  ok(['--dropbtn-w', '--dropbtn-h', '--dropbtn-edge-x', '--dropbtn-edge-y', '--dropbtn-strip'].every(v => rootVars.indexOf(v) >= 0) && cssSrc.indexOf(':root') < cssSrc.indexOf('.drop-btn {'), 'dropbtn.css: size and position variables are at the top');
+  ok(/@media \(pointer: coarse\) \{\s*body\[data-overlay=""\] \.drop-btn \{ display: flex; \}/.test(cssSrc), 'drop button only shows on coarse pointers while playing');
+  ok(/safe-area-inset-bottom/.test(cssSrc) && /safe-area-inset-right/.test(cssSrc), 'drop button position respects the safe areas');
+}
 
 console.log(`pass ${pass} fail ${fail}`);
 })();

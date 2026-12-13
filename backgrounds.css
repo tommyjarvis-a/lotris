@@ -1,0 +1,40 @@
+/* backgrounds.css - LoTris <3 animated backgrounds + see-through board. Load LAST (after menu.css).
+ *
+ * ======================= TUNABLES (change them here) =======================
+ *   --board-fill-opacity : how opaque the dark ink fill of the board well is.
+ *                          0 = fully see-through, 1 = solid. Default 0.55 (approved by Steven "for the time being").
+ *                          The old look (before this change) was ~0.95.
+ *                          Drives the well fill on every stage: the fill is a CSS background on .well, not baked into
+ *                          the 9-slice frame PNGs (their baked centre fill is switched off by dropping "fill").
+ *   --board-dim          : extra dark shading that backgrounds.js can draw behind the board.
+ *                          0 = off (default, see-through), 1 = the original dimming. Any value 0..1.
+ * Quick tests without editing: ?boardfill=0.75 and ?boarddim=1 in the URL (they set these variables), ?bg=<id> picks a
+ * background (city, bamboo, koi, alley, shrine, fuji). JS: LotrisBG.config, LotrisBG.setBoardFill(x), LotrisBG.setBoardDim(x).
+ * =========================================================================== */
+:root {
+  --board-fill-opacity: 0.55;
+  --board-dim: 0;
+  --board-fill-color: 9, 7, 25;   /* the ink colour of the old baked fill (RGB 9,7,25) */
+}
+
+/* The backdrop canvas sits at z-index -1, which paints UNDER the body's own background, so the colour moves to html
+   and body goes transparent. The static synthwave images are no longer used. */
+html { background: #05040e; }
+body { background: transparent; }
+@media (max-width: 700px) and (orientation: portrait) { body { background-image: none; } }
+
+/* See-through well: keep the 9-slice frame stroke, drop its baked centre fill, paint the fill from the variable. */
+.well {
+  border-image: url('assets/frame/well_frame_9slice@3x.png?v=1.4.0') 96 / 32px / 18px stretch;
+  background-color: rgba(var(--board-fill-color), var(--board-fill-opacity));
+}
+body.stage-2 .well  { border-image-source: url('assets/stages/stage2/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-3 .well  { border-image-source: url('assets/stages/stage3/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-4 .well  { border-image-source: url('assets/stages/stage4/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-5 .well  { border-image-source: url('assets/stages/stage5/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-6 .well  { border-image-source: url('assets/stages/stage6/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-7 .well  { border-image-source: url('assets/stages/stage7/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-8 .well  { border-image-source: url('assets/stages/stage8/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-9 .well  { border-image-source: url('assets/stages/stage9/well_frame_9slice@3x.png?v=1.4.0'); }
+body.stage-10 .well { border-image-source: url('assets/stages/stage10/well_frame_9slice@3x.png?v=1.4.0'); }
+@media (max-width: 700px) and (orientation: portrait) { .well { border-image-width: 24px; border-image-outset: 13px; } }

@@ -19,7 +19,7 @@ Live: https://tommyjarvis-a.github.io/lotris/
 | M | mute / unmute |
 | Enter | start / retry |
 
-Since v1.3.2 WASD works like the arrow keys during play. On the title screen W / S pick the music score and A / D the start level, like Up / Down and Left / Right. The soft drop has its own repeat that does not depend on the operating system's key repeat: the first row drops on the key press, after 150 ms it drops a row every 50 ms (20 rows per second, the same as holding a finger on the touch screen) until you let go of Down / S (holding both is still one repeater), pause, or the window loses focus. A soft-dropped row still scores 1 point.
+Since v1.3.2 WASD works like the arrow keys during play. On the title screen W / S pick the music score and A / D the start level, like Up / Down and Left / Right. The soft drop has its own repeat that does not depend on the operating system's key repeat: the first row drops on the key press, after 150 ms it drops a row every 50 ms (20 rows per second, the same as holding the touch screen DROP button) until you let go of Down / S (holding both is still one repeater), pause, or the window loses focus. A soft-dropped row still scores 1 point.
 
 **Fix in v1.3.2: the falling piece no longer shows a stale or missing shape after you rotate it (Safari / WebKit with WebGL).** The rotation itself was always correct (the game state rotates every time). The WebGL post layer (post.js) copied the board canvas into its texture on the same frame the board was redrawn and then cleared its "board changed" flag. WebKit hands over the previous frame's pixels for that copy, so nothing uploaded the new frame afterwards: the screen kept the pre-rotation shape (or only the ghost) until something else changed the board, such as the next gravity step. The layer now keeps the board marked as changed for the next two frames after every change, so the fresh frame is always uploaded (post.js BOARD_UPLOADS). Chrome and Firefox were not affected. This bug is older than v1.3.x (it is in v1.2.1 as well). Pieces still spawn on the two hidden top rows, as before.
 
@@ -28,9 +28,9 @@ Since v1.3.2 WASD works like the arrow keys during play. On the title screen W /
 - **Swipe left / right**: moves the piece one column per cell-width of finger travel, continuously while you drag.
 - **Tap**: rotate clockwise.
 - **Swipe up**: hold the piece.
-- **Tap and hold**: after a very short moment (about 0.15 s) the piece drops fast (about 20 rows per second) for as long as your finger stays down; lift to stop. Small finger drift does not count as a swipe.
-- **Double tap** (two quick taps in the same spot): hard drop. The first tap still rotates instantly; the second one undoes that rotation and drops the piece.
-- Corner buttons: the three-bar pause-menu button (top-left, 48 px) and sound (top-right).
+- **Drop button** (v1.3.3): a neon DROP button on touch screens (coarse pointers only, shown while a game is running). Hold it to drop faster: one row at once, then 20 rows per second after 150 ms, exactly like holding Down / S (it uses the same repeater). Let go, pause, switch away or lose focus and it stops. It sits outside the board (under it on phones in portrait, at the bottom-right corner on tablets and in landscape), so it never triggers a swipe or a tap, and you can hold it with one thumb while swiping the board with the other. Size and position are variables at the top of dropbtn.css.
+- **No instant drop on touch** (v1.3.3): double tap no longer hard-drops (two quick taps just rotate twice) and tap-and-hold no longer soft-drops (moving a piece around triggered it by accident). A press that stays put for more than 250 ms does nothing.
+- Corner button: the three-bar pause-menu button (top-left, 48 px). The corner speaker/mute button was removed; mute is on the M key, and the Music and FX volume sliders are in Options and the pause menu.
 
 Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
 
@@ -50,7 +50,7 @@ Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it doe
 
 ## Pause menu (v1.3.0)
 
-The three-bar button in the top-left corner (48 px, clear of the board and the HUD) pauses the game and opens a menu: Resume, Exit to title (saves the best score first), a music volume slider and an FX volume slider (both applied live and saved in localStorage), and the credit "Made by Steven Moran". P and Esc open and close it too. A paused game is never reloaded by the auto-update (the v1.2.1 rule). On phones the sound button moved to the top-right corner to free the bottom bar.
+The three-bar button in the top-left corner (48 px, clear of the board and the HUD) pauses the game and opens a menu: Resume, Exit to title (saves the best score first), a music volume slider and an FX volume slider (both applied live and saved in localStorage), and the credit "Made by Steven Moran". P and Esc open and close it too. A paused game is never reloaded by the auto-update (the v1.2.1 rule).
 
 ## Title options (v1.3.0)
 
@@ -58,7 +58,7 @@ The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1
 
 ## Sound
 
-Original music and sound effects (A minor, 120 BPM). A 40 second title loop plays on the title screen once you tap or press a key (browsers, and iOS in particular, only allow sound after a tap). During play a 2 minute 40 second loop runs in four layers (pads and bass, drums, arpeggios, lead): drums are in from level 1, arpeggios join at level 2 and the lead at level 3. The music also speeds up about 3% per level up to a maximum of 25% faster (all layers together, ramped over half a second); the title loop, the game-over sting and the sound effects keep their normal speed, and a new game starts at normal speed. Loops use sample-accurate looping, so there is no gap. Sound effects follow the game events (move, rotate, hold, soft and hard drop, lock, line clears, level up, pause, game over). The speaker button (or M) mutes everything; the choice is saved in this browser. Sound pauses when the tab is hidden. Browsers that can play Ogg get the ogg files, others (iOS Safari) get m4a.
+Original music and sound effects (A minor, 120 BPM). A 40 second title loop plays on the title screen once you tap or press a key (browsers, and iOS in particular, only allow sound after a tap). During play a 2 minute 40 second loop runs in four layers (pads and bass, drums, arpeggios, lead): drums are in from level 1, arpeggios join at level 2 and the lead at level 3. The music also speeds up about 3% per level up to a maximum of 25% faster (all layers together, ramped over half a second); the title loop, the game-over sting and the sound effects keep their normal speed, and a new game starts at normal speed. Loops use sample-accurate looping, so there is no gap. Sound effects follow the game events (move, rotate, hold, soft and hard drop, lock, line clears, level up, pause, game over). M mutes everything; the choice is saved in this browser. Sound pauses when the tab is hidden. Browsers that can play Ogg get the ogg files, others (iOS Safari) get m4a.
 
 ## Changes in v1.2.1
 
@@ -82,7 +82,8 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 |---|---|
 | index.html | page, board loop, overlays, keyboard |
 | core.js | game logic (createGame()), no DOM; LOTRIS_CONFIG (MAX_SPEEDUP, LEVELS, BASE_INTERVAL, 50 ms floor), levelForScore, levelInterval, startLevel option, debugSetScore/debugSetLevel |
-| touch.js | createGestures(h): tap / double tap / tap-and-hold fast drop / swipe / swipe-up state machine (testable), and setupTouch(el, h) that feeds it pointer events |
+| touch.js | createGestures(h): tap / swipe / swipe-up state machine (testable), setupTouch(el, h) that feeds it pointer events, the keyboard map and repeater (createKeyInput) and setupDropButton(el, keys), the touch DROP button |
+| dropbtn.css | the DROP button: look, placement, safe areas, size and position variables at the top |
 | fx.js | createFx(canvas, opts): line-clear light beam, glass-shard and spark particles, shake and TETRIS! text, hard-drop and line-clear light flashes |
 | layout.js | board sizing (desktop and phone) and crisp mini pieces |
 | art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece, soft shadows, falling-piece light, cached static layer |
@@ -93,7 +94,7 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | effects.css | well inner shadow, WebGL layer, 44 px corner-button tap targets |
 | post.js | createPost(): WebGL bloom, vignette, scanlines, chromatic aberration and 4-line shockwave ripple. Every texture is defined from the start, the backing size is clamped to the GPU limits and a memory budget, and a runtime self-check (GL error, lost context, exception, or blank output while the board has content; time-window sampling that works in WebKit) tears the layer down to the plain 2D look |
 | update.js | LOTRIS_VERSION (baked in), version compare, isIdlePhase() and createUpdater(): checks version.json on load, when the app becomes visible, on pageshow and after a game over, and reloads once if the deployed version differs and no game is in progress (loop guard in sessionStorage/localStorage) |
-| version.json | the deployed version, read by update.js |
+| version.json | `version` (read by update.js; the only field it uses), `tag` (vX.Y.Z of this release) and `parent` (full SHA of the commit the release was built on). A commit cannot contain its own SHA, so there is deliberately no `commit` field: resolve the release commit from the tag (`git rev-parse vX.Y.Z^{commit}`). Before v1.4.0 the `commit` field held the parent SHA, which was misleading. |
 | audio.js | createAudio(env): music and sound effects on the Web Audio API (ogg, m4a fallback for iOS), unlocks on the first tap or key press, title loop, 4 gameplay layers that stack by level and speed up 3% per level, game-over sting, 15 sound-effect events, mute and volume saved in localStorage, pauses when the tab is hidden |
 | audio/ | music (ogg + m4a) and sound effects (ogg + m4a), AUDIO_SPEC.md, manifest.json and the audio LICENSES.md |
 | glue.js | wires touch, effects, corner buttons, M key and the touch/keyboard help text |

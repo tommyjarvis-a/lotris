@@ -7,10 +7,10 @@
     <meta name="apple-mobile-web-app-title" content="LoTris &lt;3">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" href="assets/icons/favicon.svg?v=1.3.2" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.3.2">
-    <link rel="manifest" href="manifest.webmanifest?v=1.3.2">
-    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.3.2" as="image">
+    <link rel="icon" href="assets/icons/favicon.svg?v=1.4.0" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.4.0">
+    <link rel="manifest" href="manifest.webmanifest?v=1.4.0">
+    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.4.0" as="image">
     <title>LoTris &lt;3</title>
     <style>
         body {
@@ -127,19 +127,14 @@
             border-radius: 5px;
             cursor: pointer;
         }
-        .sound-label {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            font-size: 0.8em;
-            color: #00f0ff;
-        }
     </style>
-    <link rel="stylesheet" href="mobile.css?v=1.3.2">
-    <link rel="stylesheet" href="art.css?v=1.3.2">
-    <link rel="stylesheet" href="stages.css?v=1.3.2">
-    <link rel="stylesheet" href="effects.css?v=1.3.2">
-    <link rel="stylesheet" href="menu.css?v=1.3.2">
+    <link rel="stylesheet" href="mobile.css?v=1.4.0">
+    <link rel="stylesheet" href="art.css?v=1.4.0">
+    <link rel="stylesheet" href="stages.css?v=1.4.0">
+    <link rel="stylesheet" href="effects.css?v=1.4.0">
+    <link rel="stylesheet" href="menu.css?v=1.4.0">
+    <link rel="stylesheet" href="title.css?v=1.4.0">
+    <link rel="stylesheet" href="dropbtn.css?v=1.4.0">
 </head>
 <body>
     <div class="container">
@@ -170,28 +165,127 @@
             <canvas class="mini next" width="80" height="64"></canvas>
         </div>
     </div>
-    <div class="overlay start" id="startOverlay">
-        <h1 class="wordmark">
-            <img src="assets/lotris_wordmark_1120.webp?v=1.3.2" alt="LoTris &lt;3" width="1120" height="231" decoding="async">
-        </h1>
-        <p>PRESS ENTER / TAP TO PLAY</p>
-        <div class="title-options" id="titleOptions">
-            <div class="opt-row">
-                <span class="opt-label" id="scoreLabel">MUSIC</span>
-                <div class="opt-group" id="scoreSelect" role="radiogroup" aria-labelledby="scoreLabel"></div>
-            </div>
-            <div class="opt-row">
-                <span class="opt-label" id="levelLabel">START LEVEL</span>
-                <div class="opt-group levels" id="levelSelect" role="radiogroup" aria-labelledby="levelLabel"></div>
+    <div class="overlay start" id="startOverlay" data-view="title">
+        <!-- LoTris title v2: backdrop plates + flicker layers + rain/blocks canvas (title.js), then the views -->
+        <div class="tv-plate tv-portrait" aria-hidden="true">
+<img class="tv-bg tv-bg-base" src="assets/title/plate-portrait.webp?v=1.4.0" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-p-neon.webp?v=1.4.0" alt="" style="left:19.17%;top:21.72%;width:10.93%;height:13.39%">
+<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-p-game.webp?v=1.4.0" alt="" style="left:20.19%;top:42.29%;width:13.43%;height:7.14%">
+<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-p-hotel.webp?v=1.4.0" alt="" style="left:1.76%;top:8.02%;width:19.35%;height:26.77%">
+<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-p-rain.webp?v=1.4.0" alt="" style="left:86.11%;top:24.43%;width:12.78%;height:23.39%">
+<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-p-bariki.webp?v=1.4.0" alt="" style="left:85.65%;top:48.44%;width:13.52%;height:12.03%">
+<img class="tv-bg tv-bg-tall" src="assets/title/plate-portrait-tall.webp?v=1.4.0" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-p-neon.webp?v=1.4.0" alt="" style="left:19.17%;top:30.37%;width:10.93%;height:9.29%">
+<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-p-game.webp?v=1.4.0" alt="" style="left:20.19%;top:44.65%;width:13.43%;height:4.95%">
+<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-p-hotel.webp?v=1.4.0" alt="" style="left:1.76%;top:20.86%;width:19.35%;height:18.58%">
+<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-p-rain.webp?v=1.4.0" alt="" style="left:86.11%;top:32.25%;width:12.78%;height:16.23%">
+<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-p-bariki.webp?v=1.4.0" alt="" style="left:85.65%;top:48.92%;width:13.52%;height:8.35%">
+</div>
+        <div class="tv-plate tv-wide" aria-hidden="true">
+<img class="tv-bg tv-bg-base" src="assets/title/plate-wide.webp?v=1.4.0" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-w-neon.webp?v=1.4.0" alt="" style="left:22.55%;top:14.44%;width:6.30%;height:23.15%">
+<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-w-game.webp?v=1.4.0" alt="" style="left:23.28%;top:40.09%;width:7.60%;height:12.59%">
+<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-w-hotel.webp?v=1.4.0" alt="" style="left:11.35%;top:2.50%;width:8.91%;height:38.52%">
+<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-w-rain.webp?v=1.4.0" alt="" style="left:81.88%;top:10.93%;width:7.92%;height:39.63%">
+<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-w-bariki.webp?v=1.4.0" alt="" style="left:81.46%;top:53.15%;width:8.54%;height:21.39%">
+<img class="tv-bg tv-bg-tall" src="assets/title/plate-wide-tall.webp?v=1.4.0" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-w-neon.webp?v=1.4.0" alt="" style="left:22.55%;top:29.32%;width:6.30%;height:13.46%">
+<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-w-game.webp?v=1.4.0" alt="" style="left:23.28%;top:44.24%;width:7.60%;height:7.32%">
+<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-w-hotel.webp?v=1.4.0" alt="" style="left:11.35%;top:22.37%;width:8.91%;height:22.40%">
+<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-w-rain.webp?v=1.4.0" alt="" style="left:81.88%;top:27.27%;width:7.92%;height:23.05%">
+<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-w-bariki.webp?v=1.4.0" alt="" style="left:81.46%;top:51.83%;width:8.54%;height:12.44%">
+</div>
+        <div class="tv-vignette" aria-hidden="true"></div>
+        <canvas id="tvFx" aria-hidden="true"></canvas>
+
+        <div class="tv-view tv-title" data-v="title">
+            <h1 class="tv-logo"><img src="assets/title/logo.webp?v=1.4.0" alt="LoTris &lt;3 ロトリス" width="838" height="389" decoding="async"></h1>
+            <p class="tv-tap">TAP TO START</p>
+            <nav class="tv-menu" aria-label="Main menu">
+                <button type="button" class="tv-btn pink" data-act="start">START GAME<small>ゲームスタート</small></button>
+                <button type="button" class="tv-btn" data-act="options">OPTIONS<small>オプション</small></button>
+                <button type="button" class="tv-btn" data-act="credits">CREDITS<small>クレジット</small></button>
+            </nav>
+        </div>
+
+        <div class="tv-view tv-sub" data-v="options" hidden>
+            <div class="tv-panel" role="group" aria-label="Options">
+                <h2 class="tv-h">OPTIONS<small>オプション</small></h2>
+                <div class="title-options" id="titleOptions">
+                    <div class="opt-row">
+                        <span class="opt-label" id="scoreLabel">MUSIC</span>
+                        <div class="opt-group" id="scoreSelect" role="radiogroup" aria-labelledby="scoreLabel"></div>
+                    </div>
+                    <div class="opt-row">
+                        <span class="opt-label" id="levelLabel">START LEVEL</span>
+                        <div class="opt-group levels" id="levelSelect" role="radiogroup" aria-labelledby="levelLabel"></div>
+                    </div>
+                </div>
+                <div class="tv-sliders">
+                    <div class="slider-row">
+                        <label for="tvMusicVol">MUSIC</label>
+                        <input type="range" id="tvMusicVol" min="0" max="100" step="1" value="100" aria-label="Music volume">
+                        <output id="tvMusicVolOut" for="tvMusicVol">100</output>
+                    </div>
+                    <div class="slider-row">
+                        <label for="tvSfxVol">FX</label>
+                        <input type="range" id="tvSfxVol" min="0" max="100" step="1" value="100" aria-label="Effects volume">
+                        <output id="tvSfxVolOut" for="tvSfxVol">100</output>
+                    </div>
+                </div>
+                <button type="button" class="tv-btn pink" data-act="howto">HOW TO PLAY<small>あそびかた</small></button>
+                <button type="button" class="tv-btn" data-act="back">BACK<small>もどる</small></button>
             </div>
         </div>
-        <div class="controls" id="controlsText">
-            <p>Controls:</p>
-            <p>MOVE: Arrow Keys / Swipe</p>
-            <p>ROTATE: ArrowUp / X / Z / Control</p>
-            <p>HOLD: C / Shift</p>
-            <p>PAUSE: P / Escape</p>
+
+        <div class="tv-view tv-sub" data-v="howto" hidden>
+            <div class="tv-panel wide" role="group" aria-label="How to play">
+                <h2 class="tv-h">HOW TO PLAY<small>あそびかた</small></h2>
+                <div class="tv-cols">
+                    <div>
+                        <div class="tv-sub-label">KEYBOARD</div>
+                        <ul class="tv-list">
+                            <li><span class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd></span><span>Move left / right</span></li>
+                            <li><span class="keys"><kbd>↑</kbd><kbd>W</kbd><kbd>X</kbd></span><span>Rotate clockwise</span></li>
+                            <li><span class="keys"><kbd>Z</kbd><kbd>Ctrl</kbd></span><span>Rotate counter-clockwise</span></li>
+                            <li><span class="keys"><kbd>↓</kbd><kbd>S</kbd></span><span>Soft drop: one row, then after a short hold it repeats fast (20 rows a second) until you let go</span></li>
+                            <li><span class="keys"><kbd>Space</kbd></span><span>Hard drop</span></li>
+                            <li><span class="keys"><kbd>C</kbd><kbd>Shift</kbd></span><span>Hold piece</span></li>
+                            <li><span class="keys"><kbd>Esc</kbd><kbd>P</kbd></span><span>Pause menu</span></li>
+                            <li><span class="keys"><kbd>M</kbd></span><span>Mute / unmute</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="tv-sub-label">TOUCH</div>
+                        <ul class="tv-list">
+                            <li><span class="keys"><kbd class="t">Swipe ◂ ▸</kbd></span><span>Move: one column per cell-width of drag</span></li>
+                            <li><span class="keys"><kbd class="t">Tap</kbd></span><span>Rotate (two quick taps rotate twice)</span></li>
+                            <li><span class="keys"><kbd class="t">Swipe ▴</kbd></span><span>Hold piece</span></li>
+                            <li><span class="keys"><kbd class="t">DROP button</kbd></span><span>Hold it to drop faster: one row, then 20 rows a second. Let go to stop</span></li>
+                            </ul>
+                        <p class="tv-note">☰ (top-left) opens the pause menu. Sound: M mutes / unmutes, and the Music and FX volume sliders are in Options and in the pause menu.</p>
+                    </div>
+                </div>
+                <p class="tv-note">Arrow keys or WASD also steer the menus: ↑ ↓ (W S) pick, ← → (A D) change, Enter or Space selects, Esc goes back.</p>
+                <button type="button" class="tv-btn" data-act="back">BACK<small>もどる</small></button>
+            </div>
         </div>
+
+        <div class="tv-view tv-sub" data-v="credits" hidden>
+            <div class="tv-panel" role="group" aria-label="Credits">
+                <h2 class="tv-h">CREDITS<small>クレジット</small></h2>
+                <div class="tv-credit-big"><small>MADE BY</small>Steven Moran</div>
+                <div class="tv-credits-text">
+                    <p>Music, sound effects and game art are original work made for LoTris &lt;3 with Grok Bot's Game Sound and Designer bots.</p>
+                    <p>Title-screen concept and reference art by Steven. The title backdrop is AI-generated from Steven Moran's own reference image. Fonts: Orbitron, Oxanium, Pixelify Sans and DotGothic16 (SIL Open Font License).</p>
+                    <p id="tvVersion">LoTris &lt;3</p>
+                </div>
+                <button type="button" class="tv-btn" data-act="back">BACK<small>もどる</small></button>
+            </div>
+        </div>
+
+        <!-- the v1.3.1 controls text lives in the How to Play page now; glue.js still looks this element up, so it stays (hidden) -->
+        <div class="controls" id="controlsText" hidden></div>
     </div>
     <div class="overlay pause" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
         <div class="menu-card">
@@ -218,15 +312,15 @@
         <p>ENTER / TAP TO RETRY</p>
     </div>
     <button class="corner-btn" id="pauseBtn" aria-label="Pause menu" aria-haspopup="dialog" type="button"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
-    <button class="corner-btn" id="soundLabel" aria-label="Sound">&#128266;</button>
-    <script src="update.js?v=1.3.2"></script>
-    <script src="core.js?v=1.3.2"></script>
-    <script src="touch.js?v=1.3.2"></script>
-    <script src="fx.js?v=1.3.2"></script>
-    <script src="post.js?v=1.3.2"></script>
-    <script src="audio.js?v=1.3.2"></script>
-    <script src="stages.js?v=1.3.2"></script>
-    <script src="menu.js?v=1.3.2"></script>
+    <button class="drop-btn" id="dropBtn" type="button" aria-label="Drop faster (hold)" aria-pressed="false"><svg viewBox="0 0 26 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l9 7 9-7"/><path d="M4 11l9 7 9-7"/></svg><span class="drop-label">DROP</span></button>
+    <script src="update.js?v=1.4.0"></script>
+    <script src="core.js?v=1.4.0"></script>
+    <script src="touch.js?v=1.4.0"></script>
+    <script src="fx.js?v=1.4.0"></script>
+    <script src="post.js?v=1.4.0"></script>
+    <script src="audio.js?v=1.4.0"></script>
+    <script src="stages.js?v=1.4.0"></script>
+    <script src="menu.js?v=1.4.0"></script>
     <script>
         'use strict';
 
@@ -241,7 +335,6 @@
         const startOverlay = document.getElementById('startOverlay');
         const pauseOverlay = document.getElementById('pauseOverlay');
         const gameoverOverlay = document.getElementById('gameoverOverlay');
-        const soundLabel = document.getElementById('soundLabel');
 
         const colors = {
             'I': '#00f0ff',
@@ -447,20 +540,13 @@ let lastUI = 0;
           requestAnimationFrame(gameLoop);
         }
 
-        const audio = createAudio({ AudioContext: window.AudioContext || window.webkitAudioContext, fetch: (u) => fetch(u + '?v=' + LOTRIS_VERSION), storage: window.localStorage, canPlayType: (t) => document.createElement('audio').canPlayType(t), random: Math.random, onMute: (m) => updateSoundLabel(m) });
-
-        function updateSoundLabel(m) {
-            soundLabel.textContent = m ? '\uD83D\uDD07' : '\uD83D\uDD0A';
-            soundLabel.setAttribute('aria-pressed', String(m));
-            soundLabel.setAttribute('title', m ? 'Sound off - tap to turn on' : 'Sound on - tap to mute');
-        }
+        const audio = createAudio({ AudioContext: window.AudioContext || window.webkitAudioContext, fetch: (u) => fetch(u + '?v=' + LOTRIS_VERSION), storage: window.localStorage, canPlayType: (t) => document.createElement('audio').canPlayType(t), random: Math.random });
 
         function ensureAudio() {
             audio.unlock();
         }
 
         audio.bindDom(document);
-        updateSoundLabel(audio.isMuted());
         audio.showTitle();
 
         function shakeBoard() {
@@ -550,8 +636,12 @@ let lastUI = 0;
         showOverlay('start');
         requestAnimationFrame(gameLoop);
     </script>
-    <script src="layout.js?v=1.3.2"></script>
-    <script src="art.js?v=1.3.2"></script>
-    <script src="glue.js?v=1.3.2"></script>
+    <link rel="stylesheet" href="backgrounds.css?v=1.4.0">
+    <script src="backgrounds.js?v=1.4.0"></script>
+    <script src="backgrounds-init.js?v=1.4.0"></script>
+    <script src="layout.js?v=1.4.0"></script>
+    <script src="art.js?v=1.4.0"></script>
+    <script src="glue.js?v=1.4.0"></script>
+    <script src="title.js?v=1.4.0"></script>
 </body>
 </html>

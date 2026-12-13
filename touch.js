@@ -1,22 +1,20 @@
-// touch.js - LoTris <3 touch gestures.
+// touch.js - LoTris <3 touch gestures, the on-screen drop button and the keyboard map.
 // createGestures(h) is a pure state machine (no DOM; every call gets an explicit timestamp t in ms) so tests can drive it.
 // setupTouch(el, h) wires it to pointer events.
-// h: { left(), right(), rotate(), hardDrop(), softDrop(), hold(), snapshot() -> any, restore(snap) -> bool, enabled() -> bool, cell() -> px }
+// h: { left(), right(), rotate(), hold(), enabled() -> bool, cell() -> px }
+// Gestures on the board: swipe left / right = move, tap = rotate, swipe up = hold. There is no double-tap drop and no tap-and-hold drop any more (v1.3.3):
+// fast dropping on a touch screen is the separate drop button (setupDropButton below), which reuses the keyboard soft-drop repeater.
 (function (root) {
   'use strict';
-  const HOLD_DELAY = 150;  // ms of finger down (without becoming a swipe) before fast soft drop starts
+  const TAP_MS = 250;      // a press that stays put and is released within this many ms is a tap (rotate); a longer one, without movement, does nothing
   const SOFT_MS = 50;      // ms per row while soft-dropping (20 rows per second)
-  const SOFT_KEY_DELAY = 150;   // keyboard: ms a soft-drop key is held before the fast repeat starts (same as the touch HOLD_DELAY)
-  const DOUBLE_MS = 250;   // max ms from the first tap's release to the second tap's press
+  const SOFT_KEY_DELAY = 150;   // ms a soft-drop key or the drop button is held before the fast repeat starts
 
   function createGestures(h) {
     let id = null;          // active pointer id, or null
-    let mode = 'idle';      // 'idle' | 'press' (down, undecided) | 'drop' (soft-dropping) | 'swipe' (finger moved) | 'done' (used up by swipe-up hold)
-    let x0 = 0, y0 = 0, t0 = 0, anchorX = 0, nextDrop = 0;
-    let lastTap = null;     // { t, x, y, snap }: release time, position and h.snapshot() taken just before the last tap's rotation
-    let second = false;     // this press started within DOUBLE_MS of lastTap.t and within tapDist() of lastTap's position
+    let mode = 'idle';      // 'idle' | 'press' (down, undecided) | 'swipe' (finger moved) | 'done' (used up by swipe-up hold)
+    let x0 = 0, y0 = 0, t0 = 0, anchorX = 0;
     const slop = () => Math.max(10, h.cell() * 0.45);   // finger drift allowed before a press becomes a swipe
-    const tapDist = () => Math.max(28, h.cell() * 1.5); // "same spot" radius for a double tap
 
     function down(pid, x, y, t) {
       if (id !== null || !h.enabled()) return false;
@@ -26,8 +24,6 @@
       t0 = t;
       anchorX = x;
       mode = 'press';
-      second = lastTap !== null && t - lastTap.t <= DOUBLE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) <= tapDist();
-      if (!second) lastTap = null;
       return true;
     }
 
@@ -51,79 +47,40 @@
 
     function up(pid, x, y, t) {
       if (pid !== id) return;
-      if (mode === 'press' && t - t0 < HOLD_DELAY) {
-        if (second && lastTap) {
-          h.restore(lastTap.snap);
-          h.hardDrop();
-          lastTap = null;
-        } else {
-          const snap = h.snapshot();
-          h.rotate();
-          lastTap = { t: t, x: x, y: y, snap: snap };
-        }
-      } else {
-        lastTap = null;
-      }
+      if (mode === 'press' && t - t0 < TAP_MS) h.rotate();   // two quick taps are simply two rotations
       id = null;
       mode = 'idle';
-      second = false;
     }
 
     function cancel(pid) {
       if (pid === id) {
         id = null;
         mode = 'idle';
-        second = false;
       }
     }
 
-    function tick(t) {
-      if (id === null) return;
-      if (mode === 'press' && t - t0 >= HOLD_DELAY) {
-        mode = 'drop';
-        nextDrop = t0 + HOLD_DELAY;
-        lastTap = null;
-      }
-      if (mode === 'drop') {
-        let n = 0;
-        while (t >= nextDrop && n < 4) {
-          h.softDrop();
-          nextDrop += SOFT_MS;
-          n++;
-        }
-        if (t >= nextDrop) nextDrop = t + SOFT_MS;   // drop any backlog after a long frame
-      }
-    }
+    function tick() {}   // kept so older callers still work: nothing is time-driven on the board any more
 
     return { down, move, up, cancel, tick, get mode() { return mode; }, get active() { return id !== null; } };
   }
 
   function setupTouch(el, h) {
     const gs = createGestures(h);
-    let raf = 0;
     el.style.touchAction = 'none';
     el.style.userSelect = 'none';
     el.style.webkitUserSelect = 'none';
-    function loop() {
-      raf = 0;
-      gs.tick(performance.now());
-      if (gs.active) raf = requestAnimationFrame(loop);
-    }
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
       if (gs.down(e.pointerId, e.clientX, e.clientY, performance.now())) {
         e.preventDefault();
         try { el.setPointerCapture(e.pointerId); } catch (err) {}
-        if (!raf) raf = requestAnimationFrame(loop);
       }
     }, { passive: false });
     el.addEventListener('pointermove', function (e) {
       gs.move(e.pointerId, e.clientX, e.clientY, performance.now());
     }, { passive: false });
     el.addEventListener('pointerup', function (e) {
-      const t = performance.now();
-      gs.tick(t);
-      gs.up(e.pointerId, e.clientX, e.clientY, t);
+      gs.up(e.pointerId, e.clientX, e.clientY, performance.now());
     });
     el.addEventListener('pointercancel', function (e) { gs.cancel(e.pointerId); });
     el.addEventListener('lostpointercapture', function (e) { gs.cancel(e.pointerId); });
@@ -155,7 +112,8 @@
     }
   }
 
-  // createKeyInput(h): keyboard state for play, with a game-driven soft-drop repeat that does not depend on the OS key repeat.
+  // createKeyInput(h): keyboard state for play, with a game-driven soft-drop repeat that does not depend on the OS key repeat. The on-screen drop button
+  // (setupDropButton) uses the same repeater through pressSoft('btn') / releaseSoft('btn'), so a held button drops exactly like a held Down / S.
   // h: { enabled() -> bool (a game is running and not paused), left(), right(), soft() (one row down, scores as before), cw(), ccw(), hard(), hold(), pause() }
   // keydown(key, repeat) / keyup(key) / update(dtMs) / releaseAll(). Holding Down or S (or both) drops one row at once, then after SOFT_KEY_DELAY ms
   // one row every SOFT_MS ms (20 rows/s) until every soft-drop key is released, the game is paused, or the window loses focus. Both keys together are one repeater.
@@ -163,24 +121,30 @@
     const held = new Set();   // soft-drop keys currently down (normalised)
     let elapsed = 0, nextAt = SOFT_KEY_DELAY;
     function releaseAll() { held.clear(); elapsed = 0; nextAt = SOFT_KEY_DELAY; }
+    // pressSoft(src): a soft-drop source (a key name, or 'btn' for the drop button) goes down. Returns true if it is now held.
+    function pressSoft(src) {
+      if (!h.enabled()) return false;
+      if (held.has(src)) return true;   // a second press of the same source is ignored
+      const first = held.size === 0;
+      held.add(src);
+      if (first) { elapsed = 0; nextAt = SOFT_KEY_DELAY; h.soft(); }   // a 2nd source held at the same time joins the running repeater: no extra step
+      return true;
+    }
+    function releaseSoft(src) { held.delete(src); if (held.size === 0) releaseAll(); }
     function keydown(key, repeat) {
       const action = playKeyAction(key);
       if (!action) return null;
       if (action === 'pause') { h.pause(); return action; }
       if (!h.enabled()) return action;
       if (action === 'soft') {
-        const k = String(key).toLowerCase();
-        if (repeat || held.has(k)) return action;   // OS key repeat and a second press of the same key are ignored: the game drives the repeat
-        const first = held.size === 0;
-        held.add(k);
-        if (first) { elapsed = 0; nextAt = SOFT_KEY_DELAY; h.soft(); }   // the 2nd key held at the same time joins the running repeater: no extra step
+        if (!repeat) pressSoft(String(key).toLowerCase());   // OS key repeat is ignored: the game drives the repeat
         return action;
       }
       h[action]();
       return action;
     }
     function keyup(key) {
-      if (playKeyAction(key) === 'soft') { held.delete(String(key).toLowerCase()); if (held.size === 0) releaseAll(); }
+      if (playKeyAction(key) === 'soft') releaseSoft(String(key).toLowerCase());
     }
     function update(dt) {
       if (held.size === 0) return;
@@ -189,12 +153,68 @@
       let guard = 0;
       while (elapsed >= nextAt && guard++ < 20) { h.soft(); nextAt += SOFT_MS; }
     }
-    return { keydown, keyup, update, releaseAll, isSoftHeld: () => held.size > 0 };
+    return { keydown, keyup, update, releaseAll, pressSoft, releaseSoft, isSoftHeld: (src) => (src === undefined ? held.size > 0 : held.has(src)) };
+  }
+
+  // ---- Drop button (v1.3.3) ----
+  // setupDropButton(el, keys, opts): the touch screen's "drop faster" button. keys is a createKeyInput() result. Holding the button is a held soft-drop
+  // key: one row at once, then after SOFT_KEY_DELAY ms a row every SOFT_MS ms, until the finger lifts, the pointer is cancelled (pointercancel / touchcancel /
+  // lost capture), the window loses focus or the page hides, or the game pauses or ends (the game loop releases every soft source then).
+  // The button sits outside the board element, so it can never start a swipe or a tap there; the board and the button take separate fingers.
+  function setupDropButton(el, keys, opts) {
+    opts = opts || {};
+    const DOWN = opts.downClass || 'is-down';
+    let pid = null;
+    let raf = 0;
+    function setDown(on) { el.classList.toggle(DOWN, on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    function release() {
+      if (pid === null) return;
+      const id = pid;
+      pid = null;
+      keys.releaseSoft('btn');
+      setDown(false);
+      try { el.releasePointerCapture(id); } catch (err) {}
+    }
+    // The game can end a hold by itself (pause, game over, blur): follow keys, so the button never looks pressed while nothing drops.
+    function watch() {
+      raf = 0;
+      if (pid === null) return;
+      if (!keys.isSoftHeld('btn')) { release(); return; }
+      raf = requestAnimationFrame(watch);
+    }
+    el.style.touchAction = 'none';
+    el.style.userSelect = 'none';
+    el.style.webkitUserSelect = 'none';
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      if (pid !== null) { if (pid === e.pointerId) return; release(); }   // a stale hold (lost pointerup) never blocks a new press
+      if (!keys.pressSoft('btn')) return;
+      pid = e.pointerId;
+      setDown(true);
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      if (!raf) raf = requestAnimationFrame(watch);
+    }, { passive: false });
+    const end = function (e) { if (e.pointerId === pid) release(); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+    el.addEventListener('touchend', function (e) { e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchcancel', function () { release(); });
+    const stop = function (e) { e.preventDefault(); };
+    el.addEventListener('touchstart', stop, { passive: false });
+    el.addEventListener('touchmove', stop, { passive: false });
+    el.addEventListener('contextmenu', stop, { passive: false });
+    el.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); });   // the button is not a keyboard control (Down / S already is)
+    window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) release(); });
+    return { release, get held() { return pid !== null; } };
   }
 
   root.createGestures = createGestures;
   root.setupTouch = setupTouch;
   root.playKeyAction = playKeyAction;
   root.createKeyInput = createKeyInput;
-  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY };
+  root.setupDropButton = setupDropButton;
+  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
 })(typeof window !== 'undefined' ? window : globalThis);

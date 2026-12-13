@@ -85,7 +85,7 @@ Full list with lengths, LUFS, peaks, sizes and loop points: `manifest.json`. Mea
   - Start the title loop only after the context is `running`.
   - Some iOS versions need a silent 1-sample buffer started inside the gesture.
 - **Busses:** `master → musicGain (0.7) → destination` and `sfxGain (0.9)`.
-  - Keep the existing mute button (`#soundLabel`) and M key. `toggleMute()` should set `master.gain` to 0 or 1 (ramp 30 ms) and save it to localStorage.
+  - Mute is on the M key (the corner mute button was removed). `toggleMute()` should set `master.gain` to 0 or 1 (ramp 30 ms) and save it to localStorage.
   - Suggested defaults: Music 70 %, SFX 90 %. If Options sliders are added later, map them to musicGain and sfxGain and save them.
 - **visibilitychange:** `actx.suspend()` when hidden and `resume()` on return. The game already auto-pauses.
 

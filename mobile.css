@@ -56,10 +56,6 @@ html, body {
   left: calc(10px + env(safe-area-inset-left));
 }
 
-#soundLabel {
-  top: calc(10px + env(safe-area-inset-top));
-  right: calc(10px + env(safe-area-inset-right));
-}
 
 @media (max-width: 700px) and (orientation: portrait) {
   html, body {
@@ -206,15 +202,6 @@ html, body {
   #pauseBtn {
     top: auto;
     left: calc(env(safe-area-inset-left) + 12px);
-    bottom: calc(env(safe-area-inset-bottom) + 6px);
-    width: 32px;
-    height: 32px;
-    opacity: 0.5;
-  }
-
-  #soundLabel {
-    top: auto;
-    right: calc(env(safe-area-inset-right) + 12px);
     bottom: calc(env(safe-area-inset-bottom) + 6px);
     width: 32px;
     height: 32px;

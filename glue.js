@@ -5,21 +5,18 @@
     left: () => { if (enabled()) { g.moveLeft(); } },
     right: () => { if (enabled()) { g.moveRight(); } },
     rotate: () => { if (enabled()) { g.rotateCW(); } },
-    hardDrop: () => { if (enabled()) { audio.hardDrop(true); g.hardDrop(); audio.hardDrop(false); } },
     hold: () => { if (enabled() && g.state.canHold) { g.hold(); } },
-    softDrop: () => { if (enabled() && g.softDrop()) audio.softDrop(); },
-    snapshot: () => g.snapshot(),
-    restore: (s) => g.restore(s),
     enabled: enabled,
     cell: () => cellSize
   });
+  // v1.3.3: no double-tap hard drop and no tap-and-hold soft drop on the board; the on-screen drop button holds a soft drop through the keyboard repeater (touch.js).
+  const dropBtn = document.getElementById('dropBtn');
+  if (dropBtn && window.lotrisKeys) setupDropButton(dropBtn, window.lotrisKeys);
 
   document.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
 
   // Corner buttons
   document.getElementById('pauseBtn').addEventListener('click', () => { if (window.lotrisPauseOpen) window.lotrisPauseOpen(); });
-
-  document.getElementById('soundLabel').addEventListener('click', toggleMute);
 
   // Line-clear animation
   const fx = createFx(document.getElementById('fx'), { shakeEl: document.querySelector('.container'), textEl: document.getElementById('tetrisText') });
@@ -232,9 +229,8 @@
         <p>Controls:</p>
         <p>SWIPE LEFT / RIGHT: MOVE</p>
         <p>TAP: ROTATE</p>
-        <p>DOUBLE TAP: DROP</p>
-        <p>TAP AND HOLD: FAST DROP</p>
         <p>SWIPE UP: HOLD</p>
+        <p>HOLD THE DROP BUTTON: DROP FASTER</p>
       `;
     } else {
       document.getElementById('controlsText').innerHTML = originalControlsText;

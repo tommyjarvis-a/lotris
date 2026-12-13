@@ -42,11 +42,6 @@ body[data-overlay="gameover"] #pauseBtn {
     height: 48px;
   }
 
-  #soundLabel {
-    top: calc(env(safe-area-inset-top) + 2px);
-    bottom: auto;
-    right: calc(env(safe-area-inset-right) + 6px);
-  }
 }
 
 .title-options {
