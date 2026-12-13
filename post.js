@@ -5,6 +5,45 @@
 // whole board on phones until the first line-clear/hard-drop effect uploaded the fx texture), the backing size is clamped to the GPU
 // limits and a memory budget, and a runtime self-check tears the layer down (plain 2D look, same as ?nogl=1) if the output is blank,
 // getError is non-zero, an exception is thrown or the context is lost. opts.forceBlank (?glblank=1) forces the blank path for testing.
+// v1.2.1: the blank-output check no longer depends on reading the 2D canvases back (that read returned zeros in WebKit, so the check never
+// fired on iPhone). The source is read from a framebuffer WE own (a small render of the same board+fx composite the shader samples), whose
+// alpha is forced to 1 so an all-zero readback is recognised as "readback unsupported" and not mistaken for an empty board. The output is then
+// read from the real drawing buffer in the same task as the draw. The check is a time window (samples every ~120 ms, a verdict after 3
+// consecutive blank samples, window of ~3 s after the board first has content), not 120 frames. Pure logic: createSelfCheck().
+// Time-window state machine for the blank-output self-check (pure; no GL, no DOM). feed(kind, now) takes one sample result:
+//   'ok'          the output is lit where the source has content          -> verified, stop
+//   'blank'       the source has content but the output is dark there     -> 'blank' verdict after BLANK_NEEDED consecutive samples
+//   'nocontent'   nothing bright in the source yet (title screen)         -> keep looking, until IDLE_CAP_MS since the start
+//   'unsupported' readback gives nothing usable (all zeros everywhere, no control alpha) -> stop after 3, keep the layer (cannot judge)
+// Returns 'ok' | 'blank' | 'wait' | 'timeout' | 'unsupported' | 'idle'. 'wait' means keep sampling; anything else but 'blank' is a verified/finished state.
+var LOTRIS_SELFCHECK = { GAP_MS: 120, WINDOW_MS: 3000, BLANK_NEEDED: 3, IDLE_CAP_MS: 60000, UNSUPPORTED_NEEDED: 3 };
+function createSelfCheck(cfg) {
+  cfg = Object.assign({}, LOTRIS_SELFCHECK, cfg || {});
+  let start = null, firstContent = null, lastSample = -Infinity, blanks = 0, unsup = 0, done = null;
+  return {
+    // true when it is time to take another sample (rate limit) and the check is still running
+    due(now) { if (start === null) start = now; return done === null && now - lastSample >= cfg.GAP_MS; },
+    feed(kind, now) {
+      if (start === null) start = now;
+      if (done !== null) return done;
+      lastSample = now;
+      if (kind === 'ok') { done = 'ok'; return done; }
+      if (kind === 'unsupported') { blanks = 0; if (++unsup >= cfg.UNSUPPORTED_NEEDED) done = 'unsupported'; return done || 'wait'; }
+      unsup = 0;
+      if (kind === 'blank') {
+        if (firstContent === null) firstContent = now;
+        if (++blanks >= cfg.BLANK_NEEDED) { done = 'blank'; return done; }
+      } else {   // 'nocontent'
+        blanks = 0;
+        if (firstContent === null && now - start >= cfg.IDLE_CAP_MS) { done = 'idle'; return done; }
+      }
+      if (firstContent !== null && now - firstContent >= cfg.WINDOW_MS) { done = 'timeout'; return done; }
+      return 'wait';
+    },
+    get state() { return done || 'wait'; }
+  };
+}
+
 function createPost(well, boardCanvas, fxCanvas, opts) {
   opts = opts || {};
   if (opts.disabled) return null;
@@ -28,6 +67,18 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
       vec4 c = comp(uv);
       float l = max(c.r, max(c.g, c.b));
       gl_FragColor = vec4(c.rgb * smoothstep(0.45, 1.0, l), 1.0);
+    }
+  `;
+  // Source probe (v1.2.1): the same composite the shaders sample, drawn into a small framebuffer we own and read back. Alpha is forced to 1
+  // so an all-zero readback means "readPixels returns nothing here" rather than "the board is empty".
+  const FS_PROBE = `
+    uniform sampler2D uBoard;
+    uniform sampler2D uFx;
+    varying vec2 uv;
+    ${COMP}
+    void main() {
+      vec4 c = comp(uv);
+      gl_FragColor = vec4(c.rgb, 1.0);
     }
   `;
   // TODO FS_BLUR: uniforms sampler2D uTex; vec2 uDir (one texel step times direction); varying uv;
@@ -136,20 +187,27 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     return { tex, fb, w, h };
   }
 
-  let progBright, progBlur, progFinal, quad, texBoard, texFx, A = null, B = null;
+  const SMALL_W = 40, SMALL_H = 80;
+  let progBright, progBlur, progFinal, progProbe = null, probe = null, quad, texBoard, texFx, A = null, B = null;
   try {
     progBright = program(FS_BRIGHT); progBlur = program(FS_BLUR); progFinal = program(FS_FINAL);
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     texBoard = texture(); texFx = texture();
   } catch (e) { return null; }
+  try {
+    progProbe = program(FS_PROBE);
+    probe = target(SMALL_W, SMALL_H);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { probe = null; progProbe = null; }
+  } catch (e) { probe = null; progProbe = null; }   // no probe: the check falls back to reading the 2D canvases (the old way)
+  gl.getError();   // clear any error from the optional probe setup so it is not reported as a render error
 
   out.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
   well.insertBefore(out, fxCanvas.nextSibling);
 
   let W = 1, H = 1, dpr = 1, boardDirty = true, fxWasRunning = false, need = true, lost = false, raf = 0;
-  let verified = false, checks = 0, small = null, smallCtx = null;
-  const MAX_CHECKS = 120, SMALL_W = 40, SMALL_H = 80, AREA_BUDGET = 4 * 1024 * 1024;   // 4 Mpx: well inside iOS canvas-memory limits
+  let check = createSelfCheck(), small = null, smallCtx = null;
+  const AREA_BUDGET = 4 * 1024 * 1024;   // 4 Mpx: well inside iOS canvas-memory limits
   let maxDim = 4096;
   try {
     const mt = gl.getParameter(gl.MAX_TEXTURE_SIZE), vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
@@ -179,7 +237,7 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     B = target(W >> 2 || 1, H >> 2 || 1);
     boardDirty = true;
     need = true;
-    verified = false; checks = 0;
+    check = createSelfCheck();   // new backing size: judge the output again
   }
   function markBoard() { boardDirty = true; need = true; }
   function startRipple(y) { ripple = { t0: performance.now(), y: y }; need = true; }
@@ -214,7 +272,8 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
       else r = k;
     }
     if (!A) return;
-    if (!need && !boardDirty && !fxOn && !fxWasRunning && r === null) return;
+    const sampling = check.state === 'wait' && check.due(now);   // the self-check needs a freshly drawn frame: force one when a sample is due
+    if (!need && !boardDirty && !fxOn && !fxWasRunning && r === null && !sampling) return;
     try {
       if (boardDirty) { upload(texBoard, boardCanvas); boardDirty = false; }
       if (fxOn || fxWasRunning) upload(texFx, fxCanvas);
@@ -252,46 +311,73 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
     gl.uniform3f(progFinal.u('uRipple'), r === null ? 0 : 0.5, r === null ? 0 : 1 - ripple.y, r === null ? -1 : r * 1.1);
     gl.uniform1f(progFinal.u('uRippleAmp'), r === null ? 0 : 0.035 * (1 - r));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!verified) selfCheck();   // must run in the same task as the draw: the drawing buffer is not preserved
+    if (sampling) selfCheck(now);   // must run in the same task as the draw: the drawing buffer is not preserved
   }
 
-  // Runtime self-check of the first rendered frame(s): GL errors, a lost context, or a blank output while the 2D source has content
-  // => tear the layer down and keep the plain 2D look (the same state as ?nogl=1).
-  function selfCheck() {
+  // Runtime self-check: GL errors, a lost context, or a blank output while the source has content => tear the layer down and keep the
+  // plain 2D look (the same state as ?nogl=1). Samples are rate-limited and judged over a time window by createSelfCheck().
+  function selfCheck(now) {
     const err = gl.getError();
     if (err !== 0) { fail('glerror ' + err); return; }
     if (gl.isContextLost()) { fail('contextlost'); return; }
-    checks++;
-    const res = outputCheck();
-    if (res === 'blank') { fail('blank'); return; }
-    if (res === 'ok' || checks >= MAX_CHECKS) verified = true;   // 'unknown' = nothing bright to compare yet (title screen): look again next frame
+    const verdict = check.feed(outputCheck(), now);
+    if (verdict === 'blank') fail('blank');
   }
-  // Compare a few bright points of the 2D source with the post output at the same spot.
-  function outputCheck() {
-    let pts;
+  // Bright points of the source (the board + fx composite), as [x, y] on a 40x80 grid with y=0 at the bottom (GL orientation).
+  function sourcePoints() {
+    // 1. from a framebuffer we own (works where reading the 2D canvases gives zeros, e.g. WebKit)
+    if (probe) {
+      try {
+        pass(progProbe, probe.fb, SMALL_W, SMALL_H);
+        bindTex(progProbe, 'uBoard', 0, texBoard);
+        bindTex(progProbe, 'uFx', 1, texFx);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        const d = new Uint8Array(SMALL_W * SMALL_H * 4);
+        gl.readPixels(0, 0, SMALL_W, SMALL_H, gl.RGBA, gl.UNSIGNED_BYTE, d);
+        let seen = false;
+        const pts = [];
+        for (let y = 0; y < SMALL_H; y++) for (let x = 0; x < SMALL_W; x++) {
+          const i = (y * SMALL_W + x) * 4;
+          if (d[i + 3] !== 0) seen = true;
+          if (pts.length < 24 && (x & 1) === 0 && (y & 1) === 0 && Math.max(d[i], d[i + 1], d[i + 2]) > 80) pts.push([x, y]);
+        }
+        if (seen) return { usable: true, pts: pts };
+      } catch (e) { /* fall through */ }
+    }
+    // 2. the old way: draw the 2D canvases into a small 2D canvas and read that (returns zeros in some WebKit builds)
     try {
       if (!small) { small = document.createElement('canvas'); small.width = SMALL_W; small.height = SMALL_H; smallCtx = small.getContext('2d', { willReadFrequently: true }); }
       smallCtx.clearRect(0, 0, SMALL_W, SMALL_H);
       smallCtx.drawImage(boardCanvas, 0, 0, SMALL_W, SMALL_H);
       smallCtx.drawImage(fxCanvas, 0, 0, SMALL_W, SMALL_H);
       const d = smallCtx.getImageData(0, 0, SMALL_W, SMALL_H).data;
-      pts = [];
-      for (let y = 0; y < SMALL_H && pts.length < 24; y += 2) for (let x = 0; x < SMALL_W && pts.length < 24; x += 2) {
+      let seen = false;
+      const pts = [];
+      for (let y = 0; y < SMALL_H; y++) for (let x = 0; x < SMALL_W; x++) {
         const i = (y * SMALL_W + x) * 4;
-        if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) > 80) pts.push([x, y]);
+        if (d[i + 3] !== 0) seen = true;
+        if (pts.length < 24 && (x & 1) === 0 && (y & 1) === 0 && d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) > 80) pts.push([x, SMALL_H - 1 - y]);   // 2D row 0 = top: flip to GL
       }
-    } catch (e) { return 'unknown'; }   // cannot read the source (e.g. tainted canvas): the upload path already handles that
-    if (opts.forceBlank) return 'blank';
-    if (!pts.length) return 'unknown';
+      if (seen) return { usable: true, pts: pts };
+    } catch (e) { /* unusable */ }
+    return { usable: false, pts: [] };
+  }
+  // One sample. Returns 'ok' | 'blank' | 'nocontent' | 'unsupported' (see createSelfCheck).
+  function outputCheck() {
+    const src = sourcePoints();
+    if (opts.forceBlank) return 'blank';   // ?glblank=1: always fail, even where the source cannot be read
+    if (!src.usable) return 'unsupported';   // neither readback works: cannot judge, keep the layer
+    if (!src.pts.length) return 'nocontent'; // nothing bright yet (title screen)
     const px = new Uint8Array(4);
     let lit = 0;
     try {
-      for (const p of pts) {
-        const gx = Math.min(W - 1, Math.floor((p[0] + 0.5) / SMALL_W * W)), gy = Math.min(H - 1, Math.max(0, H - 1 - Math.floor((p[1] + 0.5) / SMALL_H * H)));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);   // read the real drawing buffer (same task as the draw)
+      for (const p of src.pts) {
+        const gx = Math.min(W - 1, Math.floor((p[0] + 0.5) / SMALL_W * W)), gy = Math.min(H - 1, Math.max(0, Math.floor((p[1] + 0.5) / SMALL_H * H)));
         gl.readPixels(gx, gy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         if (Math.max(px[0], px[1], px[2]) >= 12) lit++;
       }
-    } catch (e) { return 'unknown'; }
+    } catch (e) { return 'unsupported'; }
     if (gl.getError() !== 0) return 'blank';
     return lit > 0 ? 'ok' : 'blank';
   }
@@ -322,4 +408,4 @@ function createPost(well, boardCanvas, fxCanvas, opts) {
   raf = requestAnimationFrame(loop);
   return post;
 }
-if (typeof module !== 'undefined') module.exports = { createPost: createPost };
+if (typeof module !== 'undefined') module.exports = { createPost: createPost, createSelfCheck: createSelfCheck, LOTRIS_SELFCHECK: LOTRIS_SELFCHECK };

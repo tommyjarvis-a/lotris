@@ -1,7 +1,7 @@
 var { createGame } = (typeof require === 'function') ? require('./core.js') : window; // browser: core.js defines the global createGame
 var { createGestures } = (typeof require === 'function') ? require('./touch.js') : window; // browser: touch.js defines the global createGestures
 var A = (typeof require === 'function') ? require('./audio.js') : window.LotrisAudio;
-var { createPost } = (typeof require === 'function') ? require('./post.js') : window; // browser: post.js defines the global createPost // browser: audio.js defines window.LotrisAudio
+var { createPost, createSelfCheck } = (typeof require === 'function') ? require('./post.js') : window; // browser: post.js defines the global createPost // browser: audio.js defines window.LotrisAudio
 let pass=0, fail=0; const ok=(c,m)=>{ if(c){pass++;} else {fail++; console.log('FAIL', m);} };
 function seeded(s){ return ()=>{ s=(s*1664525+1013904223)%4294967296; return s/4294967296; }; }
 try {
@@ -984,7 +984,18 @@ try {
       createShader() { return {}; }, createProgram() { return {}; }, createBuffer() { return {}; }, createFramebuffer() { return {}; },
       getError() { return cfg.err || 0; }, isContextLost() { return !!cfg.lost; }, getExtension() { return null; },
       getParameter(p) { return p === proxy.MAX_TEXTURE_SIZE ? (cfg.maxTex || 8192) : [cfg.maxTex || 8192, cfg.maxTex || 8192]; },
-      readPixels(x, y, w, h, f, t, px) { const o = cfg.out || [0, 0, 0]; px[0] = o[0]; px[1] = o[1]; px[2] = o[2]; px[3] = 255; },
+      checkFramebufferStatus() { return cfg.noProbe ? 0 : proxy.FRAMEBUFFER_COMPLETE; },
+      readPixels(x, y, w, h, f, t, px) {
+        cfg.reads = (cfg.reads || 0) + 1;
+        if (cfg.readThrows && w * h === 1) throw new Error('readPixels failed');
+        if (w * h > 1) {   // source probe (owned framebuffer): alpha forced to 255 by the shader, rgb lit when the board has content
+          px.fill(0);
+          if (cfg.zeroAll) return;   // WebKit-style: readback returns nothing at all
+          for (let i = 0; i < w * h; i++) { px[i * 4 + 3] = 255; if (cfg.lit && i % 7 === 0) { px[i * 4] = 255; px[i * 4 + 1] = 200; px[i * 4 + 2] = 40; } }
+          return;
+        }
+        const o = cfg.zeroAll ? [0, 0, 0] : (cfg.out || [0, 0, 0]); px[0] = o[0]; px[1] = o[1]; px[2] = o[2]; px[3] = cfg.zeroAll ? 0 : 255;   // output sample from the drawing buffer
+      },
       drawArrays() { if (cfg.drawThrows) throw new Error('boom'); if (firstDrawUndefined === null) firstDrawUndefined = created.filter(t => !t.defined).length; }
     };
     const proxy = new Proxy(base, { get(t, p) { if (p in t) return t[p]; if (typeof p === 'string' && /^[A-Z0-9_]+$/.test(p)) { let h = 7; for (const c of p) h = (h * 31 + c.charCodeAt(0)) % 65521; return h + 1000; } return function () {}; } });
@@ -997,6 +1008,7 @@ try {
         if (type === 'webgl') return cfg.gl;
         return { clearRect() {}, drawImage() {}, getImageData() {
           const d = new Uint8ClampedArray(40 * 80 * 4);   // built per call so a test can switch cfg.lit on later
+          if (cfg.zero2d) return { data: d };   // WebKit-style: drawImage(canvas) + getImageData reads back all zeros
           if (cfg.lit) for (let i = 0; i < 40 * 80; i += 7) { d[i * 4] = 255; d[i * 4 + 1] = 200; d[i * 4 + 2] = 40; d[i * 4 + 3] = 255; }
           return { data: d };
         } };
@@ -1033,9 +1045,9 @@ try {
   // Healthy output stays on
   { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); ok(!!p && p.active === true, 'post: created active'); p.setSize(35, 3); h.step(6); ok(p.active === true && p.reason === null, 'post: good readback keeps the post layer'); ok(h.lostCalls.length === 0, 'post: onLost not called when output is fine'); ok(h.inserted.length === 1 && h.inserted[0].parentNode === h.well, 'post: canvas is inserted in the well'); }); }
   // Blank output while the source has content -> tear down (same state as ?nogl=1)
-  { const cfg = mkcfg({ out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(4); ok(p.active === false, 'post: blank readback with lit source disables the layer'); ok(p.reason === 'blank', 'post: reason is blank (' + p.reason + ')'); ok(h.lostCalls.length === 1 && h.lostCalls[0] === 'blank', 'post: onLost called once with blank'); ok(h.inserted[0].parentNode === null, 'post: canvas removed from the well'); p.markBoard(); p.ripple(0.5); p.setSize(35, 3); h.step(3); ok(h.lostCalls.length === 1, 'post: calls after teardown are harmless and do not re-fire onLost'); }); }
+  { const cfg = mkcfg({ out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(40); ok(p.active === false, 'post: blank readback with lit source disables the layer'); ok(p.reason === 'blank', 'post: reason is blank (' + p.reason + ')'); ok(h.lostCalls.length === 1 && h.lostCalls[0] === 'blank', 'post: onLost called once with blank'); ok(h.inserted[0].parentNode === null, 'post: canvas removed from the well'); p.markBoard(); p.ripple(0.5); p.setSize(35, 3); h.step(40); ok(h.lostCalls.length === 1, 'post: calls after teardown are harmless and do not re-fire onLost'); }); }
   // Nothing bright in the source yet (title screen): do not decide, do not fail; later blank output is caught
-  { const cfg = mkcfg({ lit: false, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(5); ok(p.active === true, 'post: empty source is not judged blank'); cfg.lit = true; p.markBoard(); h.step(3); ok(p.active === false && p.reason === 'blank', 'post: caught once the source has content'); }); }
+  { const cfg = mkcfg({ lit: false, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(5); ok(p.active === true, 'post: empty source is not judged blank'); cfg.lit = true; p.markBoard(); h.step(40); ok(p.active === false && p.reason === 'blank', 'post: caught once the source has content'); }); }
   // getError non-zero
   { const cfg = mkcfg({ err: 1282 }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === false && /^glerror 1282/.test(p.reason), 'post: non-zero getError disables the layer (' + p.reason + ')'); }); }
   // context already lost at check time
@@ -1045,17 +1057,40 @@ try {
   // exception while drawing
   { const cfg = mkcfg({ drawThrows: true }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === false && /^exception/.test(p.reason), 'post: a draw exception disables the layer (' + p.reason + ')'); }); }
   // forced blank hook (?glblank=1)
-  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk({ forceBlank: true }); p.setSize(35, 3); h.step(4); ok(p.active === false && p.reason === 'blank', 'post: forceBlank option takes the fallback path'); }); }
+  { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk({ forceBlank: true }); p.setSize(35, 3); h.step(40); ok(p.active === false && p.reason === 'blank', 'post: forceBlank option takes the fallback path'); }); }
   // creation failure and ?nogl=1
   { const cfg = mkcfg(); cfg.gl = null; withMock(cfg, h => { ok(h.mk() === null, 'post: getContext(webgl) null -> createPost returns null (plain 2D)'); }); }
   { const cfg = mkcfg(); withMock(cfg, h => { ok(h.mk({ disabled: true }) === null, 'post: disabled (?nogl=1) -> null'); }); }
+  // ---- v1.2.1: time-window self-check that also works where WebKit reads the 2D canvases back as zeros ----
+  // pure state machine
+  { const c = createSelfCheck(); ok(c.state === 'wait', 'selfcheck: starts waiting'); ok(c.due(0) === true, 'selfcheck: first sample is due immediately'); c.feed('nocontent', 0); ok(c.due(50) === false && c.due(119) === false && c.due(120) === true, 'selfcheck: samples are rate limited to one per 120 ms');
+    ok(c.feed('ok', 120) === 'ok' && c.state === 'ok' && c.due(10000) === false, 'selfcheck: ok verifies and stops'); }
+  { const c = createSelfCheck(); ok(c.feed('blank', 0) === 'wait' && c.feed('blank', 120) === 'wait', 'selfcheck: one or two blank samples are not enough'); ok(c.feed('blank', 240) === 'blank' && c.state === 'blank', 'selfcheck: 3 consecutive blank samples = blank'); }
+  { const c = createSelfCheck(); c.feed('blank', 0); c.feed('blank', 120); ok(c.feed('ok', 240) === 'ok', 'selfcheck: a good sample after blanks wins (no teardown)'); }
+  { const c = createSelfCheck(); c.feed('blank', 0); c.feed('blank', 120); c.feed('nocontent', 240); c.feed('blank', 360); ok(c.feed('blank', 480) === 'wait' && c.feed('blank', 600) === 'blank', 'selfcheck: a gap in the blank streak restarts the count'); }
+  { const c = createSelfCheck(); c.feed('nocontent', 0); c.feed('nocontent', 2000); ok(c.state === 'wait', 'selfcheck: the window does not start until the board has content'); c.feed('blank', 2200); c.feed('nocontent', 2400); c.feed('blank', 2600); ok(c.feed('nocontent', 5300) === 'timeout' && c.state === 'timeout', 'selfcheck: ~3 s after first content with no blank streak the window ends (verified, layer kept)'); }
+  { const c = createSelfCheck(); ok(c.feed('nocontent', 0) === 'wait' && c.feed('nocontent', 59000) === 'wait' && c.feed('nocontent', 60000) === 'idle', 'selfcheck: an empty title screen stops being polled after 60 s'); }
+  { const c = createSelfCheck(); c.feed('unsupported', 0); c.feed('unsupported', 120); ok(c.feed('unsupported', 240) === 'unsupported' && c.state === 'unsupported', 'selfcheck: readback unsupported 3 times -> stop, never "blank"'); const d = createSelfCheck(); d.feed('unsupported', 0); d.feed('blank', 120); d.feed('unsupported', 240); ok(d.state === 'wait', 'selfcheck: unsupported and blank do not add up'); }
+  { const c = createSelfCheck({ GAP_MS: 10, BLANK_NEEDED: 2 }); c.feed('blank', 0); ok(c.feed('blank', 10) === 'blank', 'selfcheck: thresholds are configurable'); }
+  // with a mock GL: WebKit-style readback (2D canvas reads as zeros, GL reads fine)
+  { const cfg = mkcfg({ zero2d: true, out: [30, 200, 255] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(40); ok(p.active === true && p.reason === null, 'post: WebKit-style (2D readback zeros), healthy output stays on'); }); }
+  { const cfg = mkcfg({ zero2d: true, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); ok(p.active === true, 'post: WebKit-style, one blank sample alone does not tear down'); h.step(40); ok(p.active === false && p.reason === 'blank', 'post: WebKit-style (2D readback zeros), blank output IS detected via the owned framebuffer (' + p.reason + ')'); }); }
+  { const cfg = mkcfg({ zero2d: true, noProbe: true, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); h.step(1); p.setSize(35, 3); h.step(60); ok(p.active === true && p.reason === null, 'post: nothing readable anywhere (no probe, 2D zeros): cannot judge, layer kept, not mistaken for blank'); }); }
+  { const cfg = mkcfg({ zeroAll: true, zero2d: true }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(80); ok(p.active === true && p.reason === null, 'post: readPixels returns zeros everywhere (unsupported) -> keep the layer'); const reads = cfg.reads; h.step(80); ok(cfg.reads === reads, 'post: ... and the check stops sampling after 3 unsupported samples'); }); }
+  { const cfg = mkcfg({ noProbe: true, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(60); ok(p.active === false && p.reason === 'blank', 'post: no probe framebuffer -> falls back to the 2D source read and still detects blank'); }); }
+  { const cfg = mkcfg({ readThrows: true }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(80); ok(p.active === true && p.reason === null, 'post: readPixels on the drawing buffer throws -> unsupported, layer kept'); }); }
+  { const cfg = mkcfg({ zeroAll: true, zero2d: true }); withMock(cfg, h => { const p = h.mk({ forceBlank: true }); p.setSize(35, 3); h.step(40); ok(p.active === false && p.reason === 'blank', 'post: ?glblank=1 still forces the fallback even where readback is unsupported'); }); }
+  // time window: sampling is by time, not by frame count
+  { const cfg = mkcfg({ out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(5); ok(p.active === true, 'post: 5 frames (80 ms) are not enough to decide'); h.step(14); ok(p.active === false && p.reason === 'blank', 'post: decided after ~3 samples about 240 ms apart (not 120 frames)'); }); }
+  { const cfg = mkcfg({ lit: false, out: [0, 0, 0] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(130); ok(p.active === true, 'post: an empty board for 2 s (title screen) is still not blank'); cfg.lit = true; h.step(40); ok(p.active === false && p.reason === 'blank', 'post: blank output caught when the first piece shows up 2 s later (the old 120-frame limit would have given up)'); }); }
+  { const cfg = mkcfg({ out: [30, 200, 255] }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); h.step(3); const r0 = cfg.reads; h.step(300); ok(cfg.reads === r0, 'post: healthy output is verified once and then never read again'); }); }
   // backing size clamp
   { const cfg = mkcfg(); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); const s = p.size; ok(s[0] === 1050 && s[1] === 2100, 'post: normal phone size is not clamped (' + s[0] + 'x' + s[1] + ')'); p.setSize(60, 3); const b = p.size; ok(b[0] * b[1] <= 4 * 1024 * 1024 && b[1] <= 4096, 'post: oversize canvas is clamped to the memory budget (' + b[0] + 'x' + b[1] + ')'); }); }
   { const cfg = mkcfg({ maxTex: 2048 }); withMock(cfg, h => { const p = h.mk(); p.setSize(35, 3); const s = p.size; ok(s[0] <= 2048 && s[1] <= 2048, 'post: size is clamped to MAX_TEXTURE_SIZE (' + s[0] + 'x' + s[1] + ')'); ok(Math.abs(s[0] / s[1] - 0.5) < 0.01, 'post: clamp keeps the 1:2 aspect'); }); }
 }
 
 {
-  const U = (typeof require === 'function') ? require('./update.js') : { LOTRIS_VERSION: LOTRIS_VERSION, parseVersion: parseVersion, versionDiffers: versionDiffers, createUpdater: createUpdater };
+  const U = (typeof require === 'function') ? require('./update.js') : { LOTRIS_VERSION: LOTRIS_VERSION, parseVersion: parseVersion, versionDiffers: versionDiffers, createUpdater: createUpdater, isIdlePhase: isIdlePhase, LOTRIS_IDLE_DELAY_MS: LOTRIS_IDLE_DELAY_MS };
   ok(/^\d+\.\d+\.\d+$/.test(U.LOTRIS_VERSION), 'update: baked version looks like x.y.z (' + U.LOTRIS_VERSION + ')');
   if (typeof require === 'function') { const vj = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'version.json'), 'utf8')); ok(vj.version === U.LOTRIS_VERSION, 'update: version.json matches the baked-in version'); ok(typeof vj.commit === 'string' && vj.commit.length >= 7, 'update: version.json has a commit'); }
   // version compare
@@ -1098,6 +1133,25 @@ try {
   { let playing = true; const e = mkEnv({ canReload: () => !playing }); const r = await e.updater.check(); ok(r === 'deferred' && e.reloads === 0 && Object.keys(e.sessionStorage.raw).length === 0, 'updater: deferred while a game is running (nothing recorded)'); playing = false; ok((await e.updater.check()) === 'reloaded' && e.reloads === 1, 'updater: reloads once the game is paused'); }
   // concurrent checks
   { const e = mkEnv(); const p1 = e.updater.check(); const p2 = e.updater.check(); const [a, b] = await Promise.all([p1, p2]); ok(a === 'reloaded' && b === 'busy' && e.reloads === 1 && e.fetches.length === 1, 'updater: overlapping checks do one fetch and one reload'); }
+  // ---- v1.2.1: an update never reloads a game in progress (playing OR paused); deferred updates apply at game over ----
+  ok(U.isIdlePhase('start') && U.isIdlePhase('over'), 'idle: title and game-over screens are idle');
+  ok(!U.isIdlePhase('play') && !U.isIdlePhase(undefined) && !U.isIdlePhase('') && !U.isIdlePhase('paused'), 'idle: play (running or paused) and unknown phases are not idle');
+  { const st = { phase: 'play', paused: false }; const e = mkEnv({ canReload: () => U.isIdlePhase(st.phase) });
+    ok((await e.updater.check()) === 'deferred' && e.reloads === 0, 'no reload while playing'); ok(e.fetches.length === 0, 'no version.json request while a game is in progress');
+    st.paused = true; ok((await e.updater.check()) === 'deferred' && e.reloads === 0, 'no reload while paused (iPhone app switch auto-pauses)'); ok(Object.keys(e.sessionStorage.raw).length === 0, 'deferred updates leave nothing in the loop guard');
+    st.phase = 'start'; st.paused = false; ok((await e.updater.check()) === 'reloaded' && e.reloads === 1, 'reload allowed on the title screen'); }
+  { const e = mkEnv({ canReload: () => U.isIdlePhase('over') }); ok((await e.updater.check()) === 'reloaded' && e.reloads === 1, 'reload allowed on the game-over screen'); }
+  { const st = { phase: 'play' }; const timers = []; const e = mkEnv({ canReload: () => U.isIdlePhase(st.phase) }); e.updater = U.createUpdater({ version: e.version, fetch: e.fetch, sessionStorage: e.sessionStorage, localStorage: e.localStorage, now: () => e.now, reload: e.reload, canReload: () => U.isIdlePhase(st.phase), setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; } });
+    ok((await e.updater.check()) === 'deferred', 'deferred: update detected mid-game waits'); st.phase = 'over';
+    const p = e.updater.notifyIdle(); ok(timers.length === 1 && timers[0][1] === U.LOTRIS_IDLE_DELAY_MS && U.LOTRIS_IDLE_DELAY_MS >= 3000, 'deferred: game over schedules a re-check after a delay so the score can be read (' + (timers[0] && timers[0][1]) + ' ms)'); ok(e.reloads === 0, 'deferred: not reloaded before the delay');
+    timers[0][0](); ok((await p) === 'reloaded' && e.reloads === 1, 'deferred update fires at game over (exactly one reload)');
+    const p2 = e.updater.notifyIdle(0); timers[1][0](); ok((await p2) === 'blocked' && e.reloads === 1, 'loop guard still holds after the deferred reload'); }
+  { const st = { phase: 'over' }; const timers = []; const e = mkEnv(); const u = U.createUpdater({ version: e.version, fetch: e.fetch, sessionStorage: e.sessionStorage, localStorage: e.localStorage, now: () => e.now, reload: e.reload, canReload: () => U.isIdlePhase(st.phase), setTimeout: (f, ms) => { timers.push(f); return 1; } });
+    const p = u.notifyIdle(); st.phase = 'play'; timers[0](); ok((await p) === 'deferred' && e.reloads === 0, 'deferred: a new game started during the delay -> still no reload'); }
+  { const e = mkEnv({ mode: 'http404' }); e.fetch = (url, opts) => { e.fetches.push([url, opts]); return Promise.resolve({ ok: false, status: 404, json: async () => ({}) }); };
+    const u = U.createUpdater({ version: e.version, fetch: e.fetch, sessionStorage: e.sessionStorage, localStorage: e.localStorage, now: () => e.now, reload: e.reload });
+    ok((await u.check()) === 'error' && e.fetches.length === 1, 'I-2: a 404 for version.json is an ignored error'); ok((await u.check()) === 'missing' && (await u.check()) === 'missing' && e.fetches.length === 1, 'I-2: ... and is not requested again this session (one console 404 at most)'); ok(e.reloads === 0, 'I-2: no reload'); }
+  { const e = mkEnv(); const u = U.createUpdater({ version: e.version, fetch: e.fetch, sessionStorage: e.sessionStorage, localStorage: e.localStorage, now: () => e.now, reload: e.reload, disabled: true }); ok((await u.check()) === 'disabled' && e.fetches.length === 0 && e.reloads === 0, 'I-2: disabled (file://) makes no request'); }
   // event wiring: load, visibilitychange->visible, pageshow (incl. persisted)
   { const e = mkEnv({ remote: { version: '1.1.1' } }); const doc = { visibilityState: 'hidden', listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } }; const win = { listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } };
     const tick = () => new Promise(r => setTimeout(r, 0));
@@ -1301,11 +1355,11 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(assets1.strip === null, 'stageAssets(1).strip');
   ok(assets1.bodyClass === '', 'stageAssets(1).bodyClass');
 
-  const assets3 = stageAssets(3, '1.2.0');
-  ok(assets3.tiles === 'assets/stages/stage3/tiles128.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').tiles');
-  ok(assets3.halos === 'assets/stages/stage3/halos192.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').halos');
-  ok(assets3.strip === 'assets/stages/stage3/stage_up.webp?v=1.2.0', 'stageAssets(3, \'1.2.0\').strip');
-  ok(assets3.bodyClass === 'stage-3', 'stageAssets(3, \'1.2.0\').bodyClass');
+  const assets3 = stageAssets(3, '1.2.1');
+  ok(assets3.tiles === 'assets/stages/stage3/tiles128.webp?v=1.2.1', 'stageAssets(3, \'1.2.1\').tiles');
+  ok(assets3.halos === 'assets/stages/stage3/halos192.webp?v=1.2.1', 'stageAssets(3, \'1.2.1\').halos');
+  ok(assets3.strip === 'assets/stages/stage3/stage_up.webp?v=1.2.1', 'stageAssets(3, \'1.2.1\').strip');
+  ok(assets3.bodyClass === 'stage-3', 'stageAssets(3, \'1.2.1\').bodyClass');
 
   const assets3NoVer = stageAssets(3);
   ok(assets3NoVer.tiles === 'assets/stages/stage3/tiles128.webp', 'stageAssets(3).tiles');
@@ -1408,7 +1462,7 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
     setBodyClass: (cls) => { bodyClasses.push(cls); },
     playBanner: (n) => { banners.push(n); },
     playSfx: () => { sfxCount++; },
-    ver: '1.2.0'
+    ver: '1.2.1'
   };
   const controller = S.createStageController(deps);
   ok(controller.current === 1, 'stages: controller starts at stage 1');
@@ -1442,10 +1496,10 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
 
   const banner = S.createBanner(el, env);
 
-  ok(banner.play(3, 900, '1.2.0'), 'banner.play(3, 900, "1.2.0") returns true');
+  ok(banner.play(3, 900, '1.2.1'), 'banner.play(3, 900, "1.2.1") returns true');
   ok(el.style.display === 'block', 'el.style.display is "block"');
   ok(banner.active, 'banner.active is true');
-  ok(el.style.backgroundImage.indexOf('assets/stages/stage3/stage_up.webp?v=1.2.0') >= 0, 'el.style.backgroundImage contains "assets/stages/stage3/stage_up.webp"');
+  ok(el.style.backgroundImage.indexOf('assets/stages/stage3/stage_up.webp?v=1.2.1') >= 0, 'el.style.backgroundImage contains "assets/stages/stage3/stage_up.webp"');
   ok(el.style.backgroundSize === '900px 4800px', 'el.style.backgroundSize is "900px 4800px"');
 
   now = 100;
@@ -1457,23 +1511,23 @@ const S = (typeof require === 'function') ? require('./stages.js') : window.Lotr
   ok(el.style.display === 'none', 'el.style.display is "none"');
   ok(!banner.active, 'banner.active is false');
 
-  ok(!banner.play(1, 900, '1.2.0'), 'banner.play(1, 900, "1.2.0") returns false');
+  ok(!banner.play(1, 900, '1.2.1'), 'banner.play(1, 900, "1.2.1") returns false');
   ok(el.style.display === 'none', 'el.style.display is "none"');
 
-  ok(!banner.play(3, 0, '1.2.0'), 'banner.play(3, 0, "1.2.0") returns false');
+  ok(!banner.play(3, 0, '1.2.1'), 'banner.play(3, 0, "1.2.1") returns false');
   ok(el.style.display === 'none', 'el.style.display is "none"');
 
-  ok(!banner.play(3, NaN, '1.2.0'), 'banner.play(3, NaN, "1.2.0") returns false');
+  ok(!banner.play(3, NaN, '1.2.1'), 'banner.play(3, NaN, "1.2.1") returns false');
   ok(el.style.display === 'none', 'el.style.display is "none"');
 
-  ok(!banner.play(3, -5, '1.2.0'), 'banner.play(3, -5, "1.2.0") returns false');
+  ok(!banner.play(3, -5, '1.2.1'), 'banner.play(3, -5, "1.2.1") returns false');
   ok(el.style.display === 'none', 'el.style.display is "none"');
 
   banner.stop();
   ok(el.style.display === 'none', 'el.style.display is "none"');
   ok(!banner.active, 'banner.active is false');
 
-  banner.play(3, 900, '1.2.0');
+  banner.play(3, 900, '1.2.1');
   now = 500;
   rafCallback();
   banner.stop();

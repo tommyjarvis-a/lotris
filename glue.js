@@ -107,7 +107,8 @@
     localStorage: (() => { try { return window.localStorage; } catch (e) { return null; } })(),
     now: () => Date.now(),
     reload: () => location.reload(),
-    canReload: () => phase !== 'play' || g.state.paused
+    canReload: () => isIdlePhase(phase),   // v1.2.1: only on the title / game-over screens; a paused game is still a game in progress
+    disabled: location.protocol === 'file:'   // no version.json to fetch when opened from disk
   });
   window.lotrisUpdater = updater;
   updater.start(window, document);
