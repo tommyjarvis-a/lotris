@@ -130,7 +130,7 @@
   let sheetOk = false;
   const SPR = [[0, 0, 94, 72], [94, 0, 103, 80], [197, 0, 100, 100], [297, 0, 71, 74], [368, 0, 102, 74], [470, 0, 103, 77], [573, 0, 97, 103]];   // x, y, w, h of each block in blocks.webp
   sheet.onload = function () { sheetOk = true; if (isStatic()) drawStatic(); };
-  sheet.src = 'assets/title/blocks.webp?v=1.4.1';
+  sheet.src = 'assets/title/blocks.webp?v=1.4.2';
 
   let W = 0, H = 0, dpr = 1, drops = [], blocks = [], ripples = [], seed = 7;
   const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };   // seeded: the clip and the shots are repeatable

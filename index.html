@@ -7,10 +7,10 @@
     <meta name="apple-mobile-web-app-title" content="LoTris &lt;3">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" href="assets/icons/favicon.svg?v=1.4.1" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.4.1">
-    <link rel="manifest" href="manifest.webmanifest?v=1.4.1">
-    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.4.1" as="image">
+    <link rel="icon" href="assets/icons/favicon.svg?v=1.4.2" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=1.4.2">
+    <link rel="manifest" href="manifest.webmanifest?v=1.4.2">
+    <link rel="preload" href="assets/tiles/tiles128.webp?v=1.4.2" as="image">
     <title>LoTris &lt;3</title>
     <style>
         body {
@@ -128,13 +128,13 @@
             cursor: pointer;
         }
     </style>
-    <link rel="stylesheet" href="mobile.css?v=1.4.1">
-    <link rel="stylesheet" href="art.css?v=1.4.1">
-    <link rel="stylesheet" href="stages.css?v=1.4.1">
-    <link rel="stylesheet" href="effects.css?v=1.4.1">
-    <link rel="stylesheet" href="menu.css?v=1.4.1">
-    <link rel="stylesheet" href="title.css?v=1.4.1">
-    <link rel="stylesheet" href="dropbtn.css?v=1.4.1">
+    <link rel="stylesheet" href="mobile.css?v=1.4.2">
+    <link rel="stylesheet" href="art.css?v=1.4.2">
+    <link rel="stylesheet" href="stages.css?v=1.4.2">
+    <link rel="stylesheet" href="effects.css?v=1.4.2">
+    <link rel="stylesheet" href="menu.css?v=1.4.2">
+    <link rel="stylesheet" href="title.css?v=1.4.2">
+    <link rel="stylesheet" href="dropbtn.css?v=1.4.2">
 </head>
 <body>
     <div class="container">
@@ -165,41 +165,42 @@
             <canvas class="mini next" width="80" height="64"></canvas>
         </div>
     </div>
+    <button class="drop-btn" id="dropBtn" type="button" aria-label="Drop faster (hold)" aria-pressed="false"><svg viewBox="0 0 26 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l9 7 9-7"/><path d="M4 11l9 7 9-7"/></svg><span class="drop-label">DROP</span></button>
     <div class="overlay start" id="startOverlay" data-view="title">
         <!-- LoTris title v2: backdrop plates + flicker layers + rain/blocks canvas (title.js), then the views -->
         <div class="tv-plate tv-portrait" aria-hidden="true">
-<img class="tv-bg tv-bg-base" src="assets/title/plate-portrait.webp?v=1.4.1" alt="" decoding="async">
-<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-p-neon.webp?v=1.4.1" alt="" style="left:19.17%;top:21.72%;width:10.93%;height:13.39%">
-<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-p-game.webp?v=1.4.1" alt="" style="left:20.19%;top:42.29%;width:13.43%;height:7.14%">
-<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-p-hotel.webp?v=1.4.1" alt="" style="left:1.76%;top:8.02%;width:19.35%;height:26.77%">
-<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-p-rain.webp?v=1.4.1" alt="" style="left:86.11%;top:24.43%;width:12.78%;height:23.39%">
-<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-p-bariki.webp?v=1.4.1" alt="" style="left:85.65%;top:48.44%;width:13.52%;height:12.03%">
-<img class="tv-bg tv-bg-tall" src="assets/title/plate-portrait-tall.webp?v=1.4.1" alt="" decoding="async">
-<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-p-neon.webp?v=1.4.1" alt="" style="left:19.17%;top:30.37%;width:10.93%;height:9.29%">
-<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-p-game.webp?v=1.4.1" alt="" style="left:20.19%;top:44.65%;width:13.43%;height:4.95%">
-<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-p-hotel.webp?v=1.4.1" alt="" style="left:1.76%;top:20.86%;width:19.35%;height:18.58%">
-<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-p-rain.webp?v=1.4.1" alt="" style="left:86.11%;top:32.25%;width:12.78%;height:16.23%">
-<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-p-bariki.webp?v=1.4.1" alt="" style="left:85.65%;top:48.92%;width:13.52%;height:8.35%">
+<img class="tv-bg tv-bg-base" src="assets/title/plate-portrait.webp?v=1.4.2" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-p-neon.webp?v=1.4.2" alt="" style="left:19.17%;top:21.72%;width:10.93%;height:13.39%">
+<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-p-game.webp?v=1.4.2" alt="" style="left:20.19%;top:42.29%;width:13.43%;height:7.14%">
+<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-p-hotel.webp?v=1.4.2" alt="" style="left:1.76%;top:8.02%;width:19.35%;height:26.77%">
+<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-p-rain.webp?v=1.4.2" alt="" style="left:86.11%;top:24.43%;width:12.78%;height:23.39%">
+<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-p-bariki.webp?v=1.4.2" alt="" style="left:85.65%;top:48.44%;width:13.52%;height:12.03%">
+<img class="tv-bg tv-bg-tall" src="assets/title/plate-portrait-tall.webp?v=1.4.2" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-p-neon.webp?v=1.4.2" alt="" style="left:19.17%;top:30.37%;width:10.93%;height:9.29%">
+<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-p-game.webp?v=1.4.2" alt="" style="left:20.19%;top:44.65%;width:13.43%;height:4.95%">
+<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-p-hotel.webp?v=1.4.2" alt="" style="left:1.76%;top:20.86%;width:19.35%;height:18.58%">
+<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-p-rain.webp?v=1.4.2" alt="" style="left:86.11%;top:32.25%;width:12.78%;height:16.23%">
+<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-p-bariki.webp?v=1.4.2" alt="" style="left:85.65%;top:48.92%;width:13.52%;height:8.35%">
 </div>
         <div class="tv-plate tv-wide" aria-hidden="true">
-<img class="tv-bg tv-bg-base" src="assets/title/plate-wide.webp?v=1.4.1" alt="" decoding="async">
-<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-w-neon.webp?v=1.4.1" alt="" style="left:22.55%;top:14.44%;width:6.30%;height:23.15%">
-<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-w-game.webp?v=1.4.1" alt="" style="left:23.28%;top:40.09%;width:7.60%;height:12.59%">
-<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-w-hotel.webp?v=1.4.1" alt="" style="left:11.35%;top:2.50%;width:8.91%;height:38.52%">
-<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-w-rain.webp?v=1.4.1" alt="" style="left:81.88%;top:10.93%;width:7.92%;height:39.63%">
-<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-w-bariki.webp?v=1.4.1" alt="" style="left:81.46%;top:53.15%;width:8.54%;height:21.39%">
-<img class="tv-bg tv-bg-tall" src="assets/title/plate-wide-tall.webp?v=1.4.1" alt="" decoding="async">
-<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-w-neon.webp?v=1.4.1" alt="" style="left:22.55%;top:29.32%;width:6.30%;height:13.46%">
-<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-w-game.webp?v=1.4.1" alt="" style="left:23.28%;top:44.24%;width:7.60%;height:7.32%">
-<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-w-hotel.webp?v=1.4.1" alt="" style="left:11.35%;top:22.37%;width:8.91%;height:22.40%">
-<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-w-rain.webp?v=1.4.1" alt="" style="left:81.88%;top:27.27%;width:7.92%;height:23.05%">
-<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-w-bariki.webp?v=1.4.1" alt="" style="left:81.46%;top:51.83%;width:8.54%;height:12.44%">
+<img class="tv-bg tv-bg-base" src="assets/title/plate-wide.webp?v=1.4.2" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-base" src="assets/title/sign-w-neon.webp?v=1.4.2" alt="" style="left:22.55%;top:14.44%;width:6.30%;height:23.15%">
+<img class="tv-sign s2 tv-sign-base" src="assets/title/sign-w-game.webp?v=1.4.2" alt="" style="left:23.28%;top:40.09%;width:7.60%;height:12.59%">
+<img class="tv-sign s3 tv-sign-base" src="assets/title/sign-w-hotel.webp?v=1.4.2" alt="" style="left:11.35%;top:2.50%;width:8.91%;height:38.52%">
+<img class="tv-sign s4 tv-sign-base" src="assets/title/sign-w-rain.webp?v=1.4.2" alt="" style="left:81.88%;top:10.93%;width:7.92%;height:39.63%">
+<img class="tv-sign s5 tv-sign-base" src="assets/title/sign-w-bariki.webp?v=1.4.2" alt="" style="left:81.46%;top:53.15%;width:8.54%;height:21.39%">
+<img class="tv-bg tv-bg-tall" src="assets/title/plate-wide-tall.webp?v=1.4.2" alt="" decoding="async">
+<img class="tv-sign s1 tv-sign-tall" src="assets/title/sign-w-neon.webp?v=1.4.2" alt="" style="left:22.55%;top:29.32%;width:6.30%;height:13.46%">
+<img class="tv-sign s2 tv-sign-tall" src="assets/title/sign-w-game.webp?v=1.4.2" alt="" style="left:23.28%;top:44.24%;width:7.60%;height:7.32%">
+<img class="tv-sign s3 tv-sign-tall" src="assets/title/sign-w-hotel.webp?v=1.4.2" alt="" style="left:11.35%;top:22.37%;width:8.91%;height:22.40%">
+<img class="tv-sign s4 tv-sign-tall" src="assets/title/sign-w-rain.webp?v=1.4.2" alt="" style="left:81.88%;top:27.27%;width:7.92%;height:23.05%">
+<img class="tv-sign s5 tv-sign-tall" src="assets/title/sign-w-bariki.webp?v=1.4.2" alt="" style="left:81.46%;top:51.83%;width:8.54%;height:12.44%">
 </div>
         <div class="tv-vignette" aria-hidden="true"></div>
         <canvas id="tvFx" aria-hidden="true"></canvas>
 
         <div class="tv-view tv-title" data-v="title">
-            <h1 class="tv-logo"><img src="assets/title/logo.webp?v=1.4.1" alt="LoTris &lt;3 ロトリス" width="838" height="389" decoding="async"></h1>
+            <h1 class="tv-logo"><img src="assets/title/logo.webp?v=1.4.2" alt="LoTris &lt;3 ロトリス" width="838" height="389" decoding="async"></h1>
             <p class="tv-tap">TAP TO START</p>
             <nav class="tv-menu" aria-label="Main menu">
                 <button type="button" class="tv-btn pink" data-act="start">START GAME<small>ゲームスタート</small></button>
@@ -346,16 +347,15 @@
         <p>ENTER / TAP TO RETRY</p>
     </div>
     <button class="corner-btn" id="pauseBtn" aria-label="Pause menu" aria-haspopup="dialog" type="button"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
-    <button class="drop-btn" id="dropBtn" type="button" aria-label="Drop faster (hold)" aria-pressed="false"><svg viewBox="0 0 26 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l9 7 9-7"/><path d="M4 11l9 7 9-7"/></svg><span class="drop-label">DROP</span></button>
-    <script src="update.js?v=1.4.1"></script>
-    <script src="settings.js?v=1.4.1"></script>
-    <script src="core.js?v=1.4.1"></script>
-    <script src="touch.js?v=1.4.1"></script>
-    <script src="fx.js?v=1.4.1"></script>
-    <script src="post.js?v=1.4.1"></script>
-    <script src="audio.js?v=1.4.1"></script>
-    <script src="stages.js?v=1.4.1"></script>
-    <script src="menu.js?v=1.4.1"></script>
+    <script src="update.js?v=1.4.2"></script>
+    <script src="settings.js?v=1.4.2"></script>
+    <script src="core.js?v=1.4.2"></script>
+    <script src="touch.js?v=1.4.2"></script>
+    <script src="fx.js?v=1.4.2"></script>
+    <script src="post.js?v=1.4.2"></script>
+    <script src="audio.js?v=1.4.2"></script>
+    <script src="stages.js?v=1.4.2"></script>
+    <script src="menu.js?v=1.4.2"></script>
     <script>
         'use strict';
 
@@ -674,15 +674,15 @@ let lastUI = 0;
         showOverlay('start');
         requestAnimationFrame(gameLoop);
     </script>
-    <link rel="stylesheet" href="backgrounds.css?v=1.4.1">
-    <script src="backgrounds.js?v=1.4.1"></script>
-    <script src="backgrounds-init.js?v=1.4.1"></script>
-    <script src="layout.js?v=1.4.1"></script>
-    <script src="art.js?v=1.4.1"></script>
-    <script src="glue.js?v=1.4.1"></script>
-    <script src="title.js?v=1.4.1"></script>
+    <link rel="stylesheet" href="backgrounds.css?v=1.4.2">
+    <script src="backgrounds.js?v=1.4.2"></script>
+    <script src="backgrounds-init.js?v=1.4.2"></script>
+    <script src="layout.js?v=1.4.2"></script>
+    <script src="art.js?v=1.4.2"></script>
+    <script src="glue.js?v=1.4.2"></script>
+    <script src="title.js?v=1.4.2"></script>
     <!-- landing dust (dust.js): adds the "Landing dust" developer row, so it loads before settings-ui.js builds the list -->
-    <script src="dust.js?v=1.4.1"></script>
-    <script src="settings-ui.js?v=1.4.1"></script>
+    <script src="dust.js?v=1.4.2"></script>
+    <script src="settings-ui.js?v=1.4.2"></script>
 </body>
 </html>

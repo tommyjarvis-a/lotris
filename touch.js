@@ -65,11 +65,50 @@
   }
 
   // isGestureBlocked(target): true when a touch that starts on target must not start a board gesture (it belongs to a real control).
-  function isGestureBlocked(target) {
+  // v1.4.2: plain <label> text (the HUD captions HOLD, SCORE, ...) is not a control, so it is not listed: swipes may start there.
+  // v1.4.2: x, y (optional) are where the finger landed. Chromium on touch screens snaps a touch that lands a few px
+  // outside a small button (e.g. the 44 px pause button) to that button, so e.target is the button although the finger is
+  // not on it. Such a touch is not on a control: if x, y lie outside the control's box, the gesture is not blocked.
+  function isGestureBlocked(target, x, y) {
     if (target == null || typeof target.closest !== 'function') {
       return false;
     }
-    return target.closest('button, a, input, select, textarea, label, [role="button"], [role="switch"]') !== null;
+    const ctl = target.closest('button, a, input, select, textarea, [role="button"], [role="switch"]');
+    if (ctl === null) {
+      return false;
+    }
+    if (typeof x === 'number' && typeof y === 'number' && typeof ctl.getBoundingClientRect === 'function') {
+      const r = ctl.getBoundingClientRect();
+      if (r && r.width > 0 && r.height > 0 && (x < r.left || x > r.right || y < r.top || y > r.bottom)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // touchPoint(e): [x, y] of a pointer event or of the first touch of a touch event, or [] when unknown.
+  function touchPoint(e) {
+    if (typeof e.clientX === 'number') return [e.clientX, e.clientY];
+    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    return t ? [t.clientX, t.clientY] : [];
+  }
+
+  // safePrevent(e): call e.preventDefault() only when the event can be cancelled.
+  function safePrevent(e) {
+    if (e.cancelable !== false) {
+      e.preventDefault();
+    }
+  }
+
+  // swallowTouch(e, h): the touchstart / touchmove handler. Outside page-wide mode it always swallows (the old board-only behaviour).
+  // In page-wide mode it swallows only during active play and only when the touch did not start on a real control.
+  function swallowTouch(e, h) {
+    if (h.anywhere) {
+      if (!h.enabled() || isGestureBlocked(e.target, ...touchPoint(e))) {
+        return;
+      }
+    }
+    safePrevent(e);
   }
 
   function setupTouch(el, h) {
@@ -79,9 +118,9 @@
     el.style.webkitUserSelect = 'none';
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-      if (h.anywhere && isGestureBlocked(e.target)) return;   // v1.4.1: a touch on a real button (DROP, pause, menu...) stays with that button
+      if (h.anywhere && isGestureBlocked(e.target, ...touchPoint(e))) return;   // v1.4.1: a touch on a real button (DROP, pause, menu...) stays with that button
       if (gs.down(e.pointerId, e.clientX, e.clientY, performance.now())) {
-        e.preventDefault();
+        safePrevent(e);
         try { el.setPointerCapture(e.pointerId); } catch (err) {}
       }
     }, { passive: false });
@@ -93,9 +132,10 @@
     });
     el.addEventListener('pointercancel', function (e) { gs.cancel(e.pointerId); });
     el.addEventListener('lostpointercapture', function (e) { gs.cancel(e.pointerId); });
-    const stop = function (e) { e.preventDefault(); };
-    // v1.4.1: with h.anywhere the listeners sit on the whole page, so a touch that starts on a real control is left alone (no preventDefault), otherwise buttons could lose their click.
-    const stopFree = function (e) { if (h.anywhere && isGestureBlocked(e.target)) return; e.preventDefault(); };
+    const stop = function (e) { safePrevent(e); };
+    // v1.4.2: with h.anywhere the listeners sit on the whole page, so touches are swallowed only during active play (and never on a real control).
+    // On the title, the menus, the panels, pause and game over the touch is left alone: taps become clicks and panels scroll.
+    const stopFree = function (e) { swallowTouch(e, h); };
     el.addEventListener('touchstart', stopFree, { passive: false });
     el.addEventListener('touchmove', stopFree, { passive: false });
     el.addEventListener('contextmenu', stop, { passive: false });
@@ -254,7 +294,7 @@
     el.style.webkitUserSelect = 'none';
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
+      safePrevent(e);
       if (pid !== null) { if (pid === e.pointerId) return; release(); }   // a stale hold (lost pointerup) never blocks a new press
       if (!keys.pressSoft('btn')) return;
       pid = e.pointerId;
@@ -266,13 +306,13 @@
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
-    el.addEventListener('touchend', function (e) { e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', function (e) { safePrevent(e); }, { passive: false });
     el.addEventListener('touchcancel', function () { release(); });
-    const stop = function (e) { e.preventDefault(); };
+    const stop = function (e) { safePrevent(e); };
     el.addEventListener('touchstart', stop, { passive: false });
     el.addEventListener('touchmove', stop, { passive: false });
     el.addEventListener('contextmenu', stop, { passive: false });
-    el.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); });   // the button is not a keyboard control (Down / S already is)
+    el.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') safePrevent(e); });   // the button is not a keyboard control (Down / S already is)
     window.addEventListener('blur', release);
     document.addEventListener('visibilitychange', function () { if (document.hidden) release(); });
     return { release, get held() { return pid !== null; } };
@@ -281,8 +321,11 @@
   root.createGestures = createGestures;
   root.setupTouch = setupTouch;
   root.isGestureBlocked = isGestureBlocked;
+  root.safePrevent = safePrevent;
+  root.touchPoint = touchPoint;
+  root.swallowTouch = swallowTouch;
   root.playKeyAction = playKeyAction;
   root.createKeyInput = createKeyInput;
   root.setupDropButton = setupDropButton;
-  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, isGestureBlocked: isGestureBlocked, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
+  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, isGestureBlocked: isGestureBlocked, safePrevent: safePrevent, touchPoint: touchPoint, swallowTouch: swallowTouch, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
 })(typeof window !== 'undefined' ? window : globalThis);

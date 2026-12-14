@@ -2839,12 +2839,12 @@ if (typeof require === 'function') {
     ok(T.isGestureBlocked(fake(false)) === false, 'gestures: a plain area (board, panel, background) starts a gesture');
     let seen = '';
     T.isGestureBlocked({ closest: (sel) => { seen = sel; return {}; } });
-    ok(['button', 'a', 'input', 'select', 'textarea', 'label', '[role="button"]', '[role="switch"]'].every((s) => seen.split(', ').indexOf(s) >= 0), 'gestures: buttons, links, inputs, labels and role=button/switch are controls');
+    ok(['button', 'a', 'input', 'select', 'textarea', '[role="button"]', '[role="switch"]'].every((s) => seen.split(', ').indexOf(s) >= 0), 'gestures: buttons, links, inputs and role=button/switch are controls');
     ok(T.isGestureBlocked(fake(true)) === true, 'gestures: a touch that starts on a control is blocked');
     const touch = rd('touch.js'), glue = rd('glue.js'), drop = rd('dropbtn.css'), title = rd('title.css');
     ok(/setupTouch\(document\.documentElement, \{ anywhere: true,/.test(glue), 'gestures: the page listens on the whole screen (glue.js)');
-    ok(/if \(h\.anywhere && isGestureBlocked\(e\.target\)\) return;/.test(touch), 'gestures: pointerdown on a control does not start a gesture');
-    ok(/const stopFree = function \(e\) \{ if \(h\.anywhere && isGestureBlocked\(e\.target\)\) return;/.test(touch), 'gestures: touchstart/touchmove on a control are not cancelled, so buttons keep their click');
+    ok(/if \(h\.anywhere && isGestureBlocked\(e\.target, \.\.\.touchPoint\(e\)\)\) return;/.test(touch), 'gestures: pointerdown on a control does not start a gesture');
+    ok(/const stopFree = function \(e\) \{ swallowTouch\(e, h\); \}/.test(touch), 'gestures: touchstart/touchmove go through swallowTouch (v1.4.2: only swallowed during active play)');
     ok(/const TAP_MS = 250;/.test(touch) && !/DOUBLE_MS|lastTap/.test(touch.replace(/\/\/.*$/gm, '')), 'gestures: the 250 ms tap limit stays and there is still no double-tap drop');
     const phone = drop.slice(drop.indexOf('@media (max-width: 700px) and (orientation: portrait)'));
     ok(/--dropbtn-h: 48px;/.test(phone) && /--dropbtn-w: 176px;/.test(phone), 'drop button: phone pill keeps its size (176 x 48)');
@@ -2900,6 +2900,73 @@ try {
     let i0 = -1; for (let i = 0; i < pool.n; i++) if (pool.active[i]) { i0 = i; break; }
     ok(pool.r[i0] === 0 && pool.g[i0] === 240 && pool.b[i0] === 255, 'dust c: puffs take the piece colour'); }
 } catch (e) { fail++; console.log('CRASH dust', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+// ---- v1.4.2 touch fix: M-1 (tap to start / retry), M-2 (panel scrolling), L-1 (cancelable) ----
+try {
+  const TT = (typeof require === 'function') ? require('./touch.js') : window;
+  const mkEv = (cancelable, blocked) => { const e = { cancelable: cancelable, prevented: 0, target: { closest: () => (blocked ? {} : null) } }; e.preventDefault = function () { e.prevented++; }; return e; };
+  const H = (anywhere, playing) => ({ anywhere: anywhere, enabled: () => playing });
+  // L-1
+  let e = mkEv(false); TT.safePrevent(e); ok(e.prevented === 0, 'L-1: safePrevent leaves a non-cancelable event alone');
+  e = mkEv(true); TT.safePrevent(e); ok(e.prevented === 1, 'L-1: safePrevent cancels a cancelable event');
+  e = { prevented: 0, preventDefault: function () { this.prevented++; } }; TT.safePrevent(e); ok(e.prevented === 1, 'L-1: an event without a cancelable flag is treated as cancelable');
+  e = mkEv(false); TT.swallowTouch(e, H(true, true)); ok(e.prevented === 0, 'L-1: swallowTouch never calls preventDefault when cancelable is false (play, page-wide)');
+  e = mkEv(false); TT.swallowTouch(e, H(false, true)); ok(e.prevented === 0, 'L-1: ... nor in board-only mode');
+  // M-1 / M-2: page-wide mode outside active play
+  e = mkEv(true); TT.swallowTouch(e, H(true, false)); ok(e.prevented === 0, 'M-1: on the title / game over screen a touch is not cancelled, so the tap becomes a click');
+  e = mkEv(true); TT.swallowTouch(e, H(true, false)); ok(e.prevented === 0, 'M-2: on a menu panel a touchmove is not cancelled, so the panel scrolls');
+  e = mkEv(true, true); TT.swallowTouch(e, H(true, false)); ok(e.prevented === 0, 'M-2: a touch on a button outside play is not cancelled either');
+  // during play
+  e = mkEv(true); TT.swallowTouch(e, H(true, true)); ok(e.prevented === 1, 'play: a page-wide touch on empty space is swallowed (swipe-anywhere stays) during active play');
+  e = mkEv(true, true); TT.swallowTouch(e, H(true, true)); ok(e.prevented === 0, 'play: a touch that starts on a real control (DROP, pause) is left to that control');
+  e = mkEv(true); TT.swallowTouch(e, H(false, false)); ok(e.prevented === 1, 'board-only mode keeps the old behaviour: always swallowed');
+  if (typeof require === 'function') {
+    const fs = require('fs'), path = require('path');
+    const touch = fs.readFileSync(path.join(__dirname, 'touch.js'), 'utf8'), glue = fs.readFileSync(path.join(__dirname, 'glue.js'), 'utf8');
+    const setup = touch.slice(touch.indexOf('function setupTouch'), touch.indexOf('// ---- Keyboard'));
+    ok(/addEventListener\('touchstart', stopFree/.test(setup) && /addEventListener\('touchmove', stopFree/.test(setup), 'v1.4.2: the page-wide touchstart and touchmove listeners use the gated handler');
+    ok(!/preventDefault/.test(setup), 'L-1: setupTouch calls preventDefault only through safePrevent (which checks cancelable)');
+    ok(/enabled: enabled/.test(glue) && /const enabled = \(\) => phase === 'play' && !g\.state\.paused;/.test(glue), 'v1.4.2: the gate is active unpaused play (phase play, not paused)');
+    ok(/const TAP_MS = 250;/.test(touch) && !/DOUBLE_MS|lastTap/.test(touch.replace(/\/\/.*$/gm, '')), 'v1.4.2: 250 ms tap limit kept, no double-tap drop');
+    ok(/setupTouch\(document\.documentElement, \{ anywhere: true,/.test(glue), 'v1.4.2: swipe-anywhere during play is kept');
+  }
+} catch (err) { fail++; console.log('CRASH v1.4.2 touch', err.stack.split('\n').slice(0, 4).join(' | ')); }
+
+// ---- v1.4.2 DROP pill in normal flow under the board (phone portrait) ----
+if (typeof require === 'function') {
+  try {
+    const fs2 = require('fs'), path2 = require('path');
+    const drop2 = fs2.readFileSync(path2.join(__dirname, 'dropbtn.css'), 'utf8');
+    const html2 = fs2.readFileSync(path2.join(__dirname, 'index.html'), 'utf8');
+    const flow = drop2.slice(drop2.indexOf('v1.4.2: phone portrait'));
+    ok(flow.length > 0, 'drop flow: v1.4.2 in-flow rules exist in dropbtn.css');
+    ok(/\.drop-btn \{[^}]*position: static;/.test(flow), 'drop flow: phone pill is position: static (normal flow, not pinned to the screen bottom)');
+    ok(/body > \.container \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/.test(flow), 'drop flow: the board area shrinks to the height left above the pill');
+    ok(/body \{[^}]*display: flex;[^}]*flex-direction: column;/.test(flow), 'drop flow: phone body is a flex column');
+    ok(/margin: 22px auto 0;/.test(flow), 'drop flow: at least 8 px between the board frame (13 px outset) and the pill');
+    ok(/\.drop-btn \{ display: flex; visibility: hidden; \}/.test(flow) && /body\[data-overlay=""\] \.drop-btn \{ visibility: visible; \}/.test(flow), 'drop flow: on touch screens the hidden pill keeps its space, so the board does not jump');
+    ok(/100svh/.test(flow) && /env\(safe-area-inset-bottom\)/.test(flow), 'drop flow: uses svh and the bottom safe-area inset');
+    const ci = html2.indexOf('class="container"'), di = html2.indexOf('id="dropBtn"'), oi = html2.indexOf('id="startOverlay"');
+    ok(ci >= 0 && di > ci && oi > di, 'drop flow: the DROP button comes right after the board container in the page');
+    ok(/--dropbtn-w: 176px;/.test(drop2) && /--dropbtn-h: 48px;/.test(drop2), 'drop flow: the pill keeps its 176 x 48 size');
+  } catch (e) { fail++; console.log('CRASH v1.4.2 drop flow', e.stack.split('\\n').slice(0, 4).join(' | ')); }
+}
+
+// ---- v1.4.2 landscape swipe-left: Chromium touch adjustment snaps a touch just outside a small button to that button ----
+{
+  try {
+    const T = (typeof require === 'function') ? require('./touch.js') : window;
+    const btn = { getBoundingClientRect: () => ({ left: 6, top: 6, right: 54, bottom: 54, width: 48, height: 48 }) };
+    const snapped = { closest: () => btn };
+    ok(T.isGestureBlocked(snapped, 25, 60) === false, 'gestures: a touch snapped to the pause button but landing below it (25,60 vs bottom 54) still starts a swipe');
+    ok(T.isGestureBlocked(snapped, 60, 30) === false, 'gestures: a touch snapped to the pause button but landing right of it still starts a swipe');
+    ok(T.isGestureBlocked(snapped, 25, 30) === true, 'gestures: a touch inside the pause button stays with the button');
+    ok(T.isGestureBlocked(snapped) === true, 'gestures: without coordinates a control target is still blocked');
+    ok(JSON.stringify(T.touchPoint({ clientX: 4, clientY: 5 })) === '[4,5]' && JSON.stringify(T.touchPoint({ changedTouches: [{ clientX: 7, clientY: 8 }] })) === '[7,8]' && T.touchPoint({}).length === 0, 'gestures: touchPoint reads pointer and touch coordinates');
+    const touch2 = typeof require === 'function' ? require('fs').readFileSync(require('path').join(__dirname, 'touch.js'), 'utf8') : '';
+    if (touch2) ok(/isGestureBlocked\(e\.target, \.\.\.touchPoint\(e\)\)/.test(touch2) && (touch2.match(/isGestureBlocked\(e\.target, \.\.\.touchPoint\(e\)\)/g) || []).length === 2, 'gestures: pointerdown and touchstart/touchmove pass the touch point to isGestureBlocked');
+  } catch (e) { fail++; console.log('CRASH v1.4.2 snap', e.stack.split('\n').slice(0, 4).join(' | ')); }
+}
 
 console.log(`pass ${pass} fail ${fail}`);
 })();

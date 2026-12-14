@@ -79,3 +79,40 @@
   }
   .drop-btn svg { width: 22px; height: 18px; }
 }
+
+/* v1.4.2: phone portrait. The DROP pill is no longer pinned to the screen bottom with position:fixed.
+   It sits in normal flow directly below the board area, and the board area (the .container) shrinks to the height
+   left above it, so the pill cannot land on the board whatever the browser does with the bottom padding or the
+   safe-area insets (on Steven's iPhone Air, home-screen mode, the reserved bottom strip was not applied and the
+   fixed pill covered the bottom rows). The pill keeps its 176x48 size. On touch screens it keeps its space while
+   hidden (title, pause, game over), so the board does not jump. Landscape and tablets keep the fixed side button. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    min-height: 100svh;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 6px);
+  }
+  body > .container {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .drop-btn {
+    position: static;
+    flex: 0 0 auto;
+    align-self: center;
+    width: var(--dropbtn-w);
+    height: var(--dropbtn-h);
+    margin: 22px auto 0;     /* >= 8 px between the board frame (13 px outset) and the pill, plus room for the glow */
+    right: auto;
+    bottom: auto;
+    left: auto;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) and (pointer: coarse) {
+  .drop-btn { display: flex; visibility: hidden; }
+  body[data-overlay=""] .drop-btn { visibility: visible; }
+}
