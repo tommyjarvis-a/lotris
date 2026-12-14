@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "tag": "v1.4.2",
-  "parent": "fde09296b035a05d817df561d87119d654dce45c",
-  "note": "version is what update.js compares. tag names this release. parent is the commit this release was built on (v1.4.1): a commit cannot contain its own SHA, so resolve the release commit from the tag."
+  "version": "1.4.3",
+  "tag": "v1.4.3",
+  "parent": "ec858767ac69f7cb780b335ac5703dfde77a75bf",
+  "note": "version is what update.js compares. tag names this release. parent is the commit this release was built on (v1.4.2): a commit cannot contain its own SHA, so resolve the release commit from the tag."
 }

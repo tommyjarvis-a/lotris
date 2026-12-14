@@ -5,7 +5,7 @@
 // v1.2.1: the reload is only allowed when no game is in progress (title or game-over screen; see isIdlePhase). A playing OR paused game
 // defers the update (a paused game is the normal state after an iPhone app switch, and a reload would throw it away); the deferred
 // update is re-checked when the game ends (notifyIdle). A 404 for version.json is remembered for the session, so it logs at most once.
-const LOTRIS_VERSION = '1.4.2';
+const LOTRIS_VERSION = '1.4.3';
 
 // Normalise a version string: '1.3.0' -> '1.3.0'. Anything malformed or missing -> null.
 function parseVersion(v) {

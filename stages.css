@@ -1,8 +1,8 @@
 /* LoTris <3 stage accents (v4). Put class stage-N on <body>; stage 1 = current art.css (no class).
    Frame/panel 9-slices per stage live in assets/stages/stageN/ (same 96 / 72 px slice geometry as assets/frame/). */
 body.stage-2 { --stage-accent: #bcf2fa; --stage-accent2: #e28096; --stage-grid: rgba(188,242,250,0.06); --stage-grid-dot: rgba(188,242,250,0.22); } /* FROST */
-body.stage-2 .well  { border-image-source: url('assets/stages/stage2/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-2 .panel { border-image-source: url('assets/stages/stage2/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-2 .well  { border-image-source: url('assets/stages/stage2/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-2 .panel { border-image-source: url('assets/stages/stage2/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-2 .panel label { color: #bcf2fa; text-shadow: 0 0 6px rgba(188,242,250,0.55); }
 body.stage-2 .panel label:first-child { color: #e28096; text-shadow: 0 0 6px rgba(226,128,150,0.6); }
 body.stage-2 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(226,128,150,0.55); }
@@ -10,8 +10,8 @@ body.stage-2 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #bcf2fa, 0 0 34px
 body.stage-2 .corner-btn { color: #bcf2fa; border-color: rgba(188,242,250,0.55); box-shadow: 0 0 10px rgba(188,242,250,0.25); }
 
 body.stage-3 { --stage-accent: #fd8200; --stage-accent2: #fae059; --stage-grid: rgba(253,130,0,0.06); --stage-grid-dot: rgba(253,130,0,0.22); } /* EMBER */
-body.stage-3 .well  { border-image-source: url('assets/stages/stage3/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-3 .panel { border-image-source: url('assets/stages/stage3/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-3 .well  { border-image-source: url('assets/stages/stage3/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-3 .panel { border-image-source: url('assets/stages/stage3/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-3 .panel label { color: #fd8200; text-shadow: 0 0 6px rgba(253,130,0,0.55); }
 body.stage-3 .panel label:first-child { color: #fae059; text-shadow: 0 0 6px rgba(250,224,89,0.6); }
 body.stage-3 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(250,224,89,0.55); }
@@ -19,8 +19,8 @@ body.stage-3 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #fd8200, 0 0 34px
 body.stage-3 .corner-btn { color: #fd8200; border-color: rgba(253,130,0,0.55); box-shadow: 0 0 10px rgba(253,130,0,0.25); }
 
 body.stage-4 { --stage-accent: #4ffcdf; --stage-accent2: #7d85ed; --stage-grid: rgba(79,252,223,0.06); --stage-grid-dot: rgba(79,252,223,0.22); } /* ABYSS */
-body.stage-4 .well  { border-image-source: url('assets/stages/stage4/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-4 .panel { border-image-source: url('assets/stages/stage4/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-4 .well  { border-image-source: url('assets/stages/stage4/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-4 .panel { border-image-source: url('assets/stages/stage4/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-4 .panel label { color: #4ffcdf; text-shadow: 0 0 6px rgba(79,252,223,0.55); }
 body.stage-4 .panel label:first-child { color: #7d85ed; text-shadow: 0 0 6px rgba(125,133,237,0.6); }
 body.stage-4 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(125,133,237,0.55); }
@@ -28,8 +28,8 @@ body.stage-4 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #4ffcdf, 0 0 34px
 body.stage-4 .corner-btn { color: #4ffcdf; border-color: rgba(79,252,223,0.55); box-shadow: 0 0 10px rgba(79,252,223,0.25); }
 
 body.stage-5 { --stage-accent: #40bc67; --stage-accent2: #e9a920; --stage-grid: rgba(64,188,103,0.06); --stage-grid-dot: rgba(64,188,103,0.22); } /* JEWEL */
-body.stage-5 .well  { border-image-source: url('assets/stages/stage5/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-5 .panel { border-image-source: url('assets/stages/stage5/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-5 .well  { border-image-source: url('assets/stages/stage5/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-5 .panel { border-image-source: url('assets/stages/stage5/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-5 .panel label { color: #40bc67; text-shadow: 0 0 6px rgba(64,188,103,0.55); }
 body.stage-5 .panel label:first-child { color: #e9a920; text-shadow: 0 0 6px rgba(233,169,32,0.6); }
 body.stage-5 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(233,169,32,0.55); }
@@ -37,8 +37,8 @@ body.stage-5 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #40bc67, 0 0 34px
 body.stage-5 .corner-btn { color: #40bc67; border-color: rgba(64,188,103,0.55); box-shadow: 0 0 10px rgba(64,188,103,0.25); }
 
 body.stage-6 { --stage-accent: #c060ff; --stage-accent2: #e83bfc; --stage-grid: rgba(192,96,255,0.06); --stage-grid-dot: rgba(192,96,255,0.22); } /* BLACKLIGHT */
-body.stage-6 .well  { border-image-source: url('assets/stages/stage6/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-6 .panel { border-image-source: url('assets/stages/stage6/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-6 .well  { border-image-source: url('assets/stages/stage6/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-6 .panel { border-image-source: url('assets/stages/stage6/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-6 .panel label { color: #c060ff; text-shadow: 0 0 6px rgba(192,96,255,0.55); }
 body.stage-6 .panel label:first-child { color: #e83bfc; text-shadow: 0 0 6px rgba(232,59,252,0.6); }
 body.stage-6 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(232,59,252,0.55); }
@@ -46,8 +46,8 @@ body.stage-6 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #c060ff, 0 0 34px
 body.stage-6 .corner-btn { color: #c060ff; border-color: rgba(192,96,255,0.55); box-shadow: 0 0 10px rgba(192,96,255,0.25); }
 
 body.stage-7 { --stage-accent: #60cbb8; --stage-accent2: #a070ff; --stage-grid: rgba(96,203,184,0.06); --stage-grid-dot: rgba(96,203,184,0.22); } /* AURORA */
-body.stage-7 .well  { border-image-source: url('assets/stages/stage7/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-7 .panel { border-image-source: url('assets/stages/stage7/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-7 .well  { border-image-source: url('assets/stages/stage7/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-7 .panel { border-image-source: url('assets/stages/stage7/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-7 .panel label { color: #60cbb8; text-shadow: 0 0 6px rgba(96,203,184,0.55); }
 body.stage-7 .panel label:first-child { color: #a070ff; text-shadow: 0 0 6px rgba(160,112,255,0.6); }
 body.stage-7 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(160,112,255,0.55); }
@@ -55,8 +55,8 @@ body.stage-7 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #60cbb8, 0 0 34px
 body.stage-7 .corner-btn { color: #60cbb8; border-color: rgba(96,203,184,0.55); box-shadow: 0 0 10px rgba(96,203,184,0.25); }
 
 body.stage-8 { --stage-accent: #f441af; --stage-accent2: #09bee5; --stage-grid: rgba(244,65,175,0.06); --stage-grid-dot: rgba(244,65,175,0.22); } /* SYNTHWAVE SUNSET */
-body.stage-8 .well  { border-image-source: url('assets/stages/stage8/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-8 .panel { border-image-source: url('assets/stages/stage8/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-8 .well  { border-image-source: url('assets/stages/stage8/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-8 .panel { border-image-source: url('assets/stages/stage8/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-8 .panel label { color: #f441af; text-shadow: 0 0 6px rgba(244,65,175,0.55); }
 body.stage-8 .panel label:first-child { color: #09bee5; text-shadow: 0 0 6px rgba(9,190,229,0.6); }
 body.stage-8 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(9,190,229,0.55); }
@@ -64,8 +64,8 @@ body.stage-8 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #f441af, 0 0 34px
 body.stage-8 .corner-btn { color: #f441af; border-color: rgba(244,65,175,0.55); box-shadow: 0 0 10px rgba(244,65,175,0.25); }
 
 body.stage-9 { --stage-accent: #c2fe00; --stage-accent2: #a04899; --stage-grid: rgba(194,254,0,0.06); --stage-grid-dot: rgba(194,254,0,0.22); } /* TOXIC */
-body.stage-9 .well  { border-image-source: url('assets/stages/stage9/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-9 .panel { border-image-source: url('assets/stages/stage9/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-9 .well  { border-image-source: url('assets/stages/stage9/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-9 .panel { border-image-source: url('assets/stages/stage9/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-9 .panel label { color: #c2fe00; text-shadow: 0 0 6px rgba(194,254,0,0.55); }
 body.stage-9 .panel label:first-child { color: #a04899; text-shadow: 0 0 6px rgba(160,72,153,0.6); }
 body.stage-9 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(160,72,153,0.55); }
@@ -73,8 +73,8 @@ body.stage-9 #tetrisText { text-shadow: 0 0 6px #fff, 0 0 16px #c2fe00, 0 0 34px
 body.stage-9 .corner-btn { color: #c2fe00; border-color: rgba(194,254,0,0.55); box-shadow: 0 0 10px rgba(194,254,0,0.25); }
 
 body.stage-10 { --stage-accent: #ff2a1a; --stage-accent2: #ffa000; --stage-grid: rgba(255,42,26,0.06); --stage-grid-dot: rgba(255,42,26,0.22); } /* REDLINE */
-body.stage-10 .well  { border-image-source: url('assets/stages/stage10/well_frame_9slice@3x.png?v=1.4.2'); }
-body.stage-10 .panel { border-image-source: url('assets/stages/stage10/panel_9slice@3x.png?v=1.4.2'); }
+body.stage-10 .well  { border-image-source: url('assets/stages/stage10/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-10 .panel { border-image-source: url('assets/stages/stage10/panel_9slice@3x.png?v=1.4.3'); }
 body.stage-10 .panel label { color: #ff2a1a; text-shadow: 0 0 6px rgba(255,42,26,0.55); }
 body.stage-10 .panel label:first-child { color: #ffa000; text-shadow: 0 0 6px rgba(255,160,0,0.6); }
 body.stage-10 .panel > div { text-shadow: 0 0 4px rgba(255,255,255,.6), 0 0 14px rgba(255,160,0,0.55); }

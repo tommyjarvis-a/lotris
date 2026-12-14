@@ -2968,5 +2968,70 @@ if (typeof require === 'function') {
   } catch (e) { fail++; console.log('CRASH v1.4.2 snap', e.stack.split('\n').slice(0, 4).join(' | ')); }
 }
 
+// ---- v1.4.3 DROP: a touch snapped onto the pill from just outside is not a press; DROP never stays stuck ----
+{
+  try {
+    const T3 = (typeof require === 'function') ? require('./touch.js') : window;
+    function fakeEl(rect) {
+      const L = {};
+      return { L, style: {}, classList: { toggle() {} }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
+        addEventListener(n, f) { (L[n] = L[n] || []).push(f); }, getBoundingClientRect: () => rect, setPointerCapture() {}, releasePointerCapture() {},
+        fire(n, e) { (L[n] || []).forEach(f => f(e)); } };
+    }
+    const docL = {};
+    const nodeMode = typeof require === 'function';
+    const savedDoc = globalThis.document, savedWin = globalThis.window, savedRaf = globalThis.requestAnimationFrame;
+    if (nodeMode) { globalThis.document = { addEventListener(n, f) { (docL[n] = docL[n] || []).push(f); } };
+    globalThis.window = { addEventListener() {} };
+    globalThis.requestAnimationFrame = () => 1; }
+    globalThis.requestAnimationFrame = () => 1;
+    const fireDoc = (n, e) => {
+      if (nodeMode) { (docL[n] || []).forEach(f => f(Object.assign({ target: document.body }, e))); return; }
+      // browser (test.html): the button registered on the real document, so dispatch real events there
+      let ev;
+      if (n.indexOf('touch') === 0) { ev = new Event(n, { bubbles: true }); Object.defineProperty(ev, 'touches', { value: e.touches }); }
+      else ev = new PointerEvent(n, { bubbles: true, pointerId: e.pointerId, pointerType: 'touch' });
+      document.body.dispatchEvent(ev);
+    };
+    const mkKeys = () => { const held = new Set(); return { held, pressSoft(s) { held.add(s); return true; }, releaseSoft(s) { held.delete(s); }, isSoftHeld(s) { return held.has(s); } }; };
+    const rect = { left: 107, top: 790, right: 283, bottom: 838, width: 176, height: 48 };
+    const pd = (id, x, y, type) => ({ pointerId: id, pointerType: type || 'touch', button: 0, clientX: x, clientY: y, cancelable: true, preventDefault() {} });
+    if (typeof T3.setupDropButton === 'function') {
+      // snapped touch 4 px above the pill
+      let el = fakeEl(rect), k = mkKeys(); let db = T3.setupDropButton(el, k);
+      el.fire('pointerdown', pd(1, 135, rect.top - 4));
+      ok(!k.isSoftHeld('btn') && !db.held && el.attrs['aria-pressed'] !== 'true', 'v1.4.3 DROP: a touch snapped onto the pill but landing 4 px above it does not press DROP');
+      el.fire('pointerdown', pd(2, rect.right + 4, 814));
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touch snapped onto the pill but landing 4 px right of it does not press DROP');
+      // real press inside
+      el.fire('pointerdown', pd(3, 195, 814));
+      ok(k.isSoftHeld('btn') && db.held && el.attrs['aria-pressed'] === 'true', 'v1.4.3 DROP: a touch inside the pill still presses DROP');
+      el.fire('pointerup', { pointerId: 3 });
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: pointerup on the button still releases it');
+      // stuck case: release never reaches the button, page-level pointerup does
+      el.fire('pointerdown', pd(4, 195, 814));
+      fireDoc('pointerup', { pointerId: 99 });
+      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a page-level pointerup of another finger does not release DROP');
+      fireDoc('pointerup', { pointerId: 4 });
+      ok(!k.isSoftHeld('btn') && !db.held && el.attrs['aria-pressed'] === 'false', 'v1.4.3 DROP: a page-level pointerup of the DROP pointer releases DROP');
+      el.fire('pointerdown', pd(5, 195, 814)); fireDoc('pointercancel', { pointerId: 5 });
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a page-level pointercancel releases DROP');
+      el.fire('pointerdown', pd(6, 195, 814)); fireDoc('lostpointercapture', { pointerId: 6 });
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a page-level lostpointercapture releases DROP');
+      el.fire('pointerdown', pd(7, 195, 814)); fireDoc('touchend', { touches: [{}] });
+      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a touchend while another finger is still down does not release DROP');
+      fireDoc('touchend', { touches: [] });
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touchend that leaves no finger on the screen releases DROP');
+      el.fire('pointerdown', pd(8, 195, 814)); fireDoc('touchcancel', { touches: [] });
+      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touchcancel that leaves no finger on the screen releases DROP');
+      // mouse press is unchanged by the inside check
+      el.fire('pointerdown', pd(9, 195, 814, 'mouse'));
+      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a mouse press on the pill still works');
+      el.fire('pointerup', { pointerId: 9 });
+    } else ok(false, 'v1.4.3 DROP: setupDropButton is exported for tests');
+    if (nodeMode) { globalThis.document = savedDoc; globalThis.window = savedWin; globalThis.requestAnimationFrame = savedRaf; }
+  } catch (e) { fail++; console.log('CRASH v1.4.3 drop', e.stack.split('\n').slice(0, 4).join(' | ')); }
+}
+
 console.log(`pass ${pass} fail ${fail}`);
 })();

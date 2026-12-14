@@ -294,6 +294,15 @@
     el.style.webkitUserSelect = 'none';
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // v1.4.3: Chrome/Android snaps a touch that lands a few px outside the DROP pill onto the pill, so pointerdown
+      // targets the button although the finger is outside it. Such a touch is not a DROP press (it stays a page gesture).
+      if ((e.pointerType === 'touch' || e.pointerType === 'pen') && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 &&
+            (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) {
+          return;
+        }
+      }
       safePrevent(e);
       if (pid !== null) { if (pid === e.pointerId) return; release(); }   // a stale hold (lost pointerup) never blocks a new press
       if (!keys.pressSoft('btn')) return;
@@ -306,6 +315,13 @@
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
+    // v1.4.3: never let DROP stick. If another element takes the pointer capture, the button's own pointerup /
+    // lostpointercapture never arrive, so also release on the page-level end of this pointer (end checks e.pointerId === pid),
+    // and on a touchend / touchcancel that leaves no finger on the screen.
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { document.addEventListener(n, end); });
+    ['touchend', 'touchcancel'].forEach(function (n) {
+      document.addEventListener(n, function (e) { if (e.touches && e.touches.length === 0) release(); });
+    });
     el.addEventListener('touchend', function (e) { safePrevent(e); }, { passive: false });
     el.addEventListener('touchcancel', function () { release(); });
     const stop = function (e) { safePrevent(e); };
@@ -327,5 +343,5 @@
   root.playKeyAction = playKeyAction;
   root.createKeyInput = createKeyInput;
   root.setupDropButton = setupDropButton;
-  if (typeof module !== 'undefined') module.exports = { createGestures: createGestures, isGestureBlocked: isGestureBlocked, safePrevent: safePrevent, touchPoint: touchPoint, swallowTouch: swallowTouch, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
+  if (typeof module !== 'undefined') module.exports = { setupDropButton: setupDropButton, createGestures: createGestures, isGestureBlocked: isGestureBlocked, safePrevent: safePrevent, touchPoint: touchPoint, swallowTouch: swallowTouch, playKeyAction: playKeyAction, createKeyInput: createKeyInput, SOFT_MS: SOFT_MS, SOFT_KEY_DELAY: SOFT_KEY_DELAY, TAP_MS: TAP_MS };
 })(typeof window !== 'undefined' ? window : globalThis);
