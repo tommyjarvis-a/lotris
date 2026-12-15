@@ -11,7 +11,7 @@ var PERF_KEY = 'lotris.perf';          // localStorage: JSON { bgAnim: true|fals
 
 var DEV_DEFS = [
   { key: 'baseGravity', label: 'Base gravity: ms per row at level 1', group: 'Levels', min: 200, max: 3000, step: 50, def: 1000, when: 'live', unit: 'ms', type: 'range' },
-  { key: 'maxSpeedup', label: 'MAX_SPEEDUP (last level is this much faster)', group: 'Levels', min: 0, max: 3, step: 0.05, def: 0.7, when: 'live', unit: 'x', type: 'range' },
+  { key: 'maxSpeedup', label: 'MAX_SPEEDUP (last level is this much faster; 11 = level 10 at 83 ms)', group: 'Levels', min: 0, max: 20, step: 0.05, def: 11, when: 'live', unit: 'x', type: 'range' },
   { key: 'levels', label: 'Number of levels', group: 'Levels', min: 2, max: 30, step: 1, def: 10, when: 'next', unit: '', type: 'range' },
   { key: 'pointsPerLevel', label: 'Points per level', group: 'Levels', min: 1000, max: 50000, step: 500, def: 10000, when: 'live', unit: 'pts', type: 'range' },
   { key: 'softDelay', label: 'Soft drop: delay before fast repeat', group: 'Controls', min: 0, max: 500, step: 10, def: 150, when: 'live', unit: 'ms', type: 'range' },
@@ -87,14 +87,32 @@ function readJson(storage, key) {
   }
 }
 
+// v1.4.4: MAX_SPEEDUP default 0.7 -> 11, slider max 3 -> 20. Settings saved by older versions hold maxSpeedup values from the old range (at most 3,
+// e.g. 0.7 or a maxed 3). Those are migrated once to the new default 11. The stored object gets v: DEV_SCHEMA so later choices in the new range,
+// including values up to 3, are never overwritten again. Legacy data is stored without v.
+var DEV_SCHEMA = 2;
+var DEV_SCHEMA_KEY = 'v';
+var OLD_SPEEDUP_MAX = 3;
+function migrateDev(storage, raw) {
+  if (!raw || raw[DEV_SCHEMA_KEY] === DEV_SCHEMA) return raw;
+  var out = {};
+  for (var k in raw) { if (Object.prototype.hasOwnProperty.call(raw, k)) out[k] = raw[k]; }
+  var m = out.maxSpeedup;
+  if (typeof m === 'number' && isFinite(m) && m <= OLD_SPEEDUP_MAX) out.maxSpeedup = 11;
+  out[DEV_SCHEMA_KEY] = DEV_SCHEMA;
+  try { if (storage) storage.setItem(DEV_KEY, JSON.stringify(out)); } catch (e) { /* ignore */ }
+  return out;
+}
 function loadDev(storage) {
-  return sanitizeDev(readJson(storage, DEV_KEY));
+  return sanitizeDev(migrateDev(storage, readJson(storage, DEV_KEY)));
 }
 
 function saveDev(storage, dev) {
   try {
     if (!storage) return false;
-    storage.setItem(DEV_KEY, JSON.stringify(sanitizeDev(dev)));
+    var saved = sanitizeDev(dev);
+    saved[DEV_SCHEMA_KEY] = DEV_SCHEMA;   // saved by this version: never migrated again
+    storage.setItem(DEV_KEY, JSON.stringify(saved));
     return true;
   } catch (e) {
     return false;
@@ -214,7 +232,7 @@ function createTapCounter(n, windowMs) {
   };
 }
 
-var LotrisSettings = { DEV_KEY: DEV_KEY, DEV_UNLOCK_KEY: DEV_UNLOCK_KEY, PERF_KEY: PERF_KEY, DEV_DEFS: DEV_DEFS, devDef: devDef, devDefaults: devDefaults, clampDevValue: clampDevValue, sanitizeDev: sanitizeDev, formatDevValue: formatDevValue, readJson: readJson, loadDev: loadDev, saveDev: saveDev, resetDev: resetDev, isDevUnlocked: isDevUnlocked, setDevUnlocked: setDevUnlocked, loadPerf: loadPerf, savePerf: savePerf, coreConfig: coreConfig, touchConfig: touchConfig, tempoConfig: tempoConfig, lookConfig: lookConfig, settingsJson: settingsJson, createTapCounter: createTapCounter };
+var LotrisSettings = { DEV_KEY: DEV_KEY, DEV_UNLOCK_KEY: DEV_UNLOCK_KEY, PERF_KEY: PERF_KEY, DEV_DEFS: DEV_DEFS, DEV_SCHEMA: DEV_SCHEMA, migrateDev: migrateDev, devDef: devDef, devDefaults: devDefaults, clampDevValue: clampDevValue, sanitizeDev: sanitizeDev, formatDevValue: formatDevValue, readJson: readJson, loadDev: loadDev, saveDev: saveDev, resetDev: resetDev, isDevUnlocked: isDevUnlocked, setDevUnlocked: setDevUnlocked, loadPerf: loadPerf, savePerf: savePerf, coreConfig: coreConfig, touchConfig: touchConfig, tempoConfig: tempoConfig, lookConfig: lookConfig, settingsJson: settingsJson, createTapCounter: createTapCounter };
 
 if (typeof window !== 'undefined') window.LotrisSettings = LotrisSettings;
 if (typeof module !== 'undefined') module.exports = LotrisSettings;

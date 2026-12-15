@@ -25,18 +25,18 @@ body { background: transparent; }
 
 /* See-through well: keep the 9-slice frame stroke, drop its baked centre fill, paint the fill from the variable. */
 .well {
-  border-image: url('assets/frame/well_frame_9slice@3x.png?v=1.4.3') 96 / 32px / 18px stretch;
+  border-image: url('assets/frame/well_frame_9slice@3x.png?v=1.4.4') 96 / 32px / 18px stretch;
   background-color: rgba(var(--board-fill-color), var(--board-fill-opacity));
 }
-body.stage-2 .well  { border-image-source: url('assets/stages/stage2/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-3 .well  { border-image-source: url('assets/stages/stage3/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-4 .well  { border-image-source: url('assets/stages/stage4/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-5 .well  { border-image-source: url('assets/stages/stage5/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-6 .well  { border-image-source: url('assets/stages/stage6/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-7 .well  { border-image-source: url('assets/stages/stage7/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-8 .well  { border-image-source: url('assets/stages/stage8/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-9 .well  { border-image-source: url('assets/stages/stage9/well_frame_9slice@3x.png?v=1.4.3'); }
-body.stage-10 .well { border-image-source: url('assets/stages/stage10/well_frame_9slice@3x.png?v=1.4.3'); }
+body.stage-2 .well  { border-image-source: url('assets/stages/stage2/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-3 .well  { border-image-source: url('assets/stages/stage3/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-4 .well  { border-image-source: url('assets/stages/stage4/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-5 .well  { border-image-source: url('assets/stages/stage5/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-6 .well  { border-image-source: url('assets/stages/stage6/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-7 .well  { border-image-source: url('assets/stages/stage7/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-8 .well  { border-image-source: url('assets/stages/stage8/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-9 .well  { border-image-source: url('assets/stages/stage9/well_frame_9slice@3x.png?v=1.4.4'); }
+body.stage-10 .well { border-image-source: url('assets/stages/stage10/well_frame_9slice@3x.png?v=1.4.4'); }
 @media (max-width: 700px) and (orientation: portrait) { .well { border-image-width: 24px; border-image-outset: 13px; } }
 
 /* v1.4.1: background brightness slider (developer settings). A black layer on top of the animated canvas; 1 = no dimming. */

@@ -1182,16 +1182,16 @@ function tetrisOnce(g) {
 }
 
 {
-  const defaultConfig = { LEVELS: 10, MAX_SPEEDUP: 0.7, BASE_INTERVAL: 1000, MIN_INTERVAL: 50, POINTS_PER_LEVEL: 10000 };
-  ok(C.LOTRIS_CONFIG.LEVELS === 10 && C.LOTRIS_CONFIG.MAX_SPEEDUP === 0.7 && C.LOTRIS_CONFIG.BASE_INTERVAL === 1000 && C.LOTRIS_CONFIG.MIN_INTERVAL === 50 && C.LOTRIS_CONFIG.POINTS_PER_LEVEL === 10000, 'C.LOTRIS_CONFIG has defaults');
+  const defaultConfig = { LEVELS: 10, MAX_SPEEDUP: 11, BASE_INTERVAL: 1000, MIN_INTERVAL: 50, POINTS_PER_LEVEL: 10000 };
+  ok(C.LOTRIS_CONFIG.LEVELS === 10 && C.LOTRIS_CONFIG.MAX_SPEEDUP === 11 && C.LOTRIS_CONFIG.BASE_INTERVAL === 1000 && C.LOTRIS_CONFIG.MIN_INTERVAL === 50 && C.LOTRIS_CONFIG.POINTS_PER_LEVEL === 10000, 'C.LOTRIS_CONFIG has defaults');
 
   const customConfig = C.cfgOf({ MAX_SPEEDUP: 0.2 });
   ok(customConfig.MAX_SPEEDUP === 0.2 && customConfig.LEVELS === 10 && customConfig.BASE_INTERVAL === 1000 && customConfig.MIN_INTERVAL === 50 && customConfig.POINTS_PER_LEVEL === 10000, 'C.cfgOf with one override');
 
   const invalidConfig = C.cfgOf({ MAX_SPEEDUP: NaN, LEVELS: 'x' });
-  ok(invalidConfig.MAX_SPEEDUP === 0.7 && invalidConfig.LEVELS === 10 && invalidConfig.BASE_INTERVAL === 1000 && invalidConfig.MIN_INTERVAL === 50 && invalidConfig.POINTS_PER_LEVEL === 10000, 'C.cfgOf with invalid overrides');
+  ok(invalidConfig.MAX_SPEEDUP === 11 && invalidConfig.LEVELS === 10 && invalidConfig.BASE_INTERVAL === 1000 && invalidConfig.MIN_INTERVAL === 50 && invalidConfig.POINTS_PER_LEVEL === 10000, 'C.cfgOf with invalid overrides');
 
-  ok(C.LOTRIS_CONFIG.MAX_SPEEDUP === 0.7, 'C.LOTRIS_CONFIG unchanged after cfgOf');
+  ok(C.LOTRIS_CONFIG.MAX_SPEEDUP === 11, 'C.LOTRIS_CONFIG unchanged after cfgOf');
 }
 
 {
@@ -1247,10 +1247,10 @@ function tetrisOnce(g) {
 
 {
   ok(C.levelInterval(1) === 1000, 'C.levelInterval(1) === 1000');
-  ok(C.levelInterval(10) === 588, 'C.levelInterval(10) === 588');
+  ok(C.levelInterval(10) === 83, 'C.levelInterval(10) === 83');
 
   for (let n = 1; n <= 10; n++) {
-    const expected = Math.round(1000 / Math.pow(1.7, (n - 1) / 9));
+    const expected = Math.round(1000 / Math.pow(12, (n - 1) / 9));
     ok(Math.abs(C.levelInterval(n) - expected) <= 0.5, `C.levelInterval(${n}) is close to ${expected}`);
   }
 
@@ -1258,7 +1258,7 @@ function tetrisOnce(g) {
     ok(C.levelInterval(n) < C.levelInterval(n - 1), `C.levelInterval(${n}) is smaller than C.levelInterval(${n - 1})`);
   }
 
-  ok(Math.abs(1000 / C.levelInterval(10) - 1.7) <= 0.01, 'level 10 is about 70% faster');
+  ok(Math.abs(1000 / C.levelInterval(10) - 12) <= 0.1, 'level 10 is about 12x faster (MAX_SPEEDUP 11)');
 
   for (let n = 1; n <= 9; n++) {
     const ratio = C.levelInterval(n + 1) / C.levelInterval(n);
@@ -1267,7 +1267,7 @@ function tetrisOnce(g) {
   }
 
   ok(C.levelInterval(0) === 1000, 'C.levelInterval(0) === 1000');
-  ok(C.levelInterval(99) === 588, 'C.levelInterval(99) === 588');
+  ok(C.levelInterval(99) === 83, 'C.levelInterval(99) === 83');
   ok(C.levelInterval(NaN) === 1000, 'C.levelInterval(NaN) === 1000');
 }
 
@@ -1300,8 +1300,8 @@ function tetrisOnce(g) {
 
 {
   const customLevelsConfig = { LEVELS: 5 };
-  ok(C.levelInterval(5, customLevelsConfig) === 588, 'C.levelInterval(5) with custom levels config');
-  ok(C.levelInterval(3, customLevelsConfig) === Math.round(1000 / Math.pow(1.7, 0.5)), 'C.levelInterval(3) with custom levels config');
+  ok(C.levelInterval(5, customLevelsConfig) === 83, 'C.levelInterval(5) with custom levels config');
+  ok(C.levelInterval(3, customLevelsConfig) === Math.round(1000 / Math.pow(12, 0.5)), 'C.levelInterval(3) with custom levels config');
 
   const singleLevelConfig = { LEVELS: 1 };
   ok(C.levelInterval(1, singleLevelConfig) === 1000, 'C.levelInterval(1) with single level config');
@@ -1442,15 +1442,15 @@ function tetrisOnce(g) {
   ok(g2.state.current.y === 0, 'game B (level 1) does not move piece on tick(999)');
   const g3 = C.createGame(seeded(7));
   g3.debugSetLevel(10);
-  g3.tick(588);
-  ok(g3.state.current.y === 1, 'game C (level 10) moves piece down one row on tick(588)');
+  g3.tick(83);
+  ok(g3.state.current.y === 1, 'game C (level 10) moves piece down one row on tick(83)');
   const g4 = C.createGame(seeded(7));
   g4.debugSetLevel(10);
-  g4.tick(587);
-  ok(g4.state.current.y === 0, 'game D (level 10) does not move piece on tick(587)');
+  g4.tick(82);
+  ok(g4.state.current.y === 0, 'game D (level 10) does not move piece on tick(82)');
   const g5 = C.createGame(seeded(7), { startLevel: 10 });
-  g5.tick(588);
-  ok(g5.state.current.y === 1, 'game E (startLevel 10) moves piece down one row on tick(588)');
+  g5.tick(83);
+  ok(g5.state.current.y === 1, 'game E (startLevel 10) moves piece down one row on tick(83)');
   const g6 = C.createGame(seeded(7), { startLevel: 5 });
   g6.tick(C.levelInterval(5));
   ok(g6.state.current.y === 1, 'game F (startLevel 5) moves piece down one row on tick(C.levelInterval(5))');
@@ -2525,7 +2525,7 @@ try {
   ok(S.devDef('levels').when === 'next', 'settings: devDef(\'levels\').when is \'next\'');
   const d = S.devDefaults();
   ok(d.baseGravity === 1000, 'settings: d.baseGravity is 1000');
-  ok(d.maxSpeedup === 0.7, 'settings: d.maxSpeedup is 0.7');
+  ok(d.maxSpeedup === 11, 'settings: d.maxSpeedup is 11');
   ok(d.levels === 10, 'settings: d.levels is 10');
   ok(d.pointsPerLevel === 10000, 'settings: d.pointsPerLevel is 10000');
   ok(d.softDelay === 150, 'settings: d.softDelay is 150');
@@ -2611,7 +2611,7 @@ try {
   dv.spawn = 'visible';
   const cc = S.coreConfig(dv);
   ok(cc.BASE_INTERVAL === 1000, 'settings: cc.BASE_INTERVAL is 1000');
-  ok(cc.MAX_SPEEDUP === 0.7, 'settings: cc.MAX_SPEEDUP is 0.7');
+  ok(cc.MAX_SPEEDUP === 11, 'settings: cc.MAX_SPEEDUP is 11');
   ok(cc.LEVELS === 12, 'settings: cc.LEVELS is 12');
   ok(cc.POINTS_PER_LEVEL === 10000, 'settings: cc.POINTS_PER_LEVEL is 10000');
   ok(cc.LOCK_DELAY === 500, 'settings: cc.LOCK_DELAY is 500');
@@ -2663,11 +2663,11 @@ try {
   CC.resetLotrisConfig();
   // TODO 1 (defaults): CC.levelInterval(1) === 1000; CC.levelInterval(10) === 588; CC.levelForScore(190000) === 10; CFG.LOCK_DELAY === 500; CFG.SPAWN_Y === 0; CFG.MAX_SPEEDUP === 0.7.
   ok(CC.levelInterval(1) === 1000, 'config: default level interval for level 1');
-  ok(CC.levelInterval(10) === 588, 'config: default level interval for level 10');
+  ok(CC.levelInterval(10) === 83, 'config: default level interval for level 10');
   ok(CC.levelForScore(190000) === 10, 'config: default level for score 190000');
   ok(CFG.LOCK_DELAY === 500, 'config: default lock delay');
   ok(CFG.SPAWN_Y === 0, 'config: default spawn y');
-  ok(CFG.MAX_SPEEDUP === 0.7, 'config: default max speedup');
+  ok(CFG.MAX_SPEEDUP === 11, 'config: default max speedup');
   // TODO 2 (speed curve is a formula, no table): CC.setLotrisConfig({ MAX_SPEEDUP: 1 }); levelInterval(10) === 500; CC.setLotrisConfig({ BASE_INTERVAL: 100, MAX_SPEEDUP: 3 }); levelInterval(10) === 50 (the 50 ms floor) and levelInterval(5) === 54; CC.resetLotrisConfig(); levelInterval(10) === 588 again.
   CC.setLotrisConfig({ MAX_SPEEDUP: 1 });
   ok(CC.levelInterval(10) === 500, 'config: level interval for level 10 with MAX_SPEEDUP 1');
@@ -2675,12 +2675,12 @@ try {
   ok(CC.levelInterval(10) === 50, 'config: level interval for level 10 with BASE_INTERVAL 100 and MAX_SPEEDUP 3');
   ok(CC.levelInterval(5) === 54, 'config: level interval for level 5 with BASE_INTERVAL 100 and MAX_SPEEDUP 3');
   CC.resetLotrisConfig();
-  ok(CC.levelInterval(10) === 588, 'config: default level interval for level 10 after reset');
+  ok(CC.levelInterval(10) === 83, 'config: default level interval for level 10 after reset');
   // TODO 3 (levels and points): CC.setLotrisConfig({ LEVELS: 20 }); CC.levelForScore(190000) === 20; CC.levelForScore(500000) === 20 (clamped); CC.levelInterval(20) === 588 (the last level is always base/(1+MAX)); CC.resetLotrisConfig(); CC.setLotrisConfig({ POINTS_PER_LEVEL: 1000 }); CC.levelForScore(5000) === 6; reset.
   CC.setLotrisConfig({ LEVELS: 20 });
   ok(CC.levelForScore(190000) === 20, 'config: level for score 190000 with LEVELS 20');
   ok(CC.levelForScore(500000) === 20, 'config: level for score 500000 with LEVELS 20');
-  ok(CC.levelInterval(20) === 588, 'config: level interval for level 20 with LEVELS 20');
+  ok(CC.levelInterval(20) === 83, 'config: level interval for level 20 with LEVELS 20');
   CC.resetLotrisConfig();
   CC.setLotrisConfig({ POINTS_PER_LEVEL: 1000 });
   ok(CC.levelForScore(5000) === 6, 'config: level for score 5000 with POINTS_PER_LEVEL 1000');
@@ -2693,7 +2693,7 @@ try {
   ok(typeof CC.setLotrisConfig(null) === 'object', 'config: setLotrisConfig(null) does not throw');
   CC.resetLotrisConfig();
   ok(CFG.SPAWN_Y === 0, 'config: SPAWN_Y reset to 0');
-  ok(CFG.LEVELS === 10 && CFG.MAX_SPEEDUP === 0.7 && CFG.BASE_INTERVAL === 1000 && CFG.POINTS_PER_LEVEL === 10000 && CFG.LOCK_DELAY === 500, 'config: reset to defaults');
+  ok(CFG.LEVELS === 10 && CFG.MAX_SPEEDUP === 11 && CFG.BASE_INTERVAL === 1000 && CFG.POINTS_PER_LEVEL === 10000 && CFG.LOCK_DELAY === 500, 'config: reset to defaults');
   // TODO 5 (spawn row, settles L-1): createGame(seeded(5)).state.current.y === 0; CC.setLotrisConfig({ SPAWN_Y: 2 }); a new createGame(seeded(5)).state.current.y === 2; after one hardDrop() on that game the next piece also spawns at y === 2 (g.state.current.y); with SPAWN_Y 2 a hold() swap puts a piece at y === 2 too (call g.hold() on a fresh game, check g.state.current.y); reset.
   ok(createGame(seeded(5)).state.current.y === 0, 'config: default spawn y is 0');
   CC.setLotrisConfig({ SPAWN_Y: 2 });
@@ -3031,6 +3031,38 @@ if (typeof require === 'function') {
     } else ok(false, 'v1.4.3 DROP: setupDropButton is exported for tests');
     if (nodeMode) { globalThis.document = savedDoc; globalThis.window = savedWin; globalThis.requestAnimationFrame = savedRaf; }
   } catch (e) { fail++; console.log('CRASH v1.4.3 drop', e.stack.split('\n').slice(0, 4).join(' | ')); }
+}
+
+// ---- v1.4.4: MAX_SPEEDUP default 11 (level 10 = 83 ms), and the one-time migration of stored old-range maxSpeedup values ----
+{
+  const C = (typeof require === 'function') ? require('./core.js') : window;
+  const S = (typeof require === 'function') ? require('./settings.js') : window.LotrisSettings;
+  const exp = [1000, 759, 576, 437, 331, 251, 191, 145, 110, 83];
+  const got = []; for (let n = 1; n <= 10; n++) got.push(C.levelInterval(n));
+  ok(JSON.stringify(got) === JSON.stringify(exp), 'v1.4.4: default level intervals L1-L10 are ' + exp.join('/') + ' (got ' + got.join('/') + ')');
+  ok(C.levelInterval(10) === Math.round(1000 / 12), 'v1.4.4: level 10 interval is 1000/12 = 83 ms');
+  ok(C.LOTRIS_CONFIG.MIN_INTERVAL === 50, 'v1.4.4: the 50 ms floor is unchanged');
+  const md = S.devDef('maxSpeedup');
+  ok(md.def === 11 && md.max === 20 && md.min === 0 && md.step === 0.05, 'v1.4.4: maxSpeedup slider default 11, range 0..20, step 0.05');
+  function memStore(init) { const m = Object.assign({}, init || {}); return { m, getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; }
+  const legacy = v => ({ [S.DEV_KEY]: JSON.stringify({ maxSpeedup: v, lockDelay: 600 }) });
+  for (const v of [0.7, 3, 0, 1.5, 2.95]) {
+    const st = memStore(legacy(v)); const d = S.loadDev(st);
+    ok(d.maxSpeedup === 11, 'v1.4.4 migration: stored old maxSpeedup ' + v + ' loads as 11 (got ' + d.maxSpeedup + ')');
+    ok(d.lockDelay === 600, 'v1.4.4 migration: other stored settings survive (lockDelay 600) for ' + v);
+    const again = S.loadDev(st); ok(again.maxSpeedup === 11, 'v1.4.4 migration: second load keeps 11 for ' + v);
+  }
+  { const st = memStore(legacy(3)); S.loadDev(st); const raw = JSON.parse(st.m[S.DEV_KEY]);
+    ok(raw.maxSpeedup === 11 && raw.v === S.DEV_SCHEMA, 'v1.4.4 migration: the migrated value and the settings version are written back to storage'); }
+  { const st = memStore(); const d = S.loadDev(st); ok(d.maxSpeedup === 11 && !(S.DEV_KEY in st.m), 'v1.4.4: fresh profile gets 11 and nothing is written'); }
+  { const st = memStore(legacy(3)); S.loadDev(st); const d = S.loadDev(st); d.maxSpeedup = 2; S.saveDev(st, d);
+    const back = S.loadDev(st); ok(back.maxSpeedup === 2, 'v1.4.4: a value of 2 chosen later in the new range is kept on reload (got ' + back.maxSpeedup + ')');
+    const d2 = S.loadDev(st); d2.maxSpeedup = 0.7; S.saveDev(st, d2); ok(S.loadDev(st).maxSpeedup === 0.7, 'v1.4.4: a later choice of 0.7 is kept on reload');
+    const d3 = S.loadDev(st); d3.maxSpeedup = 3; S.saveDev(st, d3); ok(S.loadDev(st).maxSpeedup === 3, 'v1.4.4: a later choice of 3 is kept on reload');
+    const d4 = S.loadDev(st); d4.maxSpeedup = 20; S.saveDev(st, d4); ok(S.loadDev(st).maxSpeedup === 20, 'v1.4.4: slider max 20 is accepted'); }
+  { const st = memStore({ [S.DEV_KEY]: JSON.stringify({ lockDelay: 700 }) }); const d = S.loadDev(st); ok(d.maxSpeedup === 11 && d.lockDelay === 700, 'v1.4.4 migration: old settings without maxSpeedup get the new default 11'); }
+  { const st = memStore({ [S.DEV_KEY]: JSON.stringify({ v: S.DEV_SCHEMA, maxSpeedup: 3 }) }); ok(S.loadDev(st).maxSpeedup === 3, 'v1.4.4: data already marked with the new settings version is not migrated'); }
+  { const st = memStore(); S.resetDev(st); ok(S.loadDev(st).maxSpeedup === 11, 'v1.4.4: reset restores the default 11'); }
 }
 
 console.log(`pass ${pass} fail ${fail}`);

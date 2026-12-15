@@ -25,7 +25,7 @@ const KICKS_I = {
 // ---- Level config: the ONE place to tune the level curve ----
 const LOTRIS_CONFIG = {
   LEVELS: 10, // Number of levels in the game
-  MAX_SPEEDUP: 0.70, // Maximum speedup factor for the game
+  MAX_SPEEDUP: 11.0, // Maximum speedup factor for the game (v1.4.4: was 0.70; level 10 is 1000/12 = 83 ms per row)
   BASE_INTERVAL: 1000, // Base interval for the game in milliseconds
   MIN_INTERVAL: 50, // Minimum interval for the game in milliseconds
   POINTS_PER_LEVEL: 10000, // Points required to advance to the next level
