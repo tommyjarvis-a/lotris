@@ -72,7 +72,8 @@
       btn.className = 'opt';
       btn.dataset.score = s.id;
       btn.setAttribute('role', 'radio');
-      btn.textContent = s.label;
+      btn.textContent = s.display || s.label;   // Audio Polish v2: "A — Neon Heart", "B — Koi Pond Nocturne", "C — Neon Rain Alley"
+      btn.setAttribute('aria-label', s.display || s.label);
       btn.setAttribute('aria-checked', String(options.score === s.id));
       if (options.score === s.id) btn.classList.add('on');
       if (s.name) btn.title = s.name;

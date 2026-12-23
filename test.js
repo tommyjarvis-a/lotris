@@ -362,10 +362,10 @@ try {
 
 {
   const keys = Object.keys(A.SFX).sort();
-  const expectedKeys = ['clear_1', 'clear_2', 'clear_3', 'gameover', 'harddrop', 'hold', 'levelup', 'lock', 'move', 'pause', 'resume', 'rotate', 'softdrop', 'start', 'tetris'];
+  const expectedKeys = ['clear_1', 'clear_2', 'clear_3', 'danger_release', 'dust_puff', 'gameover', 'harddrop', 'harddrop_beam', 'hold', 'levelup', 'lock', 'menu_nav', 'menu_select', 'mist_puff', 'move', 'pause', 'resume', 'rotate', 'score_switch', 'softdrop', 'stage_banner', 'start', 'tetris'];   // Audio Polish v2 adds 7 events + mist_puff (6b)
   const totalFiles = Object.values(A.SFX).reduce((sum, entry) => sum + entry.files.length, 0);
   ok(JSON.stringify(keys) === JSON.stringify(expectedKeys), `Object.keys(SFX).sort() should equal ${JSON.stringify(expectedKeys)}`);
-  ok(totalFiles === 29, `Total number of files over all entries should be 29`);
+  ok(totalFiles === 42, `Total number of files over all entries should be 29`);
   ok(A.SFX.harddrop.files.length === 3, `harddrop should have 3 files`);
   const fourFilesEvents = ['lock', 'rotate', 'move', 'softdrop'];
   for (const event of fourFilesEvents) {
@@ -476,7 +476,7 @@ try {
   const a = A.createAudio(env);
   a.unlock();
   await tick();
-  ok(a.status().loaded.length === 35, 'status().loaded has exactly 35 entries');
+  ok(a.status().loaded.length === 50, 'status().loaded has exactly 50 entries (35 + 9 new SFX files + 2 tension loops + 4 mist puffs, Audio Polish v2)');
   ok(a.status().failed.length === 0, 'status().failed is empty');
   ok(fetched.includes('audio/music/music_title_loop.ogg'), 'fetched contains music_title_loop.ogg');
   ok(fetched.includes('audio/music/music_game_L4_lead.ogg'), 'fetched contains music_game_L4_lead.ogg');
@@ -648,7 +648,7 @@ try {
     'sfx_move_',
     'sfx_rotate_',
     'sfx_hold',
-    'sfx_harddrop_',
+    'sfx_harddrop_0',   // Audio Polish v2: the hard-drop beam layer (sfx_harddrop_beam) is counted separately
     'sfx_lock_',
     'sfx_clear_1',
     'sfx_clear_2',
@@ -1841,11 +1841,11 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   const ids = A.scoreIds('A');
   const gr = A.groupsFor(ids, ['sfx_x']);
   ok(gr.length === 3, 'groupsFor returns 3 arrays');
-  ok(gr[0].join(',') === ids.title + ',' + ids.sting + ',sfx_x', 'gr[0] has correct elements');
+  ok(gr[0].join(',') === ids.title + ',' + ids.sting + ',sfx_x,' + A.TENSION.warning + ',' + A.TENSION.critical, 'gr[0] has correct elements (incl. the Audio Polish v2 tension loops)');
   ok(gr[1].join(',') === ids.stems[0] + ',' + ids.stems[1], 'gr[1] has correct elements');
   ok(gr[2].join(',') === ids.stems[2] + ',' + ids.stems[3], 'gr[2] has correct elements');
   const grNoExtra = A.groupsFor(ids);
-  ok(grNoExtra[0].length === 2, 'groupsFor without extra has gr[0].length === 2');
+  ok(grNoExtra[0].length === 4, 'groupsFor without extra has gr[0].length === 4 (title, sting + 2 tension loops)');
 }
 
 {
@@ -1900,7 +1900,7 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   ok(A.sanitizeScore('C', true) === 'C' && A.sanitizeScore('C', false) === 'C' && A.sanitizeScore('B', undefined) === 'B', '?scores=all (the old unlock flag) is a harmless no-op');
   for (const id of ['B', 'C']) {
     const ids = A.scoreIds(id);
-    ok(ids.stems.length === 4 && ids.stems.every(x => typeof x === 'string') && ids.title === ids.stems[0] && ids.sting === null, id + ': four stems, the title loops the pads/bass stem, no sting');
+    ok(ids.stems.length === 4 && ids.stems.every(x => typeof x === 'string') && ids.title === ids.stems[0] && ids.sting === 'music_gameover_sting_jp', id + ': four stems, the title loops the pads/bass stem, Audio Polish v2 Japanese sting');
     const gr = A.groupsFor(ids, ['sfx_x']);
     ok(gr.length === 3 && gr.every(g => g.every(x => typeof x === 'string' && x.length > 0)), id + ': groupsFor has 3 groups and no null ids');
     ok(gr[1].join() === ids.stems[0] + ',' + ids.stems[1] && gr[2].join() === ids.stems[2] + ',' + ids.stems[3], id + ': load order is L1+L2 first, then L3+L4');
@@ -1918,12 +1918,12 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   const nA = fetched.length;
   ok(a.setScore('B') === 'B', 'picking B'); await tick(); await tick(); await tick();
   const fb = fetched.slice(nA);
-  ok(fb.length === 4 && fb.every(u => /scoreBjp_L[1-4]_/.test(u)) && fb.every(u => u.endsWith('.ogg')), 'lazy: picking B fetches exactly its 4 ogg stems (' + fb.length + ')');
+  ok(fb.length === 5 && fb.filter(u => /scoreBjp_L[1-4]_/.test(u)).length === 4 && fb.some(u => /music_gameover_sting_jp\.ogg/.test(u)) && fb.every(u => u.endsWith('.ogg')), 'lazy: picking B fetches exactly its 4 ogg stems + the JP sting (' + fb.length + ')');
   ok(a.setScore('C') === 'C', 'picking C'); await tick(); await tick(); await tick();
   const fc = fetched.slice(nA + fb.length);
-  ok(fc.length === 4 && fc.every(u => /scoreCjp_L[1-4]_/.test(u)), 'lazy: picking C fetches exactly its 4 stems and nothing of B');
+  ok(fc.length === 4 && fc.every(u => /scoreCjp_L[1-4]_/.test(u)), 'lazy: picking C fetches exactly its 4 stems and nothing of B (the JP sting is already cached from B)');
   ok(a.setScore('B') === 'B', 'back to B'); await tick(); await tick();
-  ok(fetched.length === nA + 8, 'lazy: B again is served from the loader cache (no re-fetch)');
+  ok(fetched.length === nA + 9, 'lazy: B again is served from the loader cache (no re-fetch)');
 }
 
 {
@@ -3063,6 +3063,352 @@ if (typeof require === 'function') {
   { const st = memStore({ [S.DEV_KEY]: JSON.stringify({ lockDelay: 700 }) }); const d = S.loadDev(st); ok(d.maxSpeedup === 11 && d.lockDelay === 700, 'v1.4.4 migration: old settings without maxSpeedup get the new default 11'); }
   { const st = memStore({ [S.DEV_KEY]: JSON.stringify({ v: S.DEV_SCHEMA, maxSpeedup: 3 }) }); ok(S.loadDev(st).maxSpeedup === 3, 'v1.4.4: data already marked with the new settings version is not migrated'); }
   { const st = memStore(); S.resetDev(st); ok(S.loadDev(st).maxSpeedup === 11, 'v1.4.4: reset restores the default 11'); }
+}
+
+
+// ---- Audio Polish Pack v2 (GD-14): limiter + ducking buses, shared danger state, panning, combo pitch, UI sounds, track names, assets ----
+{
+  // richer mock context: compressor, biquad, stereo panner and exponential ramps
+  function mockCtx2() {
+    const ctx = mockCtx();
+    const param = (v) => ({ value: v, calls: [], setTargetAtTime(x, t, tc) { this.calls.push(['target', x, t, tc]); this.value = x; }, setValueAtTime(x, t) { this.calls.push(['set', x, t]); this.value = x; }, linearRampToValueAtTime(x, t) { this.calls.push(['ramp', x, t]); this.value = x; }, exponentialRampToValueAtTime(x, t) { this.calls.push(['exp', x, t]); this.value = x; }, cancelScheduledValues() {} });
+    ctx.nodes = { compressors: [], filters: [], panners: [] };
+    ctx.createDynamicsCompressor = () => { const n = { threshold: param(0), knee: param(0), ratio: param(0), attack: param(0), release: param(0), connect(d) { n.to = d; return d; } }; ctx.nodes.compressors.push(n); return n; };
+    ctx.createBiquadFilter = () => { const n = { type: '', frequency: param(350), Q: param(1), connect(d) { n.to = d; return d; } }; ctx.nodes.filters.push(n); return n; };
+    ctx.createStereoPanner = () => { const n = { pan: param(0), connect(d) { n.to = d; return d; } }; ctx.nodes.panners.push(n); return n; };
+    const cg = ctx.createGain; ctx.gainNodes = [];
+    ctx.createGain = () => { const n = cg(); n.gain = param(1); ctx.gainNodes.push(n); return n; };
+    return ctx;
+  }
+  function env2(opts) { const m = mockEnv(opts); m.env.AudioContext = function () { const c = mockCtx2(); m.ctxs.push(c); return c; }; return m; }
+  const micro = () => new Promise(r => setTimeout(r, 0));
+  const played = (ctx, frag) => ctx.log.sources.filter(s => s.buffer && s.buffer.url && s.buffer.url.indexOf(frag) >= 0);
+  const boardWith = (h) => { const b = Array.from({ length: 22 }, () => Array(10).fill(0)); for (let y = 22 - h; y < 22; y++) { for (let x = 0; x < 9; x++) b[y][x] = 'Z'; } return b; };
+
+  // pure helpers
+  ok(A.panForColumn(0) === -0.3 && A.panForColumn(9) === 0.3 && A.panForColumn(4.5) === 0, 'polish: pan is -0.3 at column 0, +0.3 at column 9, 0 at the centre');
+  ok([-5, 0, 2, 4.5, 7, 9, 14].every(x => Math.abs(A.panForColumn(x)) <= 0.3), 'polish: pan stays within +/-0.3 for any column');
+  ok(A.panForColumn(undefined) === 0 && A.panForColumn(NaN) === 0, 'polish: unknown column gives centre pan 0');
+  ok(A.centerColumn([[2, 5], [3, 5], [2, 6], [3, 6]]) === 2.5, 'polish: centre column of an O piece');
+  const seq = []; let d = 'none';
+  for (const h of [12, 13, 12, 11, 13, 16, 17, 16, 15, 12, 11, 18, 14]) { d = A.nextDanger(d, h, false); seq.push(d); }
+  ok(seq.join(',') === 'none,warning,warning,none,warning,warning,critical,critical,warning,warning,none,critical,warning', 'polish: danger hysteresis 13/11 and 17/15 (' + seq.join(',') + ')');
+  ok(A.nextDanger('critical', 10, false) === 'none' && A.nextDanger('critical', 20, true) === 'none', 'polish: critical can drop straight to none when height <= 11; reset forces none');
+  ok(A.stackHeight(boardWith(0)) === 0 && A.stackHeight(boardWith(13)) === 13 && A.stackHeight(boardWith(20)) === 20, 'polish: stack height counts visible rows from the bottom');
+  { const b = boardWith(3); b[0][0] = 'I'; ok(A.stackHeight(b) === 3, 'polish: blocks in the 2 hidden rows are ignored'); }
+  ok([0, 1, 2, 3, 8, 9, 12].map(A.comboSemis).join(',') === '0,0,1,2,7,7,7', 'polish: first clear of a streak is unshifted, then +1 semitone per consecutive clear, capped at +7');
+
+  // track names
+  const ls = A.listScores();
+  ok(ls.map(s => s.display).join(' | ') === 'A \u2014 Neon Heart | B \u2014 Koi Pond Nocturne | C \u2014 Neon Rain Alley', 'polish: Options track names are A — Neon Heart / B — Koi Pond Nocturne / C — Neon Rain Alley (' + ls.map(s => s.display).join(' | ') + ')');
+  ok(A.SCORES.B.ids.sting === 'music_gameover_sting_jp' && A.SCORES.C.ids.sting === 'music_gameover_sting_jp' && A.SCORES.A.ids.sting === 'music_gameover_sting', 'polish: B and C use the JP game-over sting, A keeps its own');
+  ok(A.SFX.softdrop.vol === 0.75 && A.SFX.softdrop.cd === 0.055 && A.SFX.harddrop_beam.vol === 0.8 && A.SFX.dust_puff.files.length === 3 && A.SFX.danger_release.cd === 0.4 && A.SFX.stage_banner.cd === 0.5, 'polish: SFX table follows the v2 spec values');
+
+  // buses
+  {
+    const m = env2(); const a = A.createAudio(m.env);
+    ok(a.buses() === null && a.externalLayer({ x: 0 }) === null, 'polish: buses are null before the first unlock');
+    a.unlock(); await tick();
+    const ctx = m.ctxs[0], b = a.buses();
+    const lim = ctx.nodes.compressors[0];
+    ok(lim && lim.to === ctx.destination && lim.threshold.value === -1.5 && lim.knee.value === 3 && lim.ratio.value === 12 && lim.attack.value === 0.002 && lim.release.value === 0.08, 'polish: masterLimiter is a compressor with the spec settings, connected to the destination');
+    ok(b && b.masterLimiter === lim && b.ctx === ctx && b.sfxBus && b.musicDuckGain, 'polish: buses() exposes ctx, sfxBus, masterLimiter and musicDuckGain');
+    ok(b.sfxBus.to === b.masterGain && b.masterGain.to === lim, 'polish: sfxBus -> master gain -> masterLimiter');
+    const lpf = ctx.nodes.filters[0];
+    ok(lpf && lpf.type === 'lowpass' && lpf.frequency.value === 20000 && lpf.to === b.musicDuckGain || (lpf && lpf.to && lpf.to.to === b.musicDuckGain), 'polish: music passes a lowpass filter and the duck gain');
+    ok(b.musicDuckGain.to === b.musicBus && b.musicBus.to === b.masterGain, 'polish: duck gain -> music volume -> master');
+    // external layer hook
+    const ext = a.externalLayer({ x: 9 });
+    ok(ext && ext.ctx === ctx && ext.pan === 0.3 && ext.panner && ext.panner.to === b.sfxBus && ext.out === ext.panner, 'polish: externalLayer({x}) returns an output on our ctx panned by column into sfxBus');
+    const fake = { context: ctx, connected: null, connect(d) { this.connected = d; } };
+    const r = a.connectToSfxBus(fake, { x: 0 });
+    ok(r && fake.connected === r.panner && r.panner.pan.value === -0.3, 'polish: connectToSfxBus pans an external node by column');
+    const other = { context: {}, connect() { throw new Error('cross'); } };
+    ok(a.connectToSfxBus(other, {}) === null, 'polish: connectToSfxBus refuses a node from another AudioContext');
+    ok(A.controller === a, 'polish: LotrisAudio.controller is the live controller');
+  }
+
+  // panning on move / lock / harddrop, beam layer, dust puff
+  {
+    const m = env2(); let cur = { type: 'T', x: 0, y: 5, rot: 0 };
+    const game = { state: { current: cur, board: boardWith(2), paused: false, gameOver: false }, getCells: p => [[p.x, p.y], [p.x + 1, p.y], [p.x + 2, p.y]] };
+    m.env.game = () => game;
+    const hadWindow = typeof window !== 'undefined'; if (hadWindow) window.game = game;   // browser test page: audio reads window.game
+    const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    a.event('move'); await tick();
+    let pn = ctx.nodes.panners[ctx.nodes.panners.length - 1];
+    ok(played(ctx, 'sfx_move_').length === 1 && pn && near(pn.pan.value, A.panForColumn(1)), 'polish: move at the left wall is panned by the piece centre (-0.233)');
+    cur.x = 7; ctx.currentTime += 1; a.event('move'); await tick();
+    pn = ctx.nodes.panners[ctx.nodes.panners.length - 1];
+    ok(near(pn.pan.value, A.panForColumn(8)) && pn.pan.value > 0.2, 'polish: move at the right side is panned by the piece centre (+0.233)');
+    a.hardDrop(true); a.event('lock'); cur = { type: 'T', x: 3, y: 0, rot: 0 }; game.state.current = cur; a.event('harddrop', 10); a.hardDrop(false);
+    await tick(); await micro();
+    const hd = played(ctx, 'sfx_harddrop_0'), beam = played(ctx, 'sfx_harddrop_beam'), puff = played(ctx, 'sfx_dust_puff');
+    ok(hd.length === 1 && beam.length === 1, 'polish: hard drop plays the hard-drop sound and the beam layer');
+    ok(hd[0].to && hd[0].to.to && hd[0].to.to.pan && near(hd[0].to.to.pan.value, A.panForColumn(8)), 'polish: hard drop is panned by the locked piece column (+0.233), not the next piece');
+    ok(puff.length === 1, 'polish: landing dust puff plays after the lock (' + puff.length + ')');
+    // plain lock
+    cur = { type: 'T', x: 0, y: 5, rot: 0 }; game.state.current = cur;
+    a.event('lock'); await tick(); await micro();
+    const lk = played(ctx, 'sfx_lock_');
+    ok(lk.length === 1 && lk[0].to.to.pan && near(lk[0].to.to.pan.value, A.panForColumn(1)), 'polish: lock is panned by column (-0.233)');
+  }
+
+  // combo escalation
+  {
+    const m = env2(); const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    const rates = [];
+    for (let i = 0; i < 9; i++) { a.event('lock'); a.event('clear', { count: 1 }); await micro(); const c = played(ctx, 'sfx_clear_1'); rates.push(c[c.length - 1].playbackRate.value); ctx.currentTime += 1; }
+    const want = [0, 1, 2, 3, 4, 5, 6, 7, 7].map(s => Math.pow(2, s / 12));
+    ok(rates.every((r, i) => near(r, want[i], 1e-9)), 'polish: first clear unshifted, then consecutive clears rise +1 semitone each, capped at +7 (' + rates.map(r => r.toFixed(3)).join(',') + ')');
+    a.event('lock'); await micro(); await micro();   // lock without a clear breaks the combo
+    a.event('lock'); a.event('clear', { count: 2 }); await micro();
+    const c2 = played(ctx, 'sfx_clear_2'); ok(near(c2[c2.length - 1].playbackRate.value, 1), 'polish: a lock without a clear resets the combo pitch (next clear unshifted)');
+  }
+
+  // ducking
+  {
+    const m = env2(); const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const dg = a.buses().musicDuckGain.gain;
+    a.event('clear', { count: 4 });
+    ok(dg.calls.some(c => c[0] === 'ramp' && c[1] === 0.562), 'polish: tetris ducks the music to 0.562 (-5 dB)');
+    a.event('levelup', 2);
+    ok(dg.calls.some(c => c[0] === 'ramp' && c[1] === 0.596), 'polish: level up ducks the music to 0.596 (-4.5 dB)');
+    a.event('gameover');
+    ok(dg.calls.some(c => c[0] === 'ramp' && c[1] === 0.501), 'polish: game over ducks the music to 0.501 (-6 dB)');
+  }
+
+  // danger fallback (no vfx-polish.js)
+  {
+    const savedVfx = (typeof window !== 'undefined') ? window.LotrisVfxPolish : undefined;
+    if (typeof window !== 'undefined') { try { delete window.LotrisVfxPolish; } catch (e) { window.LotrisVfxPolish = undefined; } }
+    const m = env2(); const game = { state: { current: { type: 'T', x: 3, y: 0, rot: 0 }, board: boardWith(0), paused: false, gameOver: false }, getCells: p => [[p.x, p.y]] };
+    m.env.game = () => game;
+    const hadWindow = typeof window !== 'undefined'; if (hadWindow) window.game = game;   // browser test page: audio reads window.game
+    const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    const lock = async (h) => { game.state.board = boardWith(h); a.event('lock'); await micro(); await micro(); ctx.currentTime += 1; };
+    await lock(12); ok(a.dangerState().state === 'none', 'polish fallback: height 12 is none');
+    await lock(13); ok(a.dangerState().state === 'warning' && a.dangerState().source === 'fallback', 'polish fallback: height 13 enters warning');
+    ok(played(ctx, 'music_tension_warning_loop').length === 1 && played(ctx, 'music_tension_warning_loop')[0].loopEnd === 8.5, 'polish: warning tension loop starts with loopEnd 8.5');
+    ok(ctx.nodes.filters[0].frequency.calls.some(c => c[0] === 'target' && c[1] === 6000), 'polish: warning sets the music lowpass to 6000 Hz');
+    await lock(12); ok(a.dangerState().state === 'warning', 'polish fallback: height 12 stays warning (hysteresis)');
+    await lock(17); ok(a.dangerState().state === 'critical', 'polish fallback: height 17 enters critical');
+    ok(played(ctx, 'music_tension_critical_loop').length === 1 && near(played(ctx, 'music_tension_critical_loop')[0].loopEnd, 0.5 + 213333 / 48000), 'polish: critical tension loop starts with its loop points');
+    ok(played(ctx, 'music_tension_warning_loop')[0].stopped !== null, 'polish: critical crossfades the warning loop out');
+    await lock(16); ok(a.dangerState().state === 'critical', 'polish fallback: height 16 stays critical');
+    await lock(15); ok(a.dangerState().state === 'warning', 'polish fallback: height 15 leaves critical for warning');
+    const rel0 = played(ctx, 'sfx_danger_release').length;
+    await lock(11); ok(a.dangerState().state === 'none', 'polish fallback: height 11 releases to none');
+    ok(played(ctx, 'sfx_danger_release').length === rel0 + 1, 'polish: release to none by play fires sfx_danger_release once');
+    ok(ctx.nodes.filters[0].frequency.calls.some(c => (c[0] === 'exp' || c[0] === 'target') && c[1] === 20000), 'polish: release sweeps the lowpass back to 20000 Hz');
+    // lock pitch offset in danger
+    await lock(13);
+    cur = null; a.event('lock'); await micro(); await micro();
+    const lk = played(ctx, 'sfx_lock_'); const last = lk[lk.length - 1].playbackRate.value;
+    ok(last >= Math.pow(2, (0.75 - 0.8) / 12) - 1e-9 && last <= Math.pow(2, (0.75 + 0.8) / 12) + 1e-9, 'polish: lock sound is pitched +0.75 st in warning (' + last.toFixed(4) + ')');
+    // pause reset: no release cue
+    const rel1 = played(ctx, 'sfx_danger_release').length;
+    a.setPaused(true); ok(a.dangerState().state === 'none', 'polish: pause resets danger to none');
+    ok(played(ctx, 'sfx_danger_release').length === rel1, 'polish: pause reset does not play the release cue');
+    a.setPaused(false);
+    await lock(18); ok(a.dangerState().state === 'critical', 'polish fallback: back to critical');
+    a.event('gameover'); ok(a.dangerState().state === 'none' && played(ctx, 'sfx_danger_release').length === rel1, 'polish: game over resets danger without the release cue');
+    a.startGame(1); await tick(); await lock(14); ok(a.dangerState().state === 'warning', 'polish fallback: warning after restart');
+    a.startGame(1); ok(a.dangerState().state === 'none', 'polish: restart resets danger to none');
+    a.showTitle(); ok(a.dangerState().state === 'none', 'polish: title resets danger');
+    if (typeof window !== 'undefined' && savedVfx) window.LotrisVfxPolish = savedVfx;
+  }
+
+  // external danger events (vfx-polish.js) take over: no double evaluation
+  {
+    const m = env2(); const game = { state: { current: { type: 'T', x: 3, y: 0, rot: 0 }, board: boardWith(19), paused: false, gameOver: false }, getCells: p => [[p.x, p.y]] };
+    m.env.game = () => game;
+    const hadWindow = typeof window !== 'undefined'; if (hadWindow) window.game = game;   // browser test page: audio reads window.game
+    const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    a.event('danger', { state: 'warning', prev: 'none', reason: 'lock', height: 13 });
+    ok(a.dangerState().state === 'warning' && a.dangerState().source === 'external', 'polish external: a danger event sets warning');
+    game.state.board = boardWith(2);
+    a.event('lock'); await micro(); await micro();
+    ok(a.dangerState().state === 'warning', 'polish external: once external danger events are seen, the fallback does not re-evaluate on lock');
+    const w = played(ctx, 'music_tension_warning_loop').length;
+    a.event('danger', { state: 'warning', prev: 'warning', reason: 'lock', height: 13 });
+    ok(played(ctx, 'music_tension_warning_loop').length === w, 'polish external: a repeated state does not restart the loop');
+    a.event('danger', { state: 'none', prev: 'warning', reason: 'lock', height: 9 });
+    ok(a.dangerState().state === 'none' && played(ctx, 'sfx_danger_release').length === 1, 'polish external: release by lock/clear plays the release cue');
+    a.event('danger', { state: 'critical', prev: 'none', reason: 'lock', height: 18 });
+    a.event('danger', { state: 'none', prev: 'critical', reason: 'pause', height: 18 });
+    ok(a.dangerState().state === 'none' && played(ctx, 'sfx_danger_release').length === 1, 'polish external: reset on pause plays no release cue');
+  }
+
+  // dust puff gain scaling (Game Sound confirmed): ~0.40 plain/soft locks, 0.55..0.65 hard drops by distance, ~0.35 while vdust is active
+  {
+    const m = env2(); const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    const lastGain = () => { const p = played(ctx, 'sfx_dust_puff'); const s = p[p.length - 1]; return s && s.to ? s.to.gain.value : null; };
+    a.event('lock'); await micro(); await micro();
+    ok(near(lastGain(), 0.40, 1e-9), 'polish: dust puff on a plain lock is ~0.40 (' + lastGain() + ')');
+    ctx.currentTime += 1;
+    a.hardDrop(true); a.event('lock'); a.event('harddrop', 0); a.hardDrop(false); await micro(); await micro();
+    ok(near(lastGain(), 0.55, 1e-9), 'polish: dust puff on a 0-row hard drop is 0.55 (' + lastGain() + ')');
+    ctx.currentTime += 1;
+    a.hardDrop(true); a.event('lock'); a.event('harddrop', 20); a.hardDrop(false); await micro(); await micro();
+    ok(near(lastGain(), 0.65, 1e-9), 'polish: dust puff on a 20-row hard drop is 0.65 (' + lastGain() + ')');
+    ctx.currentTime += 1;
+    a.hardDrop(true); a.event('lock'); a.event('harddrop', 10); a.hardDrop(false); await micro(); await micro();
+    ok(near(lastGain(), 0.60, 1e-9), 'polish: dust puff on a 10-row hard drop is ~0.60 (' + lastGain() + ')');
+    if (typeof window !== 'undefined') {
+      const saved = window.LotrisVDust;
+      window.LotrisVDust = { getConcept: () => 'v1' };
+      ctx.currentTime += 1; a.event('lock'); await micro(); await micro();
+      ok(near(lastGain(), 0.35, 1e-9), 'polish: dust puff is trimmed to ~0.35 while the volumetric air cushion is active (' + lastGain() + ')');
+      window.LotrisVDust = { getConcept: () => 'current' };
+      ctx.currentTime += 1; a.event('lock'); await micro(); await micro();
+      ok(near(lastGain(), 0.40, 1e-9), 'polish: dust puff back to ~0.40 when the volumetric air cushion is set to current');
+      if (saved === undefined) delete window.LotrisVDust; else window.LotrisVDust = saved;
+    }
+  }
+
+  // Section 6b: Sumi-e Ink & Mist landing SFX (mist_puff) for volumetric dust Concept 3 (v3)
+  {
+    const mp = A.mistPuffParams;
+    ok(mp(false, 0).gain === 0.42 && mp(false, 0).rate === 1.06 && mp(false, 9).gain === 0.42, 'mist: plain/soft lock is gain 0.42, rate 1.06');
+    ok(near(mp(true, 0).gain, 0.55) && near(mp(true, 0).rate, 1.0), 'mist: 0-row hard drop 0.55 / 1.00');
+    ok(near(mp(true, 3).gain, 0.55 + 0.37 * 3 / 14) && near(mp(true, 6).gain, 0.55 + 0.37 * 6 / 14) && near(mp(true, 6).rate, 1 - 0.14 * 6 / 14), 'mist: hard drops 0-14 rows interpolate linearly');
+    ok(near(mp(true, 14).gain, 0.92) && near(mp(true, 14).rate, 0.86), 'mist: 14-row hard drop 0.92 / 0.86');
+    ok(near(mp(true, 17).gain, 0.95) && near(mp(true, 17).rate, 0.85) && near(mp(true, 20).gain, 0.98) && near(mp(true, 20).rate, 0.84) && near(mp(true, 40).gain, 0.98), 'mist: 14-20 rows interpolate to 0.98 / 0.84 and clamp at 20');
+    ok(A.SFX.mist_puff.files.length === 4 && A.SFX.mist_puff.vol === 1 && A.SFX.mist_puff.voices === 2 && A.SFX.mist_puff.cd === 0.04 && A.SFX.mist_puff.pitch === 0 && A.SFX.mist_puff.db === 0, 'mist: table vol 1.0, 2 voices, 40 ms cooldown, 4 takes, no random pitch/gain');
+
+    const hasWindow = typeof window !== 'undefined';
+    const savedV = hasWindow ? window.LotrisVDust : undefined;
+    const setConcept = (c) => { if (hasWindow) { if (c === null) { try { delete window.LotrisVDust; } catch (e) { window.LotrisVDust = undefined; } } else window.LotrisVDust = { getConcept: () => c }; } };
+    const m = env2(); let cur = { type: 'T', x: 0, y: 5, rot: 0 };
+    const game = { state: { current: cur, board: boardWith(2), paused: false, gameOver: false }, getCells: p => [[p.x, p.y], [p.x + 1, p.y], [p.x + 2, p.y]] };
+    m.env.game = () => game; if (hasWindow) window.game = game;
+    const a = A.createAudio(m.env); a.unlock(); await tick(); a.startGame(1); await tick();
+    const ctx = m.ctxs[0];
+    const n = (f) => played(ctx, f).length;
+    const lastMist = () => { const p = played(ctx, 'sfx_mist_puff'); return p[p.length - 1]; };
+    const plainLock = async () => { a.event('lock'); await micro(); await micro(); ctx.currentTime += 1; };
+    const hardLock = async (d) => { a.hardDrop(true); a.event('lock'); a.event('harddrop', d); a.hardDrop(false); await micro(); await micro(); ctx.currentTime += 1; };
+
+    if (hasWindow) {
+      // v3: mist replaces dust puff
+      setConcept('v3');
+      let d0 = n('sfx_dust_puff'), m0 = n('sfx_mist_puff');
+      cur = { type: 'T', x: 0, y: 5, rot: 0 }; game.state.current = cur;
+      await plainLock();
+      ok(n('sfx_mist_puff') === m0 + 1 && n('sfx_dust_puff') === d0, 'mist v3: a plain lock plays one mist_puff and no dust_puff');
+      let lm = lastMist();
+      ok(near(lm.to.gain.value, 0.42) && near(lm.playbackRate.value, 1.06), 'mist v3: plain lock gain 0.42, rate 1.06 (' + lm.to.gain.value + ', ' + lm.playbackRate.value + ')');
+      ok(lm.to.to && lm.to.to.pan && near(lm.to.to.pan.value, A.panForColumn(1)), 'mist v3: panned by column');
+      ok(lm.to.to.to === a.buses().sfxBus, 'mist v3: routing mist -> gain -> panner -> sfxBus');
+      ok(a.buses().sfxBus.to === a.buses().masterGain && a.buses().masterGain.to === a.buses().masterLimiter, 'mist v3: sfxBus -> master -> masterLimiter');
+      d0 = n('sfx_dust_puff'); m0 = n('sfx_mist_puff');
+      cur = { type: 'T', x: 7, y: 5, rot: 0 }; game.state.current = cur;
+      await hardLock(14);
+      lm = lastMist();
+      ok(n('sfx_mist_puff') === m0 + 1 && n('sfx_dust_puff') === d0, 'mist v3: a hard drop plays one mist_puff and no dust_puff');
+      ok(near(lm.to.gain.value, 0.92) && near(lm.playbackRate.value, 0.86), 'mist v3: 14-row hard drop gain 0.92, rate 0.86');
+      ok(lm.to.to.pan && near(lm.to.to.pan.value, A.panForColumn(8)), 'mist v3: hard drop panned by the locked piece column');
+      // cooldown 40 ms
+      m0 = n('sfx_mist_puff');
+      a.event('lock'); await micro(); await micro();
+      ctx.currentTime += 0.02; a.event('lock'); await micro(); await micro();
+      ok(n('sfx_mist_puff') === m0 + 1, 'mist: a second trigger within 40 ms is dropped by the cooldown');
+      ctx.currentTime += 0.03; a.event('lock'); await micro(); await micro();
+      ok(n('sfx_mist_puff') === m0 + 2, 'mist: a trigger after 40 ms plays');
+      ctx.currentTime += 1;
+      // 2 voices, steal oldest
+      const before = played(ctx, 'sfx_mist_puff').filter(s => s.stopped === null);
+      const started = [];
+      for (let i = 0; i < 3; i++) { a.event('lock'); await micro(); await micro(); started.push(lastMist()); ctx.currentTime += 0.05; }
+      ok(started[0].stopped !== null && started[1].stopped === null && started[2].stopped === null, 'mist: max 2 voices, the oldest is stolen by a third');
+      ctx.currentTime += 1;
+      // no immediate repeat across 4 takes
+      const seqT = [];
+      for (let i = 0; i < 24; i++) { a.event('lock'); await micro(); await micro(); seqT.push(lastMist().buffer.url.match(/mist_puff_0\d/)[0]); ctx.currentTime += 0.1; }
+      ok(seqT.every((v, i) => i === 0 || v !== seqT[i - 1]) && new Set(seqT).size >= 2, 'mist: takes never repeat back to back (' + seqT.join(',') + ')');
+      ctx.currentTime += 1;
+      // v1 / v2 keep dust puff
+      for (const c of ['v1', 'v2', 'current']) {
+        setConcept(c);
+        d0 = n('sfx_dust_puff'); m0 = n('sfx_mist_puff');
+        await plainLock(); await hardLock(8);
+        ok(n('sfx_dust_puff') === d0 + 2 && n('sfx_mist_puff') === m0, 'mist: concept ' + c + ' keeps dust_puff and plays no mist_puff');
+      }
+      setConcept(null);
+      d0 = n('sfx_dust_puff'); m0 = n('sfx_mist_puff');
+      await plainLock();
+      ok(n('sfx_dust_puff') === d0 + 1 && n('sfx_mist_puff') === m0, 'mist: without vdust.js landings keep dust_puff');
+      if (savedV === undefined) { try { delete window.LotrisVDust; } catch (e) {} } else window.LotrisVDust = savedV;
+    } else {
+      // node: no window, so vdust is absent; exercise the public hook directly
+      let m0 = n('sfx_mist_puff');
+      ok(a.playMistPuff(0, false, 0) && n('sfx_mist_puff') === m0 + 1 && near(lastMist().to.gain.value, 0.42) && near(lastMist().playbackRate.value, 1.06), 'mist: playMistPuff plain lock 0.42 / 1.06');
+      ctx.currentTime += 1;
+      a.playMistPuff(9, true, 20);
+      ok(near(lastMist().to.gain.value, 0.98) && near(lastMist().playbackRate.value, 0.84) && lastMist().to.to.pan && near(lastMist().to.to.pan.value, 0.3), 'mist: playMistPuff 20-row hard drop 0.98 / 0.84, pan +0.3');
+      ok(lastMist().to.to.to === a.buses().sfxBus, 'mist: routing mist -> gain -> panner -> sfxBus');
+      ctx.currentTime += 1;
+      m0 = n('sfx_mist_puff');
+      a.playMistPuff(4, false, 0); ctx.currentTime += 0.02; a.playMistPuff(4, false, 0);
+      ok(n('sfx_mist_puff') === m0 + 1, 'mist: a second trigger within 40 ms is dropped by the cooldown');
+      ctx.currentTime += 0.03; a.playMistPuff(4, false, 0);
+      ok(n('sfx_mist_puff') === m0 + 2, 'mist: a trigger after 40 ms plays');
+      ctx.currentTime += 1;
+      const started = [];
+      for (let i = 0; i < 3; i++) { a.playMistPuff(4, false, 0); started.push(lastMist()); ctx.currentTime += 0.05; }
+      ok(started[0].stopped !== null && started[1].stopped === null && started[2].stopped === null, 'mist: max 2 voices, the oldest is stolen by a third');
+      ctx.currentTime += 1;
+      const seqT = [];
+      for (let i = 0; i < 24; i++) { a.playMistPuff(4, false, 0); seqT.push(lastMist().buffer.url.match(/mist_puff_0\d/)[0]); ctx.currentTime += 0.1; }
+      ok(seqT.every((v, i) => i === 0 || v !== seqT[i - 1]) && new Set(seqT).size >= 2, 'mist: takes never repeat back to back (' + seqT.join(',') + ')');
+      const d0 = n('sfx_dust_puff'); m0 = n('sfx_mist_puff');
+      await plainLock();
+      ok(n('sfx_dust_puff') === d0 + 1 && n('sfx_mist_puff') === m0, 'mist: without vdust.js landings keep dust_puff');
+    }
+  }
+
+  // UI sounds, stage banner, JP sting
+  {
+    const m = env2(); const a = A.createAudio(m.env); a.unlock(); await tick();
+    const ctx = m.ctxs[0];
+    ok(a.ui('nav') && a.ui('select'), 'polish: ui nav/select play');
+    ctx.currentTime += 1; ok(a.ui('score') && played(ctx, 'sfx_score_switch').length === 1, 'polish: score switch plays sfx_score_switch');
+    ok(a.ui('nope') === false, 'polish: unknown ui kind is ignored');
+    a.startGame(1); await tick();
+    a.event('levelup', 2); a.event('stage', 2);
+    const sb = played(ctx, 'sfx_stage_banner');
+    ok(sb.length === 1 && near(sb[0].started.when, ctx.currentTime + 0.25), 'polish: stage banner sound is staggered +0.25 s after a level up');
+    ctx.currentTime += 2; a.event('stage', 3);
+    ok(played(ctx, 'sfx_stage_banner').length === 2 && near(played(ctx, 'sfx_stage_banner')[1].started.when, ctx.currentTime), 'polish: a lone stage banner plays at once');
+    a.setScore('B'); await tick(); await tick(); a.startGame(1); await tick();
+    a.event('gameover'); await tick();
+    ok(played(ctx, 'music_gameover_sting_jp').length === 1, 'polish: score B game over plays the JP sting');
+    a.setScore('C'); await tick(); await tick(); a.startGame(1); await tick();
+    a.event('gameover'); await tick();
+    ok(played(ctx, 'music_gameover_sting_jp').length === 2, 'polish: score C game over plays the JP sting');
+  }
+
+  // assets on disk, manifest, unified SFX rule, glue labels
+  if (typeof require === 'function') {
+    const fs = require('fs'), path = require('path');
+    const ids = [].concat(...Object.keys(A.SFX).map(k => A.SFX[k].files), [A.TENSION.warning, A.TENSION.critical, A.STING_JP]);
+    for (const id of ids) for (const ext of ['ogg', 'm4a']) { const f = path.join(__dirname, A.urlFor(id, ext)); ok(fs.existsSync(f) && fs.statSync(f).size > 500, 'polish file: ' + A.urlFor(id, ext) + ' exists'); }
+    const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'audio', 'manifest.json'), 'utf8'));
+    ok(man.scores.B.ids.sting === 'music_gameover_sting_jp' && man.scores.C.ids.sting === 'music_gameover_sting_jp', 'polish manifest: B and C sting ids');
+    for (const id of [A.TENSION.warning, A.TENSION.critical, A.STING_JP]) ok(man.music[id] && man.music[id].bytes.ogg === fs.statSync(path.join(__dirname, 'audio', 'music', id + '.ogg')).size, 'polish manifest: ' + id + ' listed with real size');
+    const gsrc = fs.readFileSync(path.join(__dirname, 'glue.js'), 'utf8');
+    ok(/s\.display/.test(gsrc), 'polish: glue.js shows the full Options track names');
+    const asrc = fs.readFileSync(path.join(__dirname, 'audio.js'), 'utf8');
+    ok(!/scoreId\s*===?\s*['"][BC]['"][^\n]*sfx_|levelSfx|sfxPalette|paletteFor/.test(asrc), 'polish: core SFX are unified (no per-level or per-score SFX palette)');
+    const lic = fs.readFileSync(path.join(__dirname, 'audio', 'LICENSES.md'), 'utf8');
+    ok(/Audio Polish Pack v2/.test(lic), 'polish: audio LICENSES.md covers pack v2');
+  }
 }
 
 console.log(`pass ${pass} fail ${fail}`);

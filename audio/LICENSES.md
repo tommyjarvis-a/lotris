@@ -14,3 +14,14 @@ All audio in this folder is **original work** made for Steven Moran's LoTris <3 
 The melody and harmony are original and do not quote the traditional "Korobeiniki" Tetris theme or any other existing tune.
 
 Tools (not shipped, only used to build): Python 3, NumPy (BSD), SciPy (BSD), pyloudnorm (MIT) and FFmpeg (LGPL/GPL, with libvorbis BSD-style and the native AAC encoder) for encoding. Tool licences don't attach to the output.
+
+
+## Audio Polish Pack v2 (2026-12-23, approved by Steven)
+
+Updated and added by Game Sound for LoTris <3: Score A v2 "Neon Heart" (music_game_L1..L4), Score C v2 "Neon Rain Alley" (music_scoreCjp_L1..L4), the tension loops music_tension_warning_loop and music_tension_critical_loop, the Japanese game-over sting music_gameover_sting_jp for Scores B and C, upgraded sfx_harddrop_01..03, sfx_lock_01..04 and sfx_softdrop_01..04, and new sfx_dust_puff_01..03, sfx_harddrop_beam, sfx_danger_release, sfx_stage_banner, sfx_menu_nav, sfx_menu_select and sfx_score_switch. Score B "Koi Pond Nocturne" is unchanged.
+
+All of these are original compositions, synthesis and mixes owned by Steven Moran. Score A and all sound effects use no third-party audio. Score C v2, the tension loops and the Japanese sting use only single notes from CC0 1.0 Public Domain libraries: VCSL (https://github.com/sgossner/VCSL) and VSCO 2 Community Edition (https://vis.versilstudios.com/vsco-community.html). No attribution is required; they are credited here anyway. No Pixabay, FreePD, Freesound, Sonniss, CC Sampling Plus or non-commercial material.
+
+Core gameplay sound effects are the same for every level and every music score.
+
+**Sumi-e Ink & Mist landing SFX (Concept 3), sfx_mist_puff_01..04:** 100% original procedural synthesis by Game Sound (2026-12-23), no samples used. Original, owned by Steven Moran. It is the one landing-mist layer for Concept 3 on every level and every music score.

@@ -65,7 +65,7 @@ The three-bar button in the top-left corner (48 px, clear of the board and the H
 
 ## Title options (v1.3.0)
 
-The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1 to 10), like NES Tetris. Tap a button, or use the arrow keys (left/right = level, up/down = score). Both choices are saved in localStorage (`lotris.options`). Since v1.3.1 all three scores are playable: **A** Neon Heart (the original synthwave theme), **B** Koi Pond Nocturne (90 BPM, C# minor, a melancholic rainy koi pond with koto, shakuhachi and taiko-style parts) and **C** Neon Rain Alley (125 BPM, E minor, a driving rainy Tokyo alley with shamisen-style riffs and taiko). B and C are the hiss-free v2 renders from Game Sound. They use the same four layers as A (level 1 = pads/bass + drums, level 2 adds the arps, level 3 and up the lead), loop seamlessly (0.5 s padded loops of 149.333 s and 153.6 s), sit at about -16 LUFS when all four layers play, and follow the same tempo rule (+3% per level, capped at 1.25). B and C have no separate title loop or game-over sting: on the title screen they loop their own pads/bass stem, and at game over the music simply stops while the game-over effect plays. **Lazy loading:** B and C are fetched only when you pick them (4.8 MB of ogg for B and 5.3 MB for C; the m4a files that Safari uses are 6.0 MB and 6.3 MB), never on a default load, so the first-load payload is unchanged. The scores table lives in audio.js (SCORES) and is mirrored in audio/manifest.json (scores); a test checks that they match and that every file exists. To add another score, put its files in audio/music, add their entries to audio/manifest.json and add an entry to SCORES.
+The title screen has a MUSIC select (scores A, B, C) and a START LEVEL select (1 to 10), like NES Tetris. Tap a button, or use the arrow keys (left/right = level, up/down = score). Both choices are saved in localStorage (`lotris.options`). Since v1.3.1 all three scores are playable: **A** Neon Heart (the original synthwave theme), **B** Koi Pond Nocturne (90 BPM, C# minor, a melancholic rainy koi pond with koto, shakuhachi and taiko-style parts) and **C** Neon Rain Alley (125 BPM, D Dorian, a driving rainy Tokyo alley with shamisen-style riffs and taiko). B and C are the hiss-free v2 renders from Game Sound. They use the same four layers as A (level 1 = pads/bass + drums, level 2 adds the arps, level 3 and up the lead), loop seamlessly (0.5 s padded loops of 149.333 s and 153.6 s), sit at about -16 LUFS when all four layers play, and follow the same tempo rule (+3% per level, capped at 1.25). B and C have no separate title loop or game-over sting: on the title screen they loop their own pads/bass stem, and at game over the music simply stops while the game-over effect plays. **Lazy loading:** B and C are fetched only when you pick them (4.8 MB of ogg for B and 5.3 MB for C; the m4a files that Safari uses are 6.0 MB and 6.3 MB), never on a default load, so the first-load payload is unchanged. The scores table lives in audio.js (SCORES) and is mirrored in audio/manifest.json (scores); a test checks that they match and that every file exists. To add another score, put its files in audio/music, add their entries to audio/manifest.json and add an entry to SCORES.
 
 ## Sound
 
@@ -86,6 +86,12 @@ To help diagnose graphics problems: `?nogl=1` forces the plain 2D look, and `?gl
 ## Phone layout
 
 On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel ratio 3) the page becomes a compact top bar (HOLD, score / lines / level, NEXT x3) above the largest well that fits, sized with 100dvh and the safe-area insets. On tablets in portrait (tested at 820x1180) the desktop layout shrinks the board so the side panels stay on screen. The desktop layout is unchanged. Canvases are sized in device pixels, so they stay crisp at DPR 3. Best scores are kept in the browser under the same key as before, so earlier high scores carry over.
+
+## Changes in v1.5.0
+
+- **Audio Polish Pack v2:** upgraded Score A "Neon Heart" and rebuilt Score C "Neon Rain Alley" (D Dorian, 125 BPM), tension loops for the warning and critical stack heights, a Japanese game-over sting for Scores B and C, upgraded hard-drop, lock and soft-drop sounds, and new dust puff, hard-drop beam, danger release, stage banner, menu and score-switch sounds. Line-clear sounds rise in pitch on consecutive clears (the first clear stays in key). Core gameplay sounds are the same on every level and every music score.
+- **VFX polish pass** (vfx-polish.js, vfx-polish.css).
+- **Volumetric landing dust** (vdust.js): the developer setting "Air cushion" picks the landing dust style. The default is Concept 3, Sumi-e Ink & Mist, which plays the custom sfx_mist_puff_01..04 landing sounds (instead of the dust puff) on every level and score. ?dust=v1, ?dust=v2, ?dust=v3 and ?dust=current select a style directly.
 
 ## Files
 
@@ -111,6 +117,9 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 | audio.js | createAudio(env): music and sound effects on the Web Audio API (ogg, m4a fallback for iOS), unlocks on the first tap or key press, title loop, 4 gameplay layers that stack by level and speed up 3% per level, game-over sting, 15 sound-effect events, mute and volume saved in localStorage, pauses when the tab is hidden |
 | audio/ | music (ogg + m4a) and sound effects (ogg + m4a), AUDIO_SPEC.md, manifest.json and the audio LICENSES.md |
 | glue.js | wires touch, effects, corner buttons, M key and the touch/keyboard help text |
+| dust.js | baseline landing dust |
+| vdust.js | volumetric landing dust (Concepts 1 to 3, default Concept 3) and its lens layer |
+| vfx-polish.js, vfx-polish.css | VFX polish pass |
 | mobile.css | phone layout, effect/overlay styles, corner buttons |
 | manifest.webmanifest | home-screen name and icons |
 | assets/ | tiles, line-clear beam and particles, backgrounds, frames, fonts, icons, wordmark (see LICENSES.md) |

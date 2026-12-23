@@ -16,11 +16,11 @@
    "master": "src/music/music_game_L1_pads_bass.wav",
    "seconds": 161.0,
    "loop": true,
-   "lufs": -20.7,
-   "truePeak_dBTP": -9.0,
+   "lufs": -20.67,
+   "truePeak_dBTP": -12.66,
    "bytes": {
-    "ogg": 1364585,
-    "m4a": 1651099
+    "ogg": 1323765,
+    "m4a": 1649369
    },
    "kbps": 80,
    "volume": 1.0,
@@ -30,9 +30,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7704000,
    "loopLengthSamples": 7680000,
-   "seamJump": 0.00246,
-   "p999Step": 0.01792,
-   "purpose": "Gameplay stem L1: pads + bass (always on in play)"
+   "seamJump": 0.00365,
+   "p999Step": 0.0251,
+   "purpose": "Gameplay stem L1: pads + bass (always on in play)",
+   "polishV2": "Score A v2 (Neon Heart v2) L1: brighter pads + punchier bass + consistent sidechain"
   },
   "music_game_L2_drums": {
    "files": [
@@ -42,11 +43,11 @@
    "master": "src/music/music_game_L2_drums.wav",
    "seconds": 161.0,
    "loop": true,
-   "lufs": -21.7,
-   "truePeak_dBTP": -8.65,
+   "lufs": -21.77,
+   "truePeak_dBTP": -12.01,
    "bytes": {
-    "ogg": 1392990,
-    "m4a": 1716761
+    "ogg": 1300023,
+    "m4a": 1774060
    },
    "kbps": 80,
    "volume": 1.0,
@@ -56,9 +57,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7704000,
    "loopLengthSamples": 7680000,
-   "seamJump": 0.00144,
-   "p999Step": 0.10184,
-   "purpose": "Gameplay stem L2: gated-reverb drums"
+   "seamJump": 0.00506,
+   "p999Step": 0.07437,
+   "purpose": "Gameplay stem L2: gated-reverb drums",
+   "polishV2": "Score A v2 (Neon Heart v2) L2: punchy drums + crisp hats/shaker from bar 1 + 8/16-bar fills"
   },
   "music_game_L3_arps": {
    "files": [
@@ -68,11 +70,11 @@
    "master": "src/music/music_game_L3_arps.wav",
    "seconds": 161.0,
    "loop": true,
-   "lufs": -24.2,
-   "truePeak_dBTP": -10.14,
+   "lufs": -24.31,
+   "truePeak_dBTP": -16.72,
    "bytes": {
-    "ogg": 1489910,
-    "m4a": 1656042
+    "ogg": 1444332,
+    "m4a": 1657810
    },
    "kbps": 80,
    "volume": 1.0,
@@ -82,9 +84,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7704000,
    "loopLengthSamples": 7680000,
-   "seamJump": 0.00165,
-   "p999Step": 0.03879,
-   "purpose": "Gameplay stem L3: 16th arps + ping-pong delay"
+   "seamJump": 0.0047,
+   "p999Step": 0.03765,
+   "purpose": "Gameplay stem L3: 16th arps + ping-pong delay",
+   "polishV2": "Score A v2 (Neon Heart v2) L3: synthwave arps + section-boundary ascending pickups"
   },
   "music_game_L4_lead": {
    "files": [
@@ -94,11 +97,11 @@
    "master": "src/music/music_game_L4_lead.wav",
    "seconds": 161.0,
    "loop": true,
-   "lufs": -21.2,
-   "truePeak_dBTP": -9.68,
+   "lufs": -21.35,
+   "truePeak_dBTP": -14.97,
    "bytes": {
-    "ogg": 1277472,
-    "m4a": 1536527
+    "ogg": 1291828,
+    "m4a": 1590424
    },
    "kbps": 80,
    "volume": 1.0,
@@ -108,9 +111,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7704000,
    "loopLengthSamples": 7680000,
-   "seamJump": 0.00138,
-   "p999Step": 0.04444,
-   "purpose": "Gameplay stem L4: lead melody (theme), harmony, octave doubles"
+   "seamJump": 0.00769,
+   "p999Step": 0.04626,
+   "purpose": "Gameplay stem L4: lead melody (theme), harmony, octave doubles",
+   "polishV2": "Score A v2 (Neon Heart v2) L4: iconic lead + harmony + chiptune/bell counter-melody & octave sparkle"
   },
   "music_game_full": {
    "files": [
@@ -282,11 +286,11 @@
    ],
    "seconds": 154.6,
    "loop": true,
-   "lufs": -20.6,
-   "truePeak_dBTP": -9.62,
+   "lufs": -20.18,
+   "truePeak_dBTP": -12.89,
    "bytes": {
-    "ogg": 1240685,
-    "m4a": 1583234
+    "ogg": 1276217,
+    "m4a": 1594607
    },
    "kbps": 80,
    "volume": 1.0,
@@ -296,7 +300,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7396800,
    "loopLengthSamples": 7372800,
-   "purpose": "Score C (Neon Rain Alley) stem L1: pads + bass (always on in play; also the title-screen loop)"
+   "purpose": "Score C (Neon Rain Alley) stem L1: pads + bass (always on in play; also the title-screen loop)",
+   "seamJump": 0.00188,
+   "p999Step": 0.04101,
+   "polishV2": "Score C v2 (Neon Rain Alley v2) L1: city-pop electric piano + rubbery synth bass"
   },
   "music_scoreCjp_L2_drums": {
    "files": [
@@ -305,11 +312,11 @@
    ],
    "seconds": 154.6,
    "loop": true,
-   "lufs": -21.6,
-   "truePeak_dBTP": -9.7,
+   "lufs": -22.02,
+   "truePeak_dBTP": -12.18,
    "bytes": {
-    "ogg": 1358494,
-    "m4a": 1589835
+    "ogg": 1408239,
+    "m4a": 1600059
    },
    "kbps": 80,
    "volume": 1.0,
@@ -319,7 +326,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7396800,
    "loopLengthSamples": 7372800,
-   "purpose": "Score C (Neon Rain Alley) stem L2: percussion (always on in play)"
+   "purpose": "Score C (Neon Rain Alley) stem L2: percussion (always on in play)",
+   "seamJump": 0.01515,
+   "p999Step": 0.03714,
+   "polishV2": "Score C v2 (Neon Rain Alley v2) L2: drier punchy taiko + urban night groove"
   },
   "music_scoreCjp_L3_arps": {
    "files": [
@@ -328,11 +338,11 @@
    ],
    "seconds": 154.6,
    "loop": true,
-   "lufs": -24.1,
-   "truePeak_dBTP": -12.78,
+   "lufs": -23.47,
+   "truePeak_dBTP": -15.14,
    "bytes": {
-    "ogg": 1463363,
-    "m4a": 1587854
+    "ogg": 1359719,
+    "m4a": 1497494
    },
    "kbps": 80,
    "volume": 1.0,
@@ -342,7 +352,10 @@
    "loopStartSample": 24000,
    "loopEndSample": 7396800,
    "loopLengthSamples": 7372800,
-   "purpose": "Score C (Neon Rain Alley) stem L3: koto / shamisen-style arps (from level 2)"
+   "purpose": "Score C (Neon Rain Alley) stem L3: koto / shamisen-style arps (from level 2)",
+   "seamJump": 0.00074,
+   "p999Step": 0.11099,
+   "polishV2": "Score C v2 (Neon Rain Alley v2) L3: driving syncopated shamisen riff + bright koto stabs"
   },
   "music_scoreCjp_L4_lead": {
    "files": [
@@ -351,11 +364,11 @@
    ],
    "seconds": 154.6,
    "loop": true,
-   "lufs": -21.1,
-   "truePeak_dBTP": -10.38,
+   "lufs": -21.29,
+   "truePeak_dBTP": -15.1,
    "bytes": {
-    "ogg": 1213632,
-    "m4a": 1513183
+    "ogg": 1266949,
+    "m4a": 1483328
    },
    "kbps": 80,
    "volume": 1.0,
@@ -365,7 +378,78 @@
    "loopStartSample": 24000,
    "loopEndSample": 7396800,
    "loopLengthSamples": 7372800,
-   "purpose": "Score C (Neon Rain Alley) stem L4: shakuhachi-style lead + fuller drums (from level 3)"
+   "purpose": "Score C (Neon Rain Alley) stem L4: shakuhachi-style lead + fuller drums (from level 3)",
+   "seamJump": 0.00528,
+   "p999Step": 0.05732,
+   "polishV2": "Score C v2 (Neon Rain Alley v2) L4: shakuhachi flute + city-pop bell lead + violin accents"
+  },
+  "music_tension_warning_loop": {
+   "files": [
+    "music/music_tension_warning_loop.ogg",
+    "music/music_tension_warning_loop.m4a"
+   ],
+   "seconds": 9.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 8.5,
+   "loopStartSample": 24000,
+   "loopEndSample": 408000,
+   "loopLengthSamples": 384000,
+   "lufs": -21.5,
+   "truePeak_dBTP": -6.24,
+   "bytes": {
+    "ogg": 24817,
+    "m4a": 70446
+   },
+   "kbps": 80,
+   "seamJump": 0.0,
+   "p999Step": 0.00474,
+   "hfNoiseFloor8k_dB": -239.58,
+   "purpose": "Dynamic stack tension Warning layer (row >= 13, exit <= 11): restrained 1.25 Hz heartbeat/sub pulse",
+   "license": "original + CC0 1.0 samples (VCSL / VSCO 2 CE) where sampled instruments are used; see LICENSES.md"
+  },
+  "music_tension_critical_loop": {
+   "files": [
+    "music/music_tension_critical_loop.ogg",
+    "music/music_tension_critical_loop.m4a"
+   ],
+   "seconds": 5.4444,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 4.944438,
+   "loopStartSample": 24000,
+   "loopEndSample": 237333,
+   "loopLengthSamples": 213333,
+   "lufs": -18.5,
+   "truePeak_dBTP": -4.37,
+   "bytes": {
+    "ogg": 27855,
+    "m4a": 61800
+   },
+   "kbps": 80,
+   "seamJump": 0.0,
+   "p999Step": 0.00832,
+   "hfNoiseFloor8k_dB": -105.49,
+   "purpose": "Dynamic stack tension Critical layer (row >= 17, exit <= 15): urgent 1.80 Hz heartbeat + taut percussion",
+   "license": "original + CC0 1.0 samples (VCSL / VSCO 2 CE) where sampled instruments are used; see LICENSES.md"
+  },
+  "music_gameover_sting_jp": {
+   "files": [
+    "music/music_gameover_sting_jp.ogg",
+    "music/music_gameover_sting_jp.m4a"
+   ],
+   "seconds": 3.35,
+   "loop": false,
+   "lufs": -16.5,
+   "truePeak_dBTP": -3.85,
+   "endSampleAbs": 0.0,
+   "bytes": {
+    "ogg": 30787,
+    "m4a": 42776
+   },
+   "kbps": 96,
+   "purpose": "Poignant Japanese koto + temple bell + string sigh game-over sting for Scores B & C",
+   "license": "original + CC0 1.0 samples (VCSL / VSCO 2 CE) where sampled instruments are used; see LICENSES.md"
   }
  },
  "sfx": {
@@ -506,54 +590,57 @@
    "variations": [
     {
      "file": "sfx_harddrop_01",
-     "seconds": 0.45,
-     "lufs": -20.0,
-     "truePeak_dBTP": -6.91,
+     "seconds": 0.42,
+     "lufs": -20.7,
+     "truePeak_dBTP": -1.15,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 2,
      "bytes": {
-      "ogg": 7791,
-      "m4a": 5358
+      "ogg": 8340,
+      "m4a": 6458
      },
      "files": [
       "sfx/sfx_harddrop_01.ogg",
       "sfx/sfx_harddrop_01.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_harddrop_02",
-     "seconds": 0.45,
+     "seconds": 0.42,
      "lufs": -20.0,
-     "truePeak_dBTP": -3.68,
+     "truePeak_dBTP": -1.15,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 2,
      "bytes": {
-      "ogg": 7704,
-      "m4a": 5344
+      "ogg": 8240,
+      "m4a": 6862
      },
      "files": [
       "sfx/sfx_harddrop_02.ogg",
       "sfx/sfx_harddrop_02.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_harddrop_03",
-     "seconds": 0.45,
-     "lufs": -20.0,
-     "truePeak_dBTP": -5.78,
+     "seconds": 0.42,
+     "lufs": -20.05,
+     "truePeak_dBTP": -1.15,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 2,
      "bytes": {
-      "ogg": 7836,
-      "m4a": 5344
+      "ogg": 7892,
+      "m4a": 5973
      },
      "files": [
       "sfx/sfx_harddrop_03.ogg",
       "sfx/sfx_harddrop_03.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     }
    ],
    "license": "original synthesis, owned by Steven Moran"
@@ -634,70 +721,74 @@
     {
      "file": "sfx_lock_01",
      "seconds": 0.13,
-     "lufs": -27.1,
-     "truePeak_dBTP": -8.65,
+     "lufs": -24.63,
+     "truePeak_dBTP": -2.92,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3912,
-      "m4a": 2339
+      "ogg": 4967,
+      "m4a": 2817
      },
      "files": [
       "sfx/sfx_lock_01.ogg",
       "sfx/sfx_lock_01.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_lock_02",
      "seconds": 0.13,
-     "lufs": -27.1,
-     "truePeak_dBTP": -8.25,
+     "lufs": -24.62,
+     "truePeak_dBTP": -2.73,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3931,
-      "m4a": 2104
+      "ogg": 4939,
+      "m4a": 2723
      },
      "files": [
       "sfx/sfx_lock_02.ogg",
       "sfx/sfx_lock_02.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_lock_03",
-     "seconds": 0.13,
-     "lufs": -27.1,
-     "truePeak_dBTP": -9.05,
+     "seconds": 0.128,
+     "lufs": -24.58,
+     "truePeak_dBTP": -3.0,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3897,
-      "m4a": 2062
+      "ogg": 4811,
+      "m4a": 2652
      },
      "files": [
       "sfx/sfx_lock_03.ogg",
       "sfx/sfx_lock_03.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_lock_04",
      "seconds": 0.13,
-     "lufs": -27.1,
-     "truePeak_dBTP": -7.99,
+     "lufs": -24.6,
+     "truePeak_dBTP": -3.92,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3936,
-      "m4a": 2176
+      "ogg": 4829,
+      "m4a": 2615
      },
      "files": [
       "sfx/sfx_lock_04.ogg",
       "sfx/sfx_lock_04.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     }
    ],
    "license": "original synthesis, owned by Steven Moran"
@@ -932,80 +1023,84 @@
    "purpose": "Soft drop step (Down key held)",
    "trigger": "index.html keydown arrowdown, only when g.softDrop() returns true",
    "rank": 12,
-   "volume": 0.8,
+   "volume": 0.75,
    "maxVoices": 1,
-   "cooldownSec": 0.045,
-   "randomPitchSemitones": 1.0,
-   "randomVolumeDb": 1.0,
+   "cooldownSec": 0.055,
+   "randomPitchSemitones": 0.8,
+   "randomVolumeDb": 0.8,
    "noImmediateRepeat": true,
    "variations": [
     {
      "file": "sfx_softdrop_01",
-     "seconds": 0.025,
-     "lufs": -36.9,
-     "truePeak_dBTP": -11.08,
+     "seconds": 0.018,
+     "lufs": -37.81,
+     "truePeak_dBTP": -11.2,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3586,
-      "m4a": 1261
+      "ogg": 4231,
+      "m4a": 1421
      },
      "files": [
       "sfx/sfx_softdrop_01.ogg",
       "sfx/sfx_softdrop_01.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_softdrop_02",
-     "seconds": 0.025,
-     "lufs": -36.9,
-     "truePeak_dBTP": -10.98,
+     "seconds": 0.018,
+     "lufs": -37.58,
+     "truePeak_dBTP": -10.71,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3587,
-      "m4a": 1263
+      "ogg": 4230,
+      "m4a": 1414
      },
      "files": [
       "sfx/sfx_softdrop_02.ogg",
       "sfx/sfx_softdrop_02.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_softdrop_03",
-     "seconds": 0.025,
-     "lufs": -36.5,
-     "truePeak_dBTP": -11.0,
+     "seconds": 0.018,
+     "lufs": -37.71,
+     "truePeak_dBTP": -10.86,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3596,
-      "m4a": 1257
+      "ogg": 4234,
+      "m4a": 1428
      },
      "files": [
       "sfx/sfx_softdrop_03.ogg",
       "sfx/sfx_softdrop_03.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     },
     {
      "file": "sfx_softdrop_04",
-     "seconds": 0.025,
-     "lufs": -36.6,
-     "truePeak_dBTP": -10.31,
+     "seconds": 0.018,
+     "lufs": -37.55,
+     "truePeak_dBTP": -10.25,
      "firstSample": 0.0,
      "lastSample": 0.0,
      "channels": 1,
      "bytes": {
-      "ogg": 3589,
-      "m4a": 1259
+      "ogg": 4235,
+      "m4a": 1427
      },
      "files": [
       "sfx/sfx_softdrop_04.ogg",
       "sfx/sfx_softdrop_04.m4a"
-     ]
+     ],
+     "polishV2": "upgraded in Audio Polish Pack v2"
     }
    ],
    "license": "original synthesis, owned by Steven Moran"
@@ -1067,6 +1162,289 @@
      "files": [
       "sfx/sfx_tetris.ogg",
       "sfx/sfx_tetris.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "harddrop_beam": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.8,
+   "maxVoices": 2,
+   "cooldownSec": 0.05,
+   "randomPitchSemitones": 0.6,
+   "randomVolumeDb": 0.8,
+   "variations": [
+    {
+     "file": "sfx_harddrop_beam",
+     "seconds": 0.17,
+     "lufs": -22.51,
+     "truePeak_dBTP": -9.21,
+     "channels": 2,
+     "bytes": {
+      "ogg": 5679,
+      "m4a": 3022
+     },
+     "files": [
+      "sfx/sfx_harddrop_beam.ogg",
+      "sfx/sfx_harddrop_beam.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "dust_puff": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.55,
+   "maxVoices": 2,
+   "cooldownSec": 0.05,
+   "randomPitchSemitones": 1.0,
+   "randomVolumeDb": 1.0,
+   "variations": [
+    {
+     "file": "sfx_dust_puff_01",
+     "seconds": 0.15,
+     "lufs": -31.5,
+     "truePeak_dBTP": -13.82,
+     "channels": 1,
+     "bytes": {
+      "ogg": 5303,
+      "m4a": 2946
+     },
+     "files": [
+      "sfx/sfx_dust_puff_01.ogg",
+      "sfx/sfx_dust_puff_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_dust_puff_02",
+     "seconds": 0.15,
+     "lufs": -31.5,
+     "truePeak_dBTP": -14.76,
+     "channels": 1,
+     "bytes": {
+      "ogg": 5354,
+      "m4a": 2945
+     },
+     "files": [
+      "sfx/sfx_dust_puff_02.ogg",
+      "sfx/sfx_dust_puff_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_dust_puff_03",
+     "seconds": 0.15,
+     "lufs": -31.5,
+     "truePeak_dBTP": -13.9,
+     "channels": 1,
+     "bytes": {
+      "ogg": 5290,
+      "m4a": 2976
+     },
+     "files": [
+      "sfx/sfx_dust_puff_03.ogg",
+      "sfx/sfx_dust_puff_03.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "danger_release": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.95,
+   "maxVoices": 1,
+   "cooldownSec": 0.4,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "variations": [
+    {
+     "file": "sfx_danger_release",
+     "seconds": 0.56,
+     "lufs": -20.5,
+     "truePeak_dBTP": -8.06,
+     "channels": 2,
+     "bytes": {
+      "ogg": 10303,
+      "m4a": 7784
+     },
+     "files": [
+      "sfx/sfx_danger_release.ogg",
+      "sfx/sfx_danger_release.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "stage_banner": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.85,
+   "maxVoices": 1,
+   "cooldownSec": 0.5,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "variations": [
+    {
+     "file": "sfx_stage_banner",
+     "seconds": 0.68,
+     "lufs": -21.0,
+     "truePeak_dBTP": -9.41,
+     "channels": 2,
+     "bytes": {
+      "ogg": 11380,
+      "m4a": 9082
+     },
+     "files": [
+      "sfx/sfx_stage_banner.ogg",
+      "sfx/sfx_stage_banner.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "menu_nav": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.75,
+   "maxVoices": 2,
+   "cooldownSec": 0.04,
+   "randomPitchSemitones": 0.5,
+   "randomVolumeDb": 0.5,
+   "variations": [
+    {
+     "file": "sfx_menu_nav",
+     "seconds": 0.065,
+     "lufs": -29.17,
+     "truePeak_dBTP": -10.04,
+     "channels": 1,
+     "bytes": {
+      "ogg": 4474,
+      "m4a": 1957
+     },
+     "files": [
+      "sfx/sfx_menu_nav.ogg",
+      "sfx/sfx_menu_nav.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "menu_select": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.85,
+   "maxVoices": 2,
+   "cooldownSec": 0.06,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "variations": [
+    {
+     "file": "sfx_menu_select",
+     "seconds": 0.15,
+     "lufs": -25.03,
+     "truePeak_dBTP": -11.84,
+     "channels": 2,
+     "bytes": {
+      "ogg": 5750,
+      "m4a": 2675
+     },
+     "files": [
+      "sfx/sfx_menu_select.ogg",
+      "sfx/sfx_menu_select.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "score_switch": {
+   "purpose": "Audio Polish Pack v2",
+   "volume": 0.9,
+   "maxVoices": 1,
+   "cooldownSec": 0.08,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "variations": [
+    {
+     "file": "sfx_score_switch",
+     "seconds": 0.23,
+     "lufs": -24.04,
+     "truePeak_dBTP": -8.67,
+     "channels": 2,
+     "bytes": {
+      "ogg": 6432,
+      "m4a": 3754
+     },
+     "files": [
+      "sfx/sfx_score_switch.ogg",
+      "sfx/sfx_score_switch.m4a"
+     ]
+    }
+   ],
+   "license": "original synthesis, owned by Steven Moran"
+  },
+  "mist_puff": {
+   "purpose": "Sumi-e Ink & Mist landing SFX for volumetric dust Concept 3 (v3); replaces dust_puff and the vdust v3 procedural cue while v3 is active. Unified across every level and score.",
+   "volume": 1.0,
+   "maxVoices": 2,
+   "cooldownSec": 0.04,
+   "randomPitchSemitones": 0,
+   "randomVolumeDb": 0,
+   "variations": [
+    {
+     "file": "sfx_mist_puff_01",
+     "seconds": 0.5,
+     "lufs": -25.5,
+     "truePeak_dBTP": -11.78,
+     "channels": 2,
+     "bytes": {
+      "ogg": 8203,
+      "m4a": 6628
+     },
+     "files": [
+      "sfx/sfx_mist_puff_01.ogg",
+      "sfx/sfx_mist_puff_01.m4a"
+     ]
+    },
+    {
+     "file": "sfx_mist_puff_02",
+     "seconds": 0.48,
+     "lufs": -25.5,
+     "truePeak_dBTP": -11.39,
+     "channels": 2,
+     "bytes": {
+      "ogg": 8056,
+      "m4a": 6399
+     },
+     "files": [
+      "sfx/sfx_mist_puff_02.ogg",
+      "sfx/sfx_mist_puff_02.m4a"
+     ]
+    },
+    {
+     "file": "sfx_mist_puff_03",
+     "seconds": 0.55,
+     "lufs": -25.5,
+     "truePeak_dBTP": -12.3,
+     "channels": 2,
+     "bytes": {
+      "ogg": 8667,
+      "m4a": 7352
+     },
+     "files": [
+      "sfx/sfx_mist_puff_03.ogg",
+      "sfx/sfx_mist_puff_03.m4a"
+     ]
+    },
+    {
+     "file": "sfx_mist_puff_04",
+     "seconds": 0.58,
+     "lufs": -25.5,
+     "truePeak_dBTP": -11.42,
+     "channels": 2,
+     "bytes": {
+      "ogg": 8943,
+      "m4a": 7691
+     },
+     "files": [
+      "sfx/sfx_mist_puff_04.ogg",
+      "sfx/sfx_mist_puff_04.m4a"
      ]
     }
    ],
@@ -1238,7 +1616,8 @@
     "gameLoop": 160,
     "titleLoop": 40
    },
-   "name": "Neon Heart"
+   "name": "Neon Heart",
+   "display": "A — Neon Heart"
   },
   "B": {
    "name": "Koi Pond Nocturne",
@@ -1251,11 +1630,12 @@
      "music_scoreBjp_L3_arps",
      "music_scoreBjp_L4_lead"
     ],
-    "sting": null,
+    "sting": "music_gameover_sting_jp",
     "gameLoop": 149.33333333333334,
     "titleLoop": 149.33333333333334
    },
-   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; no game-over sting (the sfx_gameover effect still plays). Lazy-loaded: fetched only when this score is picked."
+   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; . Lazy-loaded: fetched only when this score is picked. Audio Polish v2: game over plays music_gameover_sting_jp.",
+   "display": "B — Koi Pond Nocturne"
   },
   "C": {
    "name": "Neon Rain Alley",
@@ -1268,11 +1648,12 @@
      "music_scoreCjp_L3_arps",
      "music_scoreCjp_L4_lead"
     ],
-    "sting": null,
+    "sting": "music_gameover_sting_jp",
     "gameLoop": 153.6,
     "titleLoop": 153.6
    },
-   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; no game-over sting (the sfx_gameover effect still plays). Lazy-loaded: fetched only when this score is picked."
+   "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; . Lazy-loaded: fetched only when this score is picked. Audio Polish v2: game over plays music_gameover_sting_jp.",
+   "display": "C — Neon Rain Alley"
   }
  },
  "decoderOffsetsSamples": {
@@ -1280,5 +1661,77 @@
   "music_game_full.m4a": 0,
   "music_title_loop.ogg": 0,
   "music_title_loop.m4a": 0
+ },
+ "polishV2": {
+  "pack": "Audio Polish Pack v2 (approved by Steven 2026-12-23)",
+  "masterLimiter": {
+   "threshold": -1.5,
+   "knee": 3.0,
+   "ratio": 12.0,
+   "attack": 0.002,
+   "release": 0.08
+  },
+  "ducking": {
+   "tetris": {
+    "depthDb": -5.0,
+    "gain": 0.562,
+    "attack": 0.02,
+    "hold": 0.26,
+    "release": 0.32
+   },
+   "levelup": {
+    "depthDb": -4.5,
+    "gain": 0.596,
+    "attack": 0.025,
+    "hold": 0.3,
+    "release": 0.35
+   },
+   "gameover": {
+    "depthDb": -6.0,
+    "gain": 0.501,
+    "attack": 0.03,
+    "hold": 0.4,
+    "release": 0.4
+   }
+  },
+  "danger": {
+   "thresholds": {
+    "warning": {
+     "enterRow": 13,
+     "exitRow": 11,
+     "lpfHz": 6000,
+     "musicDip_dB": -2.0,
+     "loopId": "music_tension_warning_loop"
+    },
+    "critical": {
+     "enterRow": 17,
+     "exitRow": 15,
+     "lpfHz": 3000,
+     "musicDip_dB": -3.0,
+     "loopId": "music_tension_critical_loop"
+    },
+    "releaseSfx": "sfx_danger_release"
+   }
+  },
+  "pan": "max(-0.3, min(0.3, ((x - 4.5) / 4.5) * 0.3))",
+  "unifiedSfx": "All core gameplay SFX are unified across every level and music score; stage-specific flavour only on light stage transitions (stage_banner)."
+ },
+ "sumiMist": {
+  "concept": "v3 / Concept 3 - Sumi-e Ink & Mist",
+  "event": "mist_puff",
+  "files": [
+   "sfx_mist_puff_01",
+   "sfx_mist_puff_02",
+   "sfx_mist_puff_03",
+   "sfx_mist_puff_04"
+  ],
+  "replaces": [
+   "vdust.js procedural v3 cue (scheduleCue ci===2)",
+   "sfx_dust_puff_01..03 (while Concept 3 active)"
+  ],
+  "routing": "sfxBus -> masterLimiter, StereoPanner by column x (+/-0.3)",
+  "status": "Staged for Steven approval before wiring",
+  "qa": "qa/sumi_mist_qa.json",
+  "license": "100% original synthesis, no samples"
  }
 }

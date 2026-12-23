@@ -178,3 +178,7 @@ body[data-overlay="gameover"] #pauseBtn {
   opacity: 0.75;
   text-transform: none;
 }
+
+/* Audio Polish v2: the music score buttons show full titles ("A — Neon Heart" ...); stack them so the names fit on phones */
+#scoreSelect { flex-direction: column; align-items: stretch; }
+#scoreSelect .opt { white-space: nowrap; letter-spacing: .04em; }

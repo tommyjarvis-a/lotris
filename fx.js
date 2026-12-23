@@ -127,6 +127,7 @@ function createFx(canvas, opts) {
     }
     if (rows.length === 4) {
       shake = { t: 0 };
+      if (!(typeof window !== 'undefined' && window.LotrisVfxPolish && window.LotrisVfxPolish.replacesClears())) {   // vfx-polish: off-board callout replaces the centre TETRIS!
       opts.textEl.style.transition = 'none';
       opts.textEl.textContent = 'TETRIS!';
       opts.textEl.style.opacity = '1';
@@ -136,6 +137,7 @@ function createFx(canvas, opts) {
         opts.textEl.style.opacity = '0';
         opts.textEl.style.transform = 'translate(-50%,-50%) scale(1)';
       }, 900);
+      }
     }
     if (!raf) {
       last = performance.now();
@@ -254,7 +256,7 @@ function createFx(canvas, opts) {
     ctx.clearRect(0, 0, cell * 10, cell * 20);
     for (let anim of anims) {
       for (let i = 0; i < anim.rows.length; i++) {
-        drawBeam(anim, i);
+        if (!(typeof window !== 'undefined' && window.LotrisVfxPolish && window.LotrisVfxPolish.replacesClears())) drawBeam(anim, i);   // vfx-polish: tinted filaments replace the white beams
       }
     }
     for (let f of flashes) {
