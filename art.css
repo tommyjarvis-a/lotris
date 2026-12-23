@@ -1,15 +1,15 @@
 /* LoTris <3 art pass styling (fonts, background, frame, panels). Loaded after mobile.css. */
-@font-face { font-family: 'Orbitron'; src: url('assets/fonts/Orbitron-VariableFont_wght.ttf?v=1.5.0') format('truetype'); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: 'Oxanium'; src: url('assets/fonts/Oxanium-VariableFont_wght.ttf?v=1.5.0') format('truetype'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Orbitron'; src: url('assets/fonts/Orbitron-VariableFont_wght.ttf?v=1.6.0') format('truetype'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Oxanium'; src: url('assets/fonts/Oxanium-VariableFont_wght.ttf?v=1.6.0') format('truetype'); font-weight: 200 800; font-display: swap; }
 body { background: #05040e; font-family: 'Oxanium', monospace; }   /* v1.4.1: the old painted backgrounds (assets/bg) are gone: the animated backdrop (backgrounds.js) replaced them */
 body::before, body::after { display: none; }
 .well {
   border: 0; border-radius: 0; background: transparent; overflow: visible;
-  border-image: url('assets/frame/well_frame_9slice@3x.png?v=1.5.0') 96 fill / 32px / 18px stretch;
+  border-image: url('assets/frame/well_frame_9slice@3x.png?v=1.6.0') 96 fill / 32px / 18px stretch;
 }
 .panel {
   border: 0; border-radius: 0; background: transparent;
-  border-image: url('assets/frame/panel_9slice@3x.png?v=1.5.0') 72 fill / 24px / 8px stretch;
+  border-image: url('assets/frame/panel_9slice@3x.png?v=1.6.0') 72 fill / 24px / 8px stretch;
 }
 .panel label {
   font-family: 'Oxanium', monospace; font-weight: 700; font-size: 0.72em; letter-spacing: 0.28em;

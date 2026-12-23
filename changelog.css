@@ -1,0 +1,50 @@
+/* LoTris <3 What's New card (first-launch changelog). Uses the title-screen tokens from title.css
+   (--ink, --panel-fill-opacity, --tv-pink, --tv-cyan, --tv-text) and the .tv-btn / .tv-h look. */
+.wn-layer {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 16px);
+  box-sizing: border-box;
+  background: rgba(3, 2, 12, 0.72);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  text-transform: none; letter-spacing: normal; font-size: 16px;
+}
+.wn-layer[hidden] { display: none; }
+.wn-card {
+  box-sizing: border-box; width: min(440px, 94vw); max-height: 100%;
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  padding: 18px 16px 16px; border-radius: 16px; border: 2px solid rgba(46,232,255,.7);
+  background: linear-gradient(180deg, rgba(var(--ink, 9, 7, 25), 0.94), rgba(var(--ink, 9, 7, 25), 0.9));
+  box-shadow: 0 0 22px rgba(46,232,255,.38), 0 0 46px rgba(255,79,163,.18), inset 0 0 22px rgba(46,232,255,.10);
+  color: var(--tv-text, #e9f6ff); text-align: left;
+  animation: wn-in .22s ease-out;
+}
+@keyframes wn-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wn-card { animation: none; } }
+.wn-h {
+  margin: 0; text-align: center; font-family: 'Oxanium', 'Orbitron', monospace; font-weight: 700; font-size: 1.28em;
+  letter-spacing: .26em; text-indent: .26em; color: #ffb0d6; text-shadow: 0 0 8px rgba(255,79,163,.9), 0 0 22px rgba(255,42,109,.5);
+}
+.wn-h small { display: block; font-family: 'DotGothic16', 'Noto Sans CJK JP', sans-serif; font-weight: 400; font-size: .5em; letter-spacing: .3em; color: var(--tv-cyan, #2ee8ff); text-shadow: 0 0 8px rgba(46,232,255,.8); margin-top: 3px; }
+.wn-ver { margin: -4px 0 0; text-align: center; font-family: 'Oxanium', monospace; font-weight: 600; font-size: .72em; letter-spacing: .16em; color: var(--tv-cyan, #2ee8ff); text-shadow: 0 0 6px rgba(46,232,255,.6); }
+.wn-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; padding: 0 4px; }
+.wn-sec { margin: 10px 0 6px; font-family: 'Oxanium', monospace; font-weight: 600; font-size: .64em; letter-spacing: .3em; text-transform: uppercase; color: var(--tv-cyan, #2ee8ff); text-shadow: 0 0 6px rgba(46,232,255,.7); }
+.wn-body > .wn-sec:first-child { margin-top: 2px; }
+.wn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.wn-list li { position: relative; padding-left: 18px; font-family: 'Oxanium', monospace; font-weight: 500; font-size: .8em; line-height: 1.38; color: rgba(233,246,255,.9); }
+.wn-list li::before { content: '\2665'; position: absolute; left: 0; top: 0; color: var(--tv-pink, #ff4fa3); font-size: .85em; text-shadow: 0 0 6px rgba(255,79,163,.7); }
+.wn-empty { margin: 8px 0; text-align: center; font-family: 'Oxanium', monospace; font-size: .8em; }
+.wn-older { margin-top: 14px; border-top: 1px dashed rgba(46,232,255,.35); padding-top: 4px; }
+.wn-older summary {
+  list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: 'Oxanium', monospace; font-weight: 600; font-size: .64em; letter-spacing: .26em; color: var(--tv-cyan, #2ee8ff);
+  -webkit-tap-highlight-color: transparent;
+}
+.wn-older summary::-webkit-details-marker { display: none; }
+.wn-older summary::after { content: '\25BE'; letter-spacing: 0; }
+.wn-older[open] summary::after { content: '\25B4'; }
+.wn-oldver { margin: 6px 0 2px; font-family: 'Oxanium', monospace; font-weight: 700; font-size: .8em; letter-spacing: .12em; color: #ffb0d6; text-shadow: 0 0 8px rgba(255,79,163,.6); }
+.wn-old .wn-sec { margin-top: 6px; }
+.wn-close { width: 100% !important; min-height: 48px; margin-top: 4px; flex: 0 0 auto; }
+.wn-close:focus-visible { outline: none; }
+.wn-about-btn { margin-top: 0; }
