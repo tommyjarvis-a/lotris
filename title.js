@@ -1,24 +1,157 @@
-/* LoTris title v2 (mockup): title / options / how-to-play / credits views, plus the light rain + falling blocks canvas.
-   Loaded after glue.js. It reuses the existing globals (audio, startGame, LotrisMenu) and the existing option elements, so settings keep their storage. */
+/* LoTris title screen v1.7.0 — Concept 05C Holiday Console Monolith (St. Petersburg Winter).
+   Handles title / worlds / options / how-to-play / about / credits views, live BEST & mute sync,
+   and the falling snow + frosted-glass tetromino sky canvas. Loaded after glue.js. */
 (function () {
   'use strict';
   const ov = document.getElementById('startOverlay');
   const cv = document.getElementById('tvFx');
   if (!ov || !cv) return;
+
   const views = {};
   ov.querySelectorAll('.tv-view').forEach(function (el) { views[el.dataset.v] = el; });
   const reduceMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   /* ---------------- views + keyboard/touch navigation ---------------- */
-  let view = 'title', cur = 0, kbd = false;
+  let view = 'title', cur = 0, kbd = false, howtoReturn = 'title';
   const $ = function (id) { return document.getElementById(id); };
   const musicVol = $('tvMusicVol'), sfxVol = $('tvSfxVol'), musicOut = $('tvMusicVolOut'), sfxOut = $('tvSfxVolOut');
   const verEl = $('tvVersion');
-  if (verEl && typeof LOTRIS_VERSION !== 'undefined') verEl.textContent = 'LoTris <3  v' + LOTRIS_VERSION;
+  const titleVerTag = $('titleVerTag');
+  const titleBestEl = $('titleBest');
+  const muteBtn = $('titleMuteBtn');
+  const topbar = ov.querySelector('.tv-topbar');
+  const worldsGrid = $('worldsGrid');
+  const worldsAutoBtn = $('worldsAutoBtn');
+  const worldsBadge = $('titleWorldsBadge');
+
+  if (typeof LOTRIS_VERSION !== 'undefined') {
+    if (verEl) verEl.textContent = 'LoTris <3  v' + LOTRIS_VERSION;
+    if (titleVerTag) titleVerTag.textContent = 'v' + LOTRIS_VERSION;
+  }
+
+  /* ---- Live BEST score sync ---- */
+  function syncBest(val) {
+    if (!titleBestEl) return;
+    let n = Number(val);
+    if (!isFinite(n)) {
+      try { n = Number(localStorage.getItem('neonstack.best') || 0); } catch (e) { n = 0; }
+    }
+    if (!isFinite(n) || n < 0) n = 0;
+    titleBestEl.textContent = Math.floor(n).toLocaleString();
+  }
+  window.lotrisTitleSyncBest = syncBest;
+  syncBest();
+
+  /* ---- Live mute button sync ---- */
+  function syncMute(muted) {
+    if (!muteBtn) return;
+    let m = muted;
+    if (typeof m !== 'boolean') {
+      try { m = !!(typeof audio !== 'undefined' && audio.isMuted && audio.isMuted()); } catch (e) { m = false; }
+    }
+    muteBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', m ? 'Unmute audio' : 'Mute audio');
+  }
+  window.lotrisTitleSyncMute = syncMute;
+  syncMute();
+
+  if (topbar) {
+    topbar.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+  if (muteBtn) {
+    muteBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      try {
+        if (typeof audio !== 'undefined' && audio.toggleMute) {
+          const m = audio.toggleMute();
+          syncMute(m);
+        }
+      } catch (err) {}
+    });
+  }
+
+  /* ---- 30 Worlds picker sync ---- */
+  function syncWorldsSelection() {
+    if (!worldsGrid && !worldsAutoBtn) return;
+    const mode = (typeof LotrisBG !== 'undefined' && LotrisBG.getMode) ? LotrisBG.getMode() : 'auto';
+    if (worldsAutoBtn) {
+      const isAuto = mode === 'auto';
+      worldsAutoBtn.classList.toggle('on', isAuto);
+      worldsAutoBtn.setAttribute('aria-pressed', isAuto ? 'true' : 'false');
+    }
+    if (worldsGrid) {
+      worldsGrid.querySelectorAll('.tv-world-card').forEach(function (card) {
+        const on = card.dataset.world === mode;
+        card.classList.toggle('on', on);
+        card.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    const bgSelect = $('bgSelect');
+    if (bgSelect && bgSelect.value !== mode) bgSelect.value = mode;
+  }
+
+  function selectWorld(id) {
+    if (typeof LotrisBG !== 'undefined' && LotrisBG.setMode) {
+      LotrisBG.setMode(id);
+    }
+    syncWorldsSelection();
+  }
+
+  function buildWorldsList() {
+    if (!worldsGrid || typeof LotrisBG === 'undefined' || !LotrisBG.list) return;
+    const list = LotrisBG.list();
+    if (worldsBadge) worldsBadge.textContent = String(list.length);
+    worldsGrid.textContent = '';
+    list.forEach(function (scene, idx) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tv-world-card';
+      btn.dataset.world = scene.id;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', 'false');
+
+      const sw = document.createElement('span');
+      sw.className = 'tv-world-swatch';
+      const col = (scene.palette && (scene.palette.accent || scene.palette.primary)) || '#2ee8ff';
+      sw.style.background = col;
+      sw.style.color = col;
+
+      const num = document.createElement('span');
+      num.className = 'tv-world-num';
+      num.textContent = String(idx + 1).padStart(2, '0');
+
+      const nm = document.createElement('span');
+      nm.className = 'tv-world-name';
+      nm.textContent = scene.name;
+
+      btn.appendChild(sw);
+      btn.appendChild(num);
+      btn.appendChild(nm);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectWorld(scene.id);
+      });
+      worldsGrid.appendChild(btn);
+    });
+    syncWorldsSelection();
+  }
+
+  if (worldsAutoBtn) {
+    worldsAutoBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      selectWorld('auto');
+    });
+  }
+  const bgSelectEl = $('bgSelect');
+  if (bgSelectEl) {
+    bgSelectEl.addEventListener('change', function () { syncWorldsSelection(); });
+  }
+  buildWorldsList();
 
   function items() {
     switch (view) {
-      case 'title': return Array.from(views.title.querySelectorAll('.tv-btn'));
+      case 'title': return Array.from(views.title.querySelectorAll('.tv-menu .tv-btn'));
+      case 'worlds': return [worldsAutoBtn, views.worlds.querySelector('[data-act=back]')].filter(Boolean);
       case 'options': return [$('scoreSelect'), $('levelSelect'), $('bgSelect'), musicVol, sfxVol, $('perfBg'), $('perfFx'), views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=about]'), views.options.querySelector('[data-act=back]')].filter(Boolean);
       case 'about': return [views.about.querySelector('[data-act=back]')];
       default: return [views[view].querySelector('[data-act=back]')];
@@ -44,23 +177,32 @@
     } catch (e) {}
   }
   function setView(v) {
+    if (!views[v]) return;
+    if (v === 'howto') howtoReturn = (view === 'options') ? 'options' : 'title';
     view = v; cur = 0; kbd = false;
     ov.dataset.view = v;
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== v; });
     if (v === 'options') syncSliders();
+    if (v === 'worlds') {
+      if (worldsGrid && !worldsGrid.children.length) buildWorldsList();
+      syncWorldsSelection();
+    }
+    if (v === 'title') { syncBest(); syncMute(); }
     paintCursor();
-    update();   // v1.4.1 (L-2): the drifting blocks and rain belong to the title view only: stop them (and clear the canvas) behind the see-through panels
+    update();
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
   }
-  function back() { setView(view === 'howto' || view === 'about' ? 'options' : 'title'); }
+  function back() {
+    if (view === 'howto') setView(howtoReturn);
+    else if (view === 'about') setView('options');
+    else setView('title');
+  }
   function act(name) {
     if (name === 'start') startGame();
     else if (name === 'back') back();
     else setView(name);
   }
 
-  // Buttons with data-act act here. Sub screens swallow every click, so a tap on them never reaches the old
-  // "tap anywhere on the overlay to start" listener; on the title view only the menu buttons are swallowed.
   Object.keys(views).forEach(function (name) {
     views[name].addEventListener('click', function (e) {
       const btn = e.target.closest ? e.target.closest('[data-act]') : null;
@@ -69,9 +211,8 @@
     });
   });
 
-  // sliders: same audio calls and storage as the pause menu sliders
-  musicVol.addEventListener('input', function () { audio.setMusicVolume(Number(musicVol.value) / 100); musicOut.textContent = musicVol.value; });
-  sfxVol.addEventListener('input', function () { audio.setSfxVolume(Number(sfxVol.value) / 100); sfxOut.textContent = sfxVol.value; });
+  if (musicVol) musicVol.addEventListener('input', function () { audio.setMusicVolume(Number(musicVol.value) / 100); musicOut.textContent = musicVol.value; });
+  if (sfxVol) sfxVol.addEventListener('input', function () { audio.setSfxVolume(Number(sfxVol.value) / 100); sfxOut.textContent = sfxVol.value; });
 
   function stepGroup(group, delta) {
     const btns = Array.from(group.querySelectorAll('.opt'));
@@ -81,10 +222,9 @@
     const wrap = group.id === 'scoreSelect';
     let n = i + delta;
     n = wrap ? (n + btns.length) % btns.length : Math.max(0, Math.min(btns.length - 1, n));
-    if (n !== i) btns[n].click();   // the existing glue.js click handler saves the option and re-renders
+    if (n !== i) btns[n].click();
   }
 
-  // glue.js calls this for every key on the title screen; return true to say "handled"
   window.lotrisTitleKey = function (key) {
     const k = key.length === 1 ? key.toLowerCase() : key;
     const list = items();
@@ -99,14 +239,14 @@
       case 'ArrowLeft': case 'a': case 'ArrowRight': case 'd': {
         const d = (k === 'ArrowLeft' || k === 'a') ? -1 : 1;
         const it = list[cur];
-        if ((view === 'options' || view === 'dev') && it) {
+        if (view === 'options' && it) {
           kbd = true;
           if (it.classList && it.classList.contains('opt-group')) stepGroup(it, d);
           else if (it.type === 'range') {
-            const lo = Number(it.min), hi = Number(it.max), st = (it.id === 'tvMusicVol' || it.id === 'tvSfxVol') ? 5 : (Number(it.step) || 1);   // volume sliders keep their +-5; the developer sliders step by their own step
+            const lo = Number(it.min), hi = Number(it.max), st = (it.id === 'tvMusicVol' || it.id === 'tvSfxVol') ? 5 : (Number(it.step) || 1);
             it.value = String(Math.max(lo, Math.min(hi, Number(it.value) + d * st)));
             it.dispatchEvent(new Event('input', { bubbles: true }));
-          } else if (it.classList && it.classList.contains('tv-switch')) it.click();   // switches toggle (or cycle, like Spawn) on Left / Right
+          } else if (it.classList && it.classList.contains('tv-switch')) it.click();
           paintCursor();
         }
         return true;
@@ -114,7 +254,7 @@
       case 'Enter': case ' ': {
         const it = list[cur];
         if (it && it.dataset && it.dataset.act) { act(it.dataset.act); return true; }
-        if (it && it.tagName === 'BUTTON' && view !== 'title') { it.click(); return true; }   // a switch, the version number, Reset, Copy
+        if (it && it.tagName === 'BUTTON' && view !== 'title') { it.click(); return true; }
         if (view === 'title') { startGame(); return true; }
         return true;
       }
@@ -123,222 +263,237 @@
     }
   };
 
-  /* ---------------- rain + falling blocks + puddle ripples ---------------- */
+  /* ---------------- St. Petersburg Winter sky: falling snow + frosted-glass tetrominoes ---------------- */
   const ctx = cv.getContext('2d');
-  const sheet = new Image();
-  let sheetOk = false;
-  const SPR = [[0, 0, 94, 72], [94, 0, 103, 80], [197, 0, 100, 100], [297, 0, 71, 74], [368, 0, 102, 74], [470, 0, 103, 77], [573, 0, 97, 103]];   // x, y, w, h of each block in blocks.webp
-  sheet.onload = function () { sheetOk = true; if (isStatic()) drawStatic(); };
-  sheet.src = 'assets/title/blocks.webp?v=1.7.0';
+  const SHAPES = [
+    { name: 'T', cells: [[1, 0], [0, 1], [1, 1], [2, 1]], fill: 'rgba(166, 110, 255, 0.20)', stroke: 'rgba(206, 174, 255, 0.88)', glow: 'rgba(166, 110, 255, 0.65)' },
+    { name: 'L', cells: [[0, 0], [0, 1], [0, 2], [1, 2]], fill: 'rgba(84, 240, 200, 0.18)', stroke: 'rgba(155, 255, 232, 0.86)', glow: 'rgba(72, 235, 198, 0.62)' },
+    { name: 'J', cells: [[1, 0], [1, 1], [1, 2], [0, 2]], fill: 'rgba(92, 168, 255, 0.20)', stroke: 'rgba(176, 218, 255, 0.88)', glow: 'rgba(92, 168, 255, 0.65)' },
+    { name: 'S', cells: [[1, 0], [2, 0], [0, 1], [1, 1]], fill: 'rgba(74, 238, 178, 0.18)', stroke: 'rgba(166, 255, 220, 0.85)', glow: 'rgba(74, 238, 178, 0.58)' },
+    { name: 'Z', cells: [[0, 0], [1, 0], [1, 1], [2, 1]], fill: 'rgba(240, 118, 198, 0.18)', stroke: 'rgba(255, 184, 230, 0.85)', glow: 'rgba(240, 118, 198, 0.58)' },
+    { name: 'O', cells: [[0, 0], [1, 0], [0, 1], [1, 1]], fill: 'rgba(255, 212, 118, 0.17)', stroke: 'rgba(255, 234, 178, 0.86)', glow: 'rgba(255, 204, 102, 0.56)' },
+    { name: 'I', cells: [[0, 0], [1, 0], [2, 0], [3, 0]], fill: 'rgba(66, 232, 255, 0.18)', stroke: 'rgba(168, 246, 255, 0.88)', glow: 'rgba(66, 232, 255, 0.65)' }
+  ];
 
-  let W = 0, H = 0, dpr = 1, drops = [], blocks = [], ripples = [], seed = 7;
-  const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };   // seeded: the clip and the shots are repeatable
-  let rippleT = 0, scaleK = 1;
+  let W = 0, H = 0, dpr = 1, flakes = [], blocks = [], seed = 17;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+  function spawnFlake(initial) {
+    const tier = rnd();
+    const far = tier < 0.55;
+    const near = tier > 0.90;
+    const r = far ? (0.7 + rnd() * 0.9) : near ? (2.2 + rnd() * 1.4) : (1.2 + rnd() * 1.1);
+    const vy = far ? (14 + rnd() * 14) : near ? (36 + rnd() * 20) : (22 + rnd() * 16);
+    const alpha = far ? (0.22 + rnd() * 0.25) : near ? (0.48 + rnd() * 0.28) : (0.35 + rnd() * 0.32);
+    return {
+      x: rnd() * W,
+      y: initial ? rnd() * H : -8 - rnd() * 30,
+      r: r,
+      vy: vy,
+      vx: -6 + rnd() * 12,
+      phase: rnd() * Math.PI * 2,
+      sway: 6 + rnd() * 14,
+      swayFreq: 0.45 + rnd() * 0.65,
+      alpha: alpha,
+      warm: near && rnd() < 0.35
+    };
+  }
+
+  function populate() {
+    seed = 17;
+    const mobile = W < 760 || H > W * 1.15;
+    const flakeCount = mobile ? 62 : 92;
+    flakes = [];
+    for (let i = 0; i < flakeCount; i++) flakes.push(spawnFlake(true));
+
+    // Curated sky positions matching Concept 05C: floating frosted-glass tetrominoes framing the winter cathedral
+    const anchors = mobile
+      ? [
+          { sh: 0, xr: 0.16, yr: 0.27, sz: 14, rot: -0.18, a: 0.86 },
+          { sh: 1, xr: 0.84, yr: 0.27, sz: 16, rot: 0.14, a: 0.90 },
+          { sh: 2, xr: 0.12, yr: 0.43, sz: 11, rot: 0.22, a: 0.70 },
+          { sh: 4, xr: 0.88, yr: 0.41, sz: 11, rot: -0.15, a: 0.70 }
+        ]
+      : [
+          { sh: 0, xr: 0.35, yr: 0.28, sz: 18, rot: -0.16, a: 0.88 },
+          { sh: 1, xr: 0.82, yr: 0.31, sz: 22, rot: 0.10, a: 0.92 },
+          { sh: 2, xr: 0.42, yr: 0.45, sz: 13, rot: 0.22, a: 0.74 },
+          { sh: 3, xr: 0.49, yr: 0.20, sz: 13, rot: -0.12, a: 0.70 },
+          { sh: 4, xr: 0.90, yr: 0.22, sz: 14, rot: 0.18, a: 0.76 },
+          { sh: 5, xr: 0.56, yr: 0.15, sz: 11, rot: -0.08, a: 0.60 },
+          { sh: 6, xr: 0.74, yr: 0.18, sz: 12, rot: 0.12, a: 0.64 }
+        ];
+
+    blocks = anchors.map(function (b, idx) {
+      return {
+        shape: SHAPES[b.sh],
+        baseX: b.xr * W,
+        baseY: b.yr * H,
+        x: b.xr * W,
+        y: b.yr * H,
+        size: b.sz,
+        rot: b.rot,
+        rotAmp: 0.06 + (idx % 3) * 0.025,
+        bobAmp: 7 + (idx % 4) * 3.5,
+        driftAmp: 9 + (idx % 3) * 4,
+        freq: 0.28 + (idx % 5) * 0.07,
+        phase: idx * 1.15,
+        alpha: b.a
+      };
+    });
+  }
 
   function resize() {
-    W = ov.clientWidth || window.innerWidth; H = ov.clientHeight || window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1);   // 1x backing store: rain/blocks are soft light anyway, and it quarters the pixels the GPU uploads each frame
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    scaleK = Math.max(0.7, Math.min(W, 560) / 390);
-    const n = Math.round(Math.max(60, Math.min(150, W * H / 3600)));
-    drops = [];
-    for (let i = 0; i < n; i++) drops.push(newDrop(true));
-    if (!blocks.length) for (let i = 0; i < 7; i++) blocks.push(newBlock(true, i));
-    if (isStatic()) drawStatic();
-  }
-  function newDrop(init) {
-    const z = rnd();   // depth: far drops are short, slow and faint
-    return { x: rnd() * (W + 80), y: init ? rnd() * H : -30, len: 10 + z * 20, v: 520 + z * 620, z: z };
-  }
-  function newBlock(init, i) {
-    const s = (0.5 + rnd() * 0.45) * scaleK;
-    return {
-      i: (i !== undefined ? i : Math.floor(rnd() * SPR.length)) % SPR.length,
-      x: 20 + rnd() * (W - 40), y: init ? rnd() * H * 0.8 : -120 * s,
-      v: 16 + rnd() * 20, sway: 8 + rnd() * 16, ph: rnd() * 6.28, sp: 0.4 + rnd() * 0.5,
-      rot: (rnd() - 0.5) * 0.5, vr: (rnd() - 0.5) * 0.18, s: s, a: 0.5 + rnd() * 0.4, x0: 0
-    };
+    W = ov.clientWidth || window.innerWidth;
+    H = ov.clientHeight || window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(W * dpr));
+    cv.height = Math.max(1, Math.round(H * dpr));
+    populate();
+    if (isStatic() && overlayOpen() && view === 'title') drawStatic();
   }
 
-  /* ---------------- keep drifting blocks off the logo, TAP TO START, the menu and the side signs ----------------
-     Exclusion rectangles (overlay coordinates, padded). A block fades out as it enters one and is invisible inside it,
-     so no block ever crosses the logo or the buttons, at any screen size. */
-  const PAD = 14;
-  let zones = [], zonesAt = -1e9;
-  function refreshZones(now) {
-    if (now - zonesAt < 250) return;
-    zonesAt = now;
-    zones = [];
-    if (view !== 'title') return;
-    const o = ov.getBoundingClientRect();
-    ['.tv-logo img', '.tv-tap', '.tv-menu'].forEach(function (sel) {
-      const el = views.title.querySelector(sel);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.width && r.height) zones.push({ x0: r.left - o.left - PAD, y0: r.top - o.top - PAD, x1: r.right - o.left + PAD, y1: r.bottom - o.top + PAD });
-    });
-    // side signs: the flickering sign layers are laid out on the plate, so their boxes follow the framing
-    Array.prototype.forEach.call(ov.querySelectorAll('.tv-plate .tv-sign'), function (el) {
-      if (getComputedStyle(el).display === 'none') return;
-      const r = el.getBoundingClientRect();
-      if (r.width && r.height) zones.push({ x0: r.left - o.left - PAD, y0: r.top - o.top - PAD, x1: r.right - o.left + PAD, y1: r.bottom - o.top + PAD });
-    });
-    // signs that have no flicker layer (skull banner, lower game-centre sign, 未来 sign), as fractions of the base plate
-    const EXTRA = {
-      portrait: [[0.040, 0.455, 0.125, 0.665], [0.215, 0.505, 0.325, 0.575], [0.778, 0.198, 0.856, 0.256]],
-      wide:     [[0.092, 0.465, 0.150, 0.695], [0.238, 0.550, 0.312, 0.642], [0.705, 0.160, 0.768, 0.248]]
-    };
-    Array.prototype.forEach.call(ov.querySelectorAll('.tv-plate'), function (pl) {
-      if (getComputedStyle(pl).display === 'none') return;
-      const pr = pl.getBoundingClientRect();
-      if (!pr.width || !pr.height) return;
-      const wide = pl.classList.contains('tv-wide');
-      const tallEl = pl.querySelector('img.tv-bg-tall');
-      const tall = tallEl && getComputedStyle(tallEl).display !== 'none';
-      // tall plates: original plate placed below the generated sky (portrait row 423/2766, wide row 389/1857)
-      const yOff = tall ? (wide ? 389 / 1857 : 423 / 2766) : 0;
-      const yScale = tall ? (wide ? 1080 / 1857 : 1920 / 2766) : 1;
-      EXTRA[wide ? 'wide' : 'portrait'].forEach(function (b) {
-        const x0 = pr.left + b[0] * pr.width, x1 = pr.left + b[2] * pr.width;
-        const y0 = pr.top + (yOff + b[1] * yScale) * pr.height, y1 = pr.top + (yOff + b[3] * yScale) * pr.height;
-        zones.push({ x0: x0 - o.left - PAD, y0: y0 - o.top - PAD, x1: x1 - o.left + PAD, y1: y1 - o.top + PAD });
-      });
-    });
+  function drawGlassCell(size, fill, stroke, glow) {
+    const pad = 1.2;
+    const w = size - pad * 2;
+    const r = Math.max(2, size * 0.18);
+
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w / 2, -w / 2, w, w, r);
+    else ctx.rect(-w / 2, -w / 2, w, w);
+
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = size * 0.75;
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp luminous frosted edge
+    ctx.lineWidth = Math.max(1.1, size * 0.075);
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+
+    // Subtle top-left crystal specular highlight
+    ctx.beginPath();
+    const inset = w * 0.18;
+    ctx.moveTo(-w / 2 + inset, -w / 2 + inset * 0.75);
+    ctx.lineTo(w / 2 - inset, -w / 2 + inset * 0.75);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = Math.max(0.8, size * 0.055);
+    ctx.stroke();
   }
-  // 1 = clear of every zone, 0 = inside a zone, smooth ramp over FADE px outside it
-  function zoneFactor(x, y, hw, hh) {
-    const FADE = 26;
-    let f = 1;
-    for (let i = 0; i < zones.length; i++) {
-      const z = zones[i];
-      const dx = Math.max(z.x0 - (x + hw), (x - hw) - z.x1, 0);
-      const dy = Math.max(z.y0 - (y + hh), (y - hh) - z.y1, 0);
-      const d = Math.sqrt(dx * dx + dy * dy);
-      f = Math.min(f, Math.max(0, Math.min(1, d / FADE)));
+
+  function drawTetromino(b, tSec) {
+    const x = b.baseX + Math.sin(tSec * b.freq * 0.8 + b.phase) * b.driftAmp;
+    const y = b.baseY + Math.cos(tSec * b.freq + b.phase) * b.bobAmp;
+    const rot = b.rot + Math.sin(tSec * b.freq * 0.65 + b.phase) * b.rotAmp;
+    const cells = b.shape.cells;
+
+    let minX = 99, maxX = -99, minY = 99, maxY = -99;
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i][0] < minX) minX = cells[i][0];
+      if (cells[i][0] > maxX) maxX = cells[i][0];
+      if (cells[i][1] < minY) minY = cells[i][1];
+      if (cells[i][1] > maxY) maxY = cells[i][1];
     }
-    return f;
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = b.alpha;
+    for (let i = 0; i < cells.length; i++) {
+      ctx.save();
+      ctx.translate((cells[i][0] - cx) * b.size, (cells[i][1] - cy) * b.size);
+      drawGlassCell(b.size, b.shape.fill, b.shape.stroke, b.shape.glow);
+      ctx.restore();
+    }
+    ctx.restore();
   }
-  function draw(dt, t) {
+
+  function drawScene(tSec) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (view !== 'title') return;   // L-2: nothing drifts behind Options / How to play / Credits / About
-    // falling blocks (additive, like the neon in the artwork)
-    if (sheetOk) {
-      refreshZones(performance.now());
-      ctx.globalCompositeOperation = 'lighter';
-      for (let k = 0; k < blocks.length; k++) {
-        const b = blocks[k];
-        b.y += b.v * dt * scaleK; b.rot += b.vr * dt;
-        if (!b.x0) b.x0 = b.x;
-        const x = b.x0 + Math.sin(t * b.sp + b.ph) * b.sway;
-        const sp = SPR[b.i], w = sp[2] * b.s, h = sp[3] * b.s;
-        const fadeIn = Math.min(1, (b.y + 100) / 140), sink = Math.max(0, Math.min(1, (H * 0.9 - b.y) / (H * 0.12)));
-        if (b.y > H * 0.92) { blocks[k] = newBlock(false); continue; }
-        const zf = zoneFactor(x, b.y, Math.hypot(w, h) / 2 + 2, Math.hypot(w, h) / 2 + 2);
-        ctx.globalAlpha = b.a * fadeIn * sink * zf;
-        if (zf <= 0) continue;
-        ctx.save(); ctx.translate(x, b.y); ctx.rotate(b.rot);
-        ctx.drawImage(sheet, sp[0], sp[1], sp[2], sp[3], -w / 2, -h / 2, w, h);
-        ctx.restore();
-      }
-      ctx.globalAlpha = 1;
+
+    // 1. Frosted-glass drifting tetrominoes in the sky
+    for (let i = 0; i < blocks.length; i++) {
+      drawTetromino(blocks[i], tSec);
     }
-    ctx.globalCompositeOperation = 'source-over';
-    // rain: two batched strokes (far + near)
-    ctx.lineCap = 'round';
-    for (let pass = 0; pass < 2; pass++) {
+
+    // 2. Gentle falling snow
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
       ctx.beginPath();
-      for (let i = 0; i < drops.length; i++) {
-        const d = drops[i];
-        if ((d.z > 0.55) !== (pass === 1)) continue;
-        d.y += d.v * dt; d.x -= d.v * dt * 0.16;
-        if (d.y > H + 30 || d.x < -40) { d.y = -30; d.x = rnd() * (W + 80); }
-        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.len * 0.16, d.y - d.len);
-      }
-      ctx.lineWidth = pass ? 1.4 : 0.9;
-      ctx.strokeStyle = pass ? 'rgba(190,215,255,0.30)' : 'rgba(150,180,235,0.15)';
-      ctx.stroke();
-    }
-    // puddle ripples on the pavement
-    rippleT -= dt;
-    if (rippleT <= 0 && ripples.length < 7) { rippleT = 0.22 + rnd() * 0.25; ripples.push({ x: rnd() * W, y: H * (0.8 + rnd() * 0.16), r: 0, c: rnd() < 0.5 ? '255,79,163' : '46,232,255' }); }
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const r = ripples[i]; r.r += dt * 26 * scaleK;
-      const a = 1 - r.r / (30 * scaleK);
-      if (a <= 0) { ripples.splice(i, 1); continue; }
-      ctx.strokeStyle = 'rgba(' + r.c + ',' + (a * 0.38).toFixed(3) + ')'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.28, 0, 0, 6.2832); ctx.stroke();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = f.warm
+        ? 'rgba(255, 236, 198, ' + f.alpha.toFixed(3) + ')'
+        : 'rgba(232, 244, 255, ' + f.alpha.toFixed(3) + ')';
+      ctx.fill();
     }
   }
-  // reduced motion: one still frame (a few blocks hanging in the air, no rain)
+
   function drawStatic() {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (!sheetOk || view !== 'title') return;
-    zonesAt = -1e9; refreshZones(0);
-    ctx.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < blocks.length; k++) {
-      const b = blocks[k], sp = SPR[b.i], w = sp[2] * b.s, h = sp[3] * b.s;
-      const zf = zoneFactor(b.x0 || b.x, b.y, Math.hypot(w, h) / 2 + 2, Math.hypot(w, h) / 2 + 2);
-      if (zf <= 0) continue;
-      ctx.globalAlpha = b.a * zf; ctx.save(); ctx.translate(b.x0 || b.x, b.y); ctx.rotate(b.rot);
-      ctx.drawImage(sheet, sp[0], sp[1], sp[2], sp[3], -w / 2, -h / 2, w, h); ctx.restore();
-    }
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    drawScene(0);
   }
 
-  /* ---------------- neon sign flicker + TAP TO START pulse: driven by the same 30 fps clock ---------------- */
-  const tapEl = ov.querySelector('.tv-tap');
-  const signGroups = [1, 2, 3, 4, 5].map(function (n) { return Array.from(ov.querySelectorAll('.tv-sign.s' + n)); });
-  const BURSTS = [
-    [[0, 0.9], [0.07, 0], [0.14, 0.95], [0.3, 0.35], [0.37, 0]],
-    [[0, 0.8], [0.1, 0], [0.18, 0.8], [0.26, 0], [1.4, 0.6], [1.46, 0]],
-    [[0, 0.95], [0.9, 0.95], [0.97, 0.4], [1.03, 0.95], [1.6, 0.95], [1.66, 0]],
-    [[0, 0.7], [0.5, 0.7], [0.55, 0]],
-    [[0, 0.9], [0.05, 0], [0.1, 0.9], [0.15, 0], [0.2, 0.9], [0.5, 0]]
-  ];
-  const sgn = signGroups.map(function (g, i) { return { g: g, next: 1.5 + i * 1.3, burst: null, t0: 0, k: 0, v: 0 }; });
-  function setSign(s, v) { if (s.v === v) return; s.v = v; for (let i = 0; i < s.g.length; i++) s.g[i].style.opacity = v; }
-  function tickSigns(now) {
-    for (let i = 0; i < sgn.length; i++) {
-      const s = sgn[i];
-      if (!s.burst) { if (now >= s.next) { s.burst = BURSTS[(i + Math.floor(rnd() * 3)) % BURSTS.length]; s.t0 = now; s.k = 0; } continue; }
-      while (s.k < s.burst.length && now - s.t0 >= s.burst[s.k][0]) { setSign(s, s.burst[s.k][1]); s.k++; }
-      if (s.k >= s.burst.length) { s.burst = null; setSign(s, 0); s.next = now + 3 + rnd() * 7; }
-    }
-  }
-  function tickTap(now) { if (tapEl) tapEl.style.opacity = (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.6))).toFixed(2); }
-
-  /* ---------------- loop: ~30 fps cap, paused when hidden / overlay closed / reduced motion ---------------- */
-  let raf = 0, last = 0, clock = 0, manual = false, forceReduced = null;
+  let raf = 0, last = 0, elapsed = 0, manual = false, forceReduced = null;
   const stat = { frames: 0, sum: 0, max: 0, samples: [] };
-  const isStatic = function () { return forceReduced !== null ? forceReduced : reduceMq.matches; };
-  const overlayOpen = function () { return !ov.classList.contains('hidden'); };
-  function frame(ms, dt) {
+  function isStatic() { return forceReduced !== null ? forceReduced : reduceMq.matches; }
+  function overlayOpen() { return !ov.classList.contains('hidden'); }
+
+  function frame(ts, dt) {
     const t0 = performance.now();
-    clock += dt; draw(dt, clock); tickSigns(clock); tickTap(clock);
-    const c = performance.now() - t0;
-    stat.frames++; stat.sum += c; if (c > stat.max) stat.max = c;
-    if (stat.samples.length < 2000) stat.samples.push(c);
+    elapsed += dt;
+
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(elapsed * f.swayFreq + f.phase) * f.sway) * dt;
+      if (f.y > H + 10) {
+        flakes[i] = spawnFlake(false);
+      } else if (f.x < -12) {
+        f.x = W + 10;
+      } else if (f.x > W + 12) {
+        f.x = -10;
+      }
+    }
+
+    drawScene(elapsed);
+
+    const ms = performance.now() - t0;
+    stat.frames++; stat.sum += ms; if (ms > stat.max) stat.max = ms;
+    if (stat.samples.length < 300) stat.samples.push(ms);
   }
+
   function loop(ts) {
     raf = requestAnimationFrame(loop);
-    if (ts - last < 30) return;   // 60 Hz -> every 2nd frame = 30 fps; 120 Hz -> every 4th
-    const dt = Math.min(ts - last, 100) / 1000; last = ts;
+    if (ts - last < 30) return;   // ~30 fps gentle winter sky
+    const dt = Math.min(ts - last, 100) / 1000;
+    last = ts;
     frame(ts, dt);
   }
+
   function update() {
     const run = !manual && overlayOpen() && view === 'title' && !document.hidden && !isStatic();
     if (run && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
     else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (isStatic() && overlayOpen()) { drawStatic(); if (tapEl) tapEl.style.opacity = ''; sgn.forEach(function (s) { setSign(s, 0); }); }
-    else if (!overlayOpen() || view !== 'title') ctx.clearRect(0, 0, W, H);
+    if (isStatic() && overlayOpen() && view === 'title') { drawStatic(); }
+    else if (!overlayOpen() || view !== 'title') { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
   }
+
   document.addEventListener('visibilitychange', update);
   if (reduceMq.addEventListener) reduceMq.addEventListener('change', update);
   window.addEventListener('resize', function () { resize(); });
   window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
   new MutationObserver(function () {
-    if (overlayOpen()) { if (view !== 'title') setView('title'); resize(); }
+    if (overlayOpen()) {
+      if (view !== 'title') setView('title');
+      syncBest();
+      syncMute();
+      resize();
+    }
     update();
   }).observe(ov, { attributes: true, attributeFilter: ['class'] });
 
@@ -346,12 +501,16 @@
   resize();
   update();
 
-  // test / capture hooks (no effect on the game)
   window.lotrisTitle = {
-    get view() { return view; }, setView: setView,
+    get view() { return view; },
+    setView: setView,
+    isRunning: function () { return raf !== 0; },
+    syncBest: syncBest,
+    syncMute: syncMute,
+    syncWorlds: syncWorldsSelection,
     stats: function () {
       const s = stat.samples.slice().sort(function (a, b) { return a - b; });
-      return { frames: stat.frames, avgMs: stat.frames ? stat.sum / stat.frames : 0, maxMs: stat.max, p95Ms: s.length ? s[Math.floor(s.length * 0.95)] : 0, drops: drops.length, blocks: blocks.length };
+      return { frames: stat.frames, avgMs: stat.frames ? stat.sum / stat.frames : 0, maxMs: stat.max, p95Ms: s.length ? s[Math.floor(s.length * 0.95)] : 0, flakes: flakes.length, blocks: blocks.length };
     },
     resetStats: function () { stat.frames = 0; stat.sum = 0; stat.max = 0; stat.samples = []; },
     setReducedMotion: function (v) { forceReduced = v; update(); },

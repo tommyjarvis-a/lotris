@@ -3207,5 +3207,27 @@ try {
   }
 }
 
+
+// ---- Concept 05C · St. Petersburg Winter title screen (v1.7.0) ----
+if (typeof require === 'function') {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const tcss = fs.readFileSync(path.join(__dirname, 'title.css'), 'utf8');
+  const tjs = fs.readFileSync(path.join(__dirname, 'title.js'), 'utf8');
+  const bd = path.join(__dirname, 'assets', 'title', 'st-petersburg.webp');
+  ok(fs.existsSync(bd) && fs.statSync(bd).size > 20000, 'title 05C: assets/title/st-petersburg.webp exists and is non-trivial');
+  ok(/assets\/title\/st-petersburg\.webp\?v=1\.7\.0/.test(html), 'title 05C: index.html loads st-petersburg.webp?v=1.7.0');
+  ok(!/plate-portrait\.webp|plate-wide\.webp|sign-p-/.test(html), 'title 05C: old Tokyo title plates removed from index.html');
+  ok(/<h1 class="tv-wordmark">LOTRIS<\/h1>/.test(html) && /THIRTY WORLDS · ONE WELL/.test(html), 'title 05C: LOTRIS wordmark and THIRTY WORLDS · ONE WELL tagline present');
+  ok(/tv-prism-bar/.test(html) && /HOLIDAY · ST\. PETERSBURG/.test(html), 'title 05C: prism bar and HOLIDAY · ST. PETERSBURG pill present');
+  ok(/id="titleBest"/.test(html) && /id="titleMuteBtn"/.test(html) && /id="titleVerTag"/.test(html), 'title 05C: live BEST, mute toggle, and v1.7.0 version tag present');
+  ok(/data-act="start"/.test(html) && /data-act="worlds"/.test(html) && /data-act="howto"/.test(html) && /data-act="options"/.test(html) && /data-act="credits"/.test(html), 'title 05C: all 5 real title menu actions wired');
+  ok(/data-v="worlds"/.test(html) && /id="worldsGrid"/.test(html) && /id="worldsAutoBtn"/.test(html), 'title 05C: Worlds 30 picker view present');
+  ok(/onMute:/.test(html), 'title 05C: audio onMute callback wired to title mute sync');
+  ok(/env\(safe-area-inset-top\)/.test(tcss) && /env\(safe-area-inset-bottom\)/.test(tcss), 'title 05C: safe-area insets applied in title.css');
+  ok(/prefers-reduced-motion/.test(tjs) && /cancelAnimationFrame\(raf\)/.test(tjs) && /isRunning/.test(tjs), 'title 05C: reduced-motion support and clean RAF disposal in title.js');
+  ok(!/id="devList"|id="devOpen"|data-v="dev"/.test(html), 'title 05C: Developer Settings remains completely removed');
+}
+
 console.log(`pass ${pass} fail ${fail}`);
 })();

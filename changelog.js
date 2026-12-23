@@ -18,6 +18,7 @@
     {
       version: '1.7.0',
       added: [
+        'New St. Petersburg Winter title screen (Concept 05C) with falling snow, drifting frosted-glass tetrominoes, quick Worlds picker, live Best score, and mute toggle.',
         '30 animated worlds: 24 brand-new painted worlds join the original 6, shuffled in a random bag with lazy loading and prefetching. Pick Random / Auto Shuffle or any single world in Options.',
         'Grandiose 10,000-point stage transitions: every 10,000 points triggers a flash and 7-variation particle burst paired with 7 new custom audio stingers, swapping into the next world.',
         'Classic NES / SNES speed ramp: gravity steps up noticeably every 10,000 points from 800 ms down to classic 1-frame kill-screen speed while keeping controls and lock delay crisp.'
