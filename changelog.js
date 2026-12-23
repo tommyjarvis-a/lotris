@@ -16,6 +16,19 @@
      (added -> What's new, changed -> What changed, fixed -> Bug fixes). Add the new version at the TOP on every release. */
   var CHANGELOG = [
     {
+      version: '1.7.0',
+      added: [
+        '30 animated worlds: 24 brand-new painted worlds join the original 6, shuffled in a random bag with lazy loading and prefetching. Pick Random / Auto Shuffle or any single world in Options.',
+        'Grandiose 10,000-point stage transitions: every 10,000 points triggers a flash and 7-variation particle burst paired with 7 new custom audio stingers, swapping into the next world.',
+        'Classic NES / SNES speed ramp: gravity steps up noticeably every 10,000 points from 800 ms down to classic 1-frame kill-screen speed while keeping controls and lock delay crisp.'
+      ],
+      changed: [
+        'Line-clear callouts (SINGLE, DOUBLE, TRIPLE, TETRIS, T-SPIN, BACK-TO-BACK, COMBO) now pop as a centered expanding splash right over the playfield.',
+        'Streamlined Options and About menus (removed the hidden Developer Settings menu).'
+      ],
+      fixed: []
+    },
+    {
       version: '1.6.0',
       added: [
         'New touch controls: drag down slowly to soft-drop, and the piece follows your finger. Slide back up to cancel.',
@@ -206,7 +219,7 @@
   }
 
   /* About page: a WHAT'S NEW button above BACK, so the card can be re-read any time.
-     (The About version pill is left alone: 7 taps on it unlock the developer menu.) */
+     */
   function addAboutButton() {
     var about = document.querySelector('.tv-view[data-v="about"] .tv-panel');
     if (!about || document.getElementById('wnAboutBtn')) return;

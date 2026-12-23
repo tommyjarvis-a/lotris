@@ -95,7 +95,16 @@
     score_switch: { files: ['sfx_score_switch'], vol: 0.9, voices: 1, cd: 0.08, pitch: 0, db: 0 },
     // Section 6b: Sumi-e Ink & Mist landing SFX for volumetric dust Concept 3 (v3); replaces dust_puff and the vdust v3 procedural cue while v3 is active.
     // Unified across every level and music score.
-    mist_puff: { files: ['sfx_mist_puff_01', 'sfx_mist_puff_02', 'sfx_mist_puff_03', 'sfx_mist_puff_04'], vol: 1.0, voices: 2, cd: 0.04, pitch: 0, db: 0 }
+    mist_puff: { files: ['sfx_mist_puff_01', 'sfx_mist_puff_02', 'sfx_mist_puff_03', 'sfx_mist_puff_04'], vol: 1.0, voices: 2, cd: 0.04, pitch: 0, db: 0 },
+    // v1.7.0: 10,000-point stage transition stingers (7 subtle variations, open A-E-B voicing unified across all 30 worlds & 3 scores)
+    stage_transition: {
+      files: ['sfx_stage_transition_01', 'sfx_stage_transition_02', 'sfx_stage_transition_03', 'sfx_stage_transition_04', 'sfx_stage_transition_05', 'sfx_stage_transition_06', 'sfx_stage_transition_07'],
+      vol: 1.0,
+      voices: 1,
+      cd: 0.8,
+      pitch: 0,
+      db: 0
+    }
   };
 
   // Section 6b gain / playbackRate scaling. dist = hard-drop distance in rows.
@@ -157,7 +166,8 @@
   const DUCK = {
     tetris: { depth: 0.562, attack: 0.02, hold: 0.26, release: 0.32 },
     levelup: { depth: 0.596, attack: 0.025, hold: 0.3, release: 0.35 },
-    gameover: { depth: 0.501, attack: 0.03, hold: 0.4, release: 0.4 }
+    gameover: { depth: 0.501, attack: 0.03, hold: 0.4, release: 0.4 },
+    stage_transition: { depth: 0.531, attack: 0.015, hold: 0.55, release: 0.55 }
   };
   const LIMITER = { threshold: -1.5, knee: 3.0, ratio: 12.0, attack: 0.002, release: 0.080 };
 
@@ -712,6 +722,8 @@
     let danger = 'none', dangerHeight = 0, dangerSource = 'fallback', extDangerSeen = false;
     let combo = 0, lockCleared = false, lockSeq = 0, hardDropDist = null, lastLockX = null;
     let levelupAt = -1e9;
+    let stageTransitionAt = -1e9;
+    let stageTransitionPrefetched = false;
     installHooks();
     let loading = false;
   let scene = 'title', level = 1;       // what the game last asked for: 'title' | 'game' | 'over'
@@ -751,8 +763,17 @@
     function startLoading() {
       if (loading) return;
       loading = true;
-      const sfxIds = [].concat(...Object.keys(SFX).map(k => SFX[k].files));
-        loader.loadGroups(groupsFor(scoreIds(scoreId), sfxIds), () => music.refresh());
+      const sfxIds = [].concat(...Object.keys(SFX).filter(k => k !== 'stage_transition').map(k => SFX[k].files));
+      const groups = groupsFor(scoreIds(scoreId), sfxIds);
+      groups.push(SFX.stage_transition.files.slice());
+      loader.loadGroups(groups, () => music.refresh());
+    }
+
+    function prefetchStageTransition() {
+      if (stageTransitionPrefetched || !loader) return false;
+      stageTransitionPrefetched = true;
+      loader.loadGroups([SFX.stage_transition.files.slice()]);
+      return true;
     }
 
     function unlock() {
@@ -973,12 +994,20 @@
 
     function event(name, data) {
       if (name === 'danger') { onDangerEvent(data); return; }
+      if (name === 'stage_prefetch') { prefetchStageTransition(); return; }
       if (name === 'lock') lastLockX = currentColumn();
       if (!ctx) return;
+      if (name === 'stage_transition') {
+        stageTransitionAt = ctx.currentTime;
+        duck('stage_transition');
+        sfx.play('stage_transition', 0);
+        return;
+      }
       if (name === 'levelup') {
         level = data;
         levelupAt = ctx.currentTime;
         music.setLevel(data);
+        if ((ctx.currentTime - stageTransitionAt) < 0.2) return; // suppressed: 10k stage_transition stinger owns this moment
         duck('levelup');
       } else if (name === 'gameover') {
         scene = 'over';
@@ -999,6 +1028,7 @@
         combo++;
       }
       if (name === 'stage') {
+        if ((ctx.currentTime - stageTransitionAt) < 0.2) return; // suppressed: 10k stage_transition stinger takes precedence
         // stage backdrop banner: +0.25 s when it comes with the level-up cue
         sfx.play('stage_banner', (ctx.currentTime - levelupAt) < 0.1 ? 0.25 : 0);
         return;
@@ -1160,7 +1190,7 @@
         return { danger: dangerState(), limiter: !!masterLimiter, lpf: !!musicLpf, tension: { warning: !!tension.warning, critical: !!tension.critical }, buses: !!ctx };
       }
       const ctl = { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, listScores, setTempo,
-        ui, playSfx, playMistPuff, mistActive, buses, connectToSfxBus, externalLayer, panForColumn, dangerState, polishStatus, resetDanger };
+        ui, playSfx, playMistPuff, mistActive, buses, connectToSfxBus, externalLayer, panForColumn, dangerState, polishStatus, resetDanger, prefetchStageTransition };
       active = ctl;
       api.controller = ctl;
       return ctl;

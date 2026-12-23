@@ -62,14 +62,32 @@ function calloutLines(info) {
   if (info.tspin) main = (info.mini ? 'MINI ' : '') + 'T-SPIN' + (n === 1 ? ' SINGLE' : n === 2 ? ' DOUBLE' : ' TRIPLE');
   else main = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS'][Math.min(4, n)];
   if (info.b2b) out.push({ text: 'BACK-TO-BACK', kind: 'sub' });
-  out.push({ text: main, kind: info.tspin ? 'tspin' : n === 4 ? 'tetris' : 'clear' });
-  if (info.combo >= 2) out.push({ text: info.combo + '\u00d7 COMBO', kind: 'combo' });
+  var kind = info.tspin ? 'tspin' : n === 4 ? 'tetris' : 'clear';
+  out.push({ text: main, kind: kind, tier: kind === 'clear' ? Math.max(1, Math.min(3, n)) : 0 });
+  if (info.combo >= 2) out.push({ text: 'COMBO \u00d7' + info.combo, kind: 'combo' });
   return out;
 }
-// Where the callout goes: desktop / landscape -> left outer margin beside the well; portrait phone/tablet -> compact upper-left pill inside the well.
-function calloutPlacement(vw, vh, coarse) {
-  if (vh > vw && (vw <= 820 || coarse)) return 'well-upper-left';
-  return 'left-margin';
+// v1.7.0: centered splash over the middle of the well/screen on both desktop and phone.
+function calloutPlacement() {
+  return 'center-splash';
+}
+
+// v1.7.0: 7 subtle randomized variations for the 10,000-point stage transition flash + particle burst (no immediate repeat)
+var STAGE_TRANSITION_VARIANTS = [
+  'radial_nova',
+  'spiral_vortex',
+  'prism_cross',
+  'ascend_fountain',
+  'halo_corona',
+  'diamond_bloom',
+  'aurora_surge'
+];
+function pickStageVariant(lastIdx, rnd) {
+  var n = STAGE_TRANSITION_VARIANTS.length;
+  var r = typeof rnd === 'function' ? rnd : Math.random;
+  var idx = Math.floor(r() * n);
+  if (idx === lastIdx) idx = (idx + 1) % n;
+  return { index: idx, id: STAGE_TRANSITION_VARIANTS[idx] };
 }
 // VFX gate: everything new is off when Visual effects is off, the OS asks for reduced motion, or ?vfx=off.
 function vfxAllowed(fxOn, reducedMotion, urlOff) {
@@ -106,6 +124,7 @@ function dominantColor(cols) {
 }
 
 var api = { TUNE: TUNE, stackHeight: stackHeight, nextDanger: nextDanger, calloutLines: calloutLines, calloutPlacement: calloutPlacement,
+  STAGE_TRANSITION_VARIANTS: STAGE_TRANSITION_VARIANTS, pickStageVariant: pickStageVariant,
   vfxAllowed: vfxAllowed, clearTier: clearTier, detectTSpin: detectTSpin, dominantColor: dominantColor };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -291,38 +310,233 @@ function onLockEnd() {
   if (lockInfo && !lockInfo.cleared) combo = 0;
 }
 
-// ---------- callouts ----------
+// ---------- callouts (v1.7.0 centered expanding splash) ----------
 var calloutTimer = 0;
-function hideCallout() { if (callout) { callout.classList.remove('show'); callout.innerHTML = ''; } }
+function hideCallout() { if (callout) { callout.classList.remove('show', 'vc-big'); callout.innerHTML = ''; } }
 function showCallout(lines) {
-  if (!active() || !lines.length || !ensureDom()) { return; }
-  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  var place = calloutPlacement(window.innerWidth, window.innerHeight, coarse);
-  var w = well.getBoundingClientRect();
-  callout.className = place;
-  callout.innerHTML = lines.map(function (l) { return '<div class="vc-line vc-' + l.kind + '">' + l.text + '</div>'; }).join('');
-  if (place === 'left-margin') {
-    document.body.appendChild(callout);
-    var cw = callout.offsetWidth;
-    var leftPanel = document.querySelector('.panel.left');
-    var lp = leftPanel ? leftPanel.getBoundingClientRect() : null;
-    var right = w.left - Math.max(14, cell * 0.6);
-    var left = Math.max(8, right - cw);
-    if (lp && lp.right > left - 6 && lp.right < w.left) left = Math.max(4, Math.min(left, w.left - cw - 8));
-    callout.style.left = left + 'px';
-    callout.style.right = 'auto';
-    callout.style.top = (w.bottom - callout.offsetHeight - cell * 1.2) + 'px';
-    callout.style.setProperty('--vc-max', Math.max(60, right - 4) + 'px');
-  } else {
-    well.appendChild(callout);
-    callout.style.left = Math.round(cell * 0.3) + 'px';
-    callout.style.top = Math.round(cell * 0.3) + 'px';
-    callout.style.right = 'auto';
-  }
-  void callout.offsetWidth;
+  if (!fxOn() || urlOff || !lines.length || !ensureDom()) { return; }
+  if (callout.parentNode !== document.body) document.body.appendChild(callout);
+  var isBig = lines.some(function (l) { return l.kind === 'tetris' || l.kind === 'tspin'; });
+  callout.className = 'center-splash';
+  callout.style.left = '50%';
+  callout.style.top = '45%';
+  callout.style.right = '';
+  callout.innerHTML = lines.map(function (l) {
+    var cls = 'vc-line vc-' + l.kind + (l.tier ? ' vc-t' + l.tier : '');
+    return '<div class="' + cls + '">' + l.text + '</div>';
+  }).join('');
+  void callout.offsetWidth; // force reflow so rapid back-to-back clears cleanly re-trigger the animation
   callout.classList.add('show');
+  if (isBig) callout.classList.add('vc-big');
   clearTimeout(calloutTimer);
-  calloutTimer = setTimeout(function () { callout.classList.remove('show'); }, TUNE.CALLOUT_MS);
+  calloutTimer = setTimeout(function () { callout.classList.remove('show', 'vc-big'); }, isBig ? 1220 : 1020);
+}
+
+// ---------- v1.7.0: Grandiose 10,000-point Stage Transition Flash + Particle Burst (7 variations) ----------
+var stCanvas = null, stCtx = null, stRaf = 0, stState = null, lastStageVar = -1;
+function ensureStageCanvas() {
+  if (stCanvas) return true;
+  stCanvas = document.createElement('canvas');
+  stCanvas.id = 'stageTransitionFx';
+  stCanvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(stCanvas);
+  stCtx = stCanvas.getContext('2d');
+  return true;
+}
+
+function triggerStageTransition(opts) {
+  opts = opts || {};
+  var onPeak = typeof opts.onPeak === 'function' ? opts.onPeak : null;
+  var palette = (opts.palette && opts.palette.length) ? opts.palette : ['#00f0ff', '#ffd27a', '#ff44aa'];
+  var pick = pickStageVariant(lastStageVar);
+  lastStageVar = pick.index;
+  var variant = pick.id;
+
+  // Respect Visual Effects toggle & prefers-reduced-motion: gentle quick flash + immediate swap, no heavy particles
+  if (!active()) {
+    if (onPeak) { try { onPeak(); } catch (e) {} }
+    return { variant: variant, reduced: true };
+  }
+
+  ensureStageCanvas();
+  var w = window.innerWidth || 1280, h = window.innerHeight || 800;
+  var sdpr = Math.min(2, window.devicePixelRatio || 1);
+  stCanvas.width = Math.max(1, Math.round(w * sdpr));
+  stCanvas.height = Math.max(1, Math.round(h * sdpr));
+  stCanvas.style.display = 'block';
+
+  var cx = w * 0.5, cy = h * 0.48;
+  var diag = Math.hypot(w, h) * 0.55;
+  var rgbs = palette.map(hexRgb);
+  var gold = [255, 240, 195];
+  var white = [255, 255, 255];
+
+  // Build 72-92 celebratory particles shaped by the chosen subtle variation
+  var parts = [];
+  var count = 78;
+  for (var i = 0; i < count; i++) {
+    var u = i / count;
+    var ang, spd, size, col, shape;
+    if (variant === 'spiral_vortex') {
+      ang = u * Math.PI * 4 + (i % 2) * Math.PI;
+      spd = diag * (0.28 + 0.62 * ((i * 7 % 17) / 17));
+      shape = 'spark';
+    } else if (variant === 'prism_cross') {
+      var arm = Math.floor(u * 8);
+      ang = arm * (Math.PI / 4) + (Math.random() - 0.5) * 0.16;
+      spd = diag * (0.25 + 0.72 * Math.random());
+      shape = 'diamond';
+    } else if (variant === 'ascend_fountain') {
+      ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.1;
+      spd = diag * (0.32 + 0.65 * Math.random());
+      shape = 'star';
+    } else if (variant === 'halo_corona') {
+      ang = u * Math.PI * 2;
+      spd = diag * (0.42 + 0.38 * Math.random());
+      shape = 'dot';
+    } else if (variant === 'diamond_bloom') {
+      ang = Math.floor(u * 12) * (Math.PI / 6) + (Math.random() - 0.5) * 0.12;
+      spd = diag * (0.3 + 0.68 * Math.random());
+      shape = 'diamond';
+    } else if (variant === 'aurora_surge') {
+      ang = (i % 2 === 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.1;
+      spd = diag * (0.35 + 0.65 * Math.random());
+      shape = 'spark';
+    } else { // radial_nova
+      ang = u * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+      spd = diag * (0.25 + 0.72 * Math.random());
+      shape = (i % 3 === 0) ? 'diamond' : 'spark';
+    }
+    col = i % 5 === 0 ? white : (i % 3 === 0 ? gold : rgbs[i % rgbs.length]);
+    size = 2.5 + Math.random() * 5.5;
+    parts.push({
+      x: cx, y: cy, px: cx, py: cy,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      spin: (variant === 'spiral_vortex' ? 1.8 : 0),
+      size: size, col: col, shape: shape,
+      life: 0.72 + Math.random() * 0.55,
+      tw: Math.random() * 6.28
+    });
+  }
+
+  var rings = [
+    { delay: 0, dur: 0.62, maxR: diag * 0.95, col: white, lw: 6 },
+    { delay: variant === 'halo_corona' ? 0.05 : 0.09, dur: 0.82, maxR: diag * 1.12, col: rgbs[0], lw: 4 },
+    { delay: 0.16, dur: 0.95, maxR: diag * 0.78, col: rgbs[1] || gold, lw: 2.5 }
+  ];
+
+  stState = {
+    t0: performance.now(),
+    last: performance.now(),
+    dur: 1350,
+    peakMs: 70,
+    swapped: false,
+    onPeak: onPeak,
+    variant: variant,
+    rgbs: rgbs,
+    cx: cx, cy: cy, w: w, h: h, dpr: sdpr,
+    parts: parts,
+    rings: rings
+  };
+
+  if (stRaf) cancelAnimationFrame(stRaf);
+  function stepStage(now) {
+    if (!stState) return;
+    var s = stState;
+    var elapsed = now - s.t0;
+    var dt = Math.min(0.05, Math.max(0.001, (now - s.last) / 1000));
+    s.last = now;
+
+    if (!s.swapped && elapsed >= s.peakMs) {
+      s.swapped = true;
+      if (s.onPeak) { try { s.onPeak(); } catch (e) {} }
+    }
+
+    var ctx = stCtx;
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, s.w, s.h);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    var sec = elapsed / 1000;
+    // 1. Grandiose frame-0 flash peaking at ~70ms, decaying smoothly over 480ms
+    if (sec < 0.52) {
+      var fa = sec < 0.07 ? (sec / 0.07) : Math.pow(Math.max(0, 1 - (sec - 0.07) / 0.45), 2.1);
+      var grad = ctx.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, Math.max(s.w, s.h) * 0.85);
+      grad.addColorStop(0, rgba(white, fa * 0.88));
+      grad.addColorStop(0.35, rgba(lighten(s.rgbs[0], 0.45), fa * 0.62));
+      grad.addColorStop(1, rgba(s.rgbs[1] || s.rgbs[0], fa * 0.28));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s.w, s.h);
+    }
+
+    // 2. Concentric shockwave rings (diamond-faceted for diamond_bloom)
+    for (var ri = 0; ri < s.rings.length; ri++) {
+      var rg = s.rings[ri];
+      var rt = (sec - rg.delay) / rg.dur;
+      if (rt <= 0 || rt >= 1) continue;
+      var ease = 1 - Math.pow(1 - rt, 3);
+      var rad = 18 + ease * rg.maxR;
+      var ra = Math.pow(1 - rt, 1.6) * 0.85;
+      ctx.strokeStyle = rgba(rg.col, ra);
+      ctx.lineWidth = Math.max(1, rg.lw * (1 - rt * 0.7));
+      ctx.beginPath();
+      if (s.variant === 'diamond_bloom') {
+        ctx.moveTo(s.cx, s.cy - rad);
+        ctx.lineTo(s.cx + rad, s.cy);
+        ctx.lineTo(s.cx, s.cy + rad);
+        ctx.lineTo(s.cx - rad, s.cy);
+        ctx.closePath();
+      } else {
+        ctx.arc(s.cx, s.cy, rad, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+    }
+
+    // 3. Celebratory particle burst + sparkle trails
+    var drag = Math.exp(-2.4 * dt);
+    for (var pi = 0; pi < s.parts.length; pi++) {
+      var p = s.parts[pi];
+      var pt = sec / p.life;
+      if (pt >= 1) continue;
+      p.px = p.x; p.py = p.y;
+      if (p.spin) {
+        var ca = Math.cos(p.spin * dt), sa = Math.sin(p.spin * dt);
+        var nvx = p.vx * ca - p.vy * sa, nvy = p.vx * sa + p.vy * ca;
+        p.vx = nvx; p.vy = nvy;
+      }
+      p.vx *= drag; p.vy = p.vy * drag + 160 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var pa = Math.pow(1 - pt, 1.4) * (0.65 + 0.35 * Math.sin(sec * 24 + p.tw));
+      // Sparkle trail
+      ctx.strokeStyle = rgba(p.col, pa * 0.65);
+      ctx.lineWidth = Math.max(1, p.size * 0.55 * (1 - pt * 0.5));
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      // Core glint
+      ctx.fillStyle = rgba(lighten(p.col, 0.35), pa);
+      var sz = p.size * (1 - pt * 0.45);
+      if (p.shape === 'diamond' || p.shape === 'star') {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - sz * 1.3); ctx.lineTo(p.x + sz, p.y);
+        ctx.lineTo(p.x, p.y + sz * 1.3); ctx.lineTo(p.x - sz, p.y);
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(p.x, p.y, sz, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    if (elapsed < s.dur) {
+      stRaf = requestAnimationFrame(stepStage);
+    } else {
+      ctx.clearRect(0, 0, s.w, s.h);
+      stCanvas.style.display = 'none';
+      stState = null;
+      stRaf = 0;
+    }
+  }
+  stRaf = requestAnimationFrame(stepStage);
+  return { variant: variant, reduced: false };
 }
 
 // ---------- drawing ----------
@@ -647,7 +861,9 @@ window.LotrisVfxPolish = {
   // capture aid: freeze/unfreeze the polish animations (and the fx canvas animations) at their current frame
   freeze: function (on) { frozen = on !== false; if (window.fx) window.fx.timeScale = frozen ? 0 : 1; return frozen; },
   counts: function () { return { ribbons: ribbons.length, gleams: gleams.length, clears: clears.length }; },
-  calloutPlacement: calloutPlacement
+  calloutPlacement: calloutPlacement,
+  triggerStageTransition: triggerStageTransition,
+  showCallout: showCallout
 };
 
 function boot() {

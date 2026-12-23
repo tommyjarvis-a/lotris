@@ -237,13 +237,7 @@ var settle = { on: 0, age: 0, amp: 0, el: null };
 var lensFx = { on: 0, age: 0, life: 1, str: 0, ci: 0, color: '', cx: 0.5, cy: 0.8 };
 var lensSprites = null;
 
-function savedConcept() {
-  try {
-    if (window.lotrisSettings && window.lotrisSettings.dev) return normConcept(window.lotrisSettings.dev().airCushion) || 'current';
-    if (S) return normConcept(S.loadDev(window.localStorage).airCushion) || 'current';
-  } catch (e) {}
-  return 'v3';   // bundled default: Concept 3, Sumi-e Ink & Mist (Steven)
-}
+function savedConcept() { return 'v3'; /* bundled default: Concept 3, Sumi-e Ink & Mist */ }
 function fxOn() {
   try {
     if (window.lotrisSettings && window.lotrisSettings.perf) return window.lotrisSettings.perf().fx !== false;
@@ -773,7 +767,7 @@ function relabel() {
   var lb = document.getElementById('dev_landingDust');
   if (lb) lb.addEventListener('click', function () { setTimeout(syncBaseline, 0); });
 }
-function boot() { hook(); ensureCanvas(); syncSize(); relabel(); syncBaseline(); }
+function boot() { hook(); ensureCanvas(); syncSize(); syncBaseline(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 

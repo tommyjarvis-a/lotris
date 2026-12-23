@@ -168,13 +168,7 @@ var override = urlVariant(location.search);
 var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 var canvas = null, ctx = null, raf = 0, last = 0, cell = 24, dpr = 1, sprites = {}, drawn = false;
 
-function savedChoice() {
-  try {
-    if (window.lotrisSettings && window.lotrisSettings.dev) return window.lotrisSettings.dev().landingDust;
-    if (S) return S.loadDev(window.localStorage).landingDust;
-  } catch (e) {}
-  return DEFAULT;
-}
+function savedChoice() { return DEFAULT; }
 function fxOn() {
   try {
     if (window.lotrisSettings && window.lotrisSettings.perf) return window.lotrisSettings.perf().fx !== false;
@@ -329,7 +323,7 @@ function relabel() {
 
 if (mq.addEventListener) mq.addEventListener('change', function () { if (mq.matches) { clearPool(pool); clearCanvas(); } });
 
-function boot() { hook(); relabel(); ensureCanvas(); }
+function boot() { hook(); ensureCanvas(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 

@@ -19,9 +19,8 @@
   function items() {
     switch (view) {
       case 'title': return Array.from(views.title.querySelectorAll('.tv-btn'));
-      case 'options': return [$('scoreSelect'), $('levelSelect'), musicVol, sfxVol, $('perfBg'), $('perfFx'), views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=about]'), views.options.querySelector('[data-act=back]')];
-      case 'about': return [$('aboutVersion')].concat($('devOpen') && !$('devOpen').hidden ? [$('devOpen')] : [], [views.about.querySelector('[data-act=back]')]);
-      case 'dev': return Array.from($('devList').querySelectorAll('input[type=range], button.tv-switch')).concat([$('devReset'), $('devCopy'), views.dev.querySelector('[data-act=back]')]);
+      case 'options': return [$('scoreSelect'), $('levelSelect'), $('bgSelect'), musicVol, sfxVol, $('perfBg'), $('perfFx'), views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=about]'), views.options.querySelector('[data-act=back]')].filter(Boolean);
+      case 'about': return [views.about.querySelector('[data-act=back]')];
       default: return [views[view].querySelector('[data-act=back]')];
     }
   }
@@ -31,7 +30,7 @@
     const it = items()[cur];
     if (!it) return;
     it.classList.add(it.classList.contains('tv-btn') ? 'cur' : 'cursor-ring');
-    if (it.focus && (it.tagName === 'INPUT' || it.tagName === 'BUTTON')) { try { it.focus({ preventScroll: false }); } catch (e) {} }
+    if (it.focus && (it.tagName === 'INPUT' || it.tagName === 'BUTTON' || it.tagName === 'SELECT')) { try { it.focus({ preventScroll: false }); } catch (e) {} }
     else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (it.scrollIntoView) it.scrollIntoView({ block: 'nearest' });
   }
@@ -53,7 +52,7 @@
     update();   // v1.4.1 (L-2): the drifting blocks and rain belong to the title view only: stop them (and clear the canvas) behind the see-through panels
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
   }
-  function back() { setView(view === 'howto' || view === 'about' ? 'options' : view === 'dev' ? 'about' : 'title'); }
+  function back() { setView(view === 'howto' || view === 'about' ? 'options' : 'title'); }
   function act(name) {
     if (name === 'start') startGame();
     else if (name === 'back') back();
@@ -130,7 +129,7 @@
   let sheetOk = false;
   const SPR = [[0, 0, 94, 72], [94, 0, 103, 80], [197, 0, 100, 100], [297, 0, 71, 74], [368, 0, 102, 74], [470, 0, 103, 77], [573, 0, 97, 103]];   // x, y, w, h of each block in blocks.webp
   sheet.onload = function () { sheetOk = true; if (isStatic()) drawStatic(); };
-  sheet.src = 'assets/title/blocks.webp?v=1.6.0';
+  sheet.src = 'assets/title/blocks.webp?v=1.7.0';
 
   let W = 0, H = 0, dpr = 1, drops = [], blocks = [], ripples = [], seed = 7;
   const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };   // seeded: the clip and the shots are repeatable

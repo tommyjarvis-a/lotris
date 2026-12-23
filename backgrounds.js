@@ -178,7 +178,7 @@
   var IMG = {};
   function img(p) { if (IMG[p]) return IMG[p]; var im = new Image(); im.decoding = 'async';
     im.onload = function () { im._ok = true; if (S.bg && S.E && S.E.w && (reduced() || S.manual)) render(0); }; im.onerror = function () { im._err = true; };
-    im.src = assetBase() + p + '?v=2'; IMG[p] = im; return im; }
+    im.src = assetBase() + p + '?v=1.7.0'; IMG[p] = im; return im; }
   function ok(im) { return im && im._ok; }
   function cv(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
   function inA(E, x, y, m) { return inAvoid(E, x, y, m); }
@@ -251,7 +251,19 @@
           else bg.drawImage(bed, st.fit.x, st.fit.y, st.fit.w, st.fit.h);
           st.lights = lightsAt(st, def.id); if (def.setup) def.setup(E, st); }
         c.drawImage(st.bedC, 0, 0, E.w, E.h); def.draw(E, st, LIGHT[def.id] != null ? LIGHT[def.id] : 1); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; },
-      destroy: function () { st = null; } }; }
+      destroy: function () {
+        if (st) {
+          if (st.bedC) { st.bedC.width = 1; st.bedC.height = 1; st.bedC = null; }
+          if (st.fx) {
+            for (var k in st.fx) {
+              var b = st.fx[k];
+              if (b && b.c) { b.c.width = 1; b.c.height = 1; }
+              if (b && b.m) { b.m.width = 1; b.m.height = 1; }
+            }
+          }
+          st = null;
+        }
+      } }; }
 
   // 2. CITY: rooftop skyline in the rain. Window flicker, drifting clouds, storm flash beside the board, optional rain (?bgrain=1)
   register(painted({ id: 'city', name: 'City Storm', base: '#07061a', preload: ['clouds.jpg', 'lightning.jpg'],
@@ -396,5 +408,443 @@
       },
       destroy: function () { st = null; } };
   })());
+
+
+  // =============== v1.7.0: 30-WORLD PALETTES, SHUFFLE BAG, PREFETCH & 24 NEW WORLDS ===============
+  var PALETTES = {
+    city: ['#68D8FF', '#B874FF', '#FF6BA8'],
+    bamboo: ['#54E0A4', '#C8F47A', '#349872'],
+    alley: ['#FF5A92', '#44E4FF', '#FFB84C'],
+    shrine: ['#FF7458', '#FFD078', '#A658D8'],
+    fuji: ['#FF9C6E', '#6AD0FF', '#F2D8A0'],
+    koi: ['#4CE0D8', '#FF9858', '#FFE07A'],
+    las_vegas: ['#F6C448', '#EC40AA', '#30D6E8'],
+    haunted_house: ['#60C478', '#8060AA', '#D6DED6'],
+    amusement_park: ['#F0A848', '#E26E8C', '#1E2A60'],
+    gritty_block: ['#E88C30', '#3A3836', '#8C462C'],
+    deep_sea: ['#40E2EC', '#0E6E82', '#EC8CBE'],
+    volcanic_cavern: ['#D63020', '#F47824', '#282424'],
+    retro_arcade: ['#8C4ADA', '#4AEC82', '#F444A8'],
+    space_nebula: ['#DA42AE', '#30347C', '#ECF0F8'],
+    egypt_pyramids: ['#DEA848', '#264A9C', '#D0767E'],
+    tiki_night: ['#F2882E', '#26BAB6', '#DA384C'],
+    cyber_highway: ['#A6F436', '#7C3EE0', '#22262C'],
+    rainforest_ruins: ['#26945C', '#BA986C', '#F4CE62'],
+    arctic_aurora: ['#40E89A', '#8A66D0', '#E4EEF6'],
+    medieval_tavern: ['#E88630', '#70442A', '#F6CA5E'],
+    steampunk_clocktower: ['#D2A244', '#4E9C8A', '#44484E'],
+    wild_west_town: ['#C4663E', '#B8926A', '#4E2E56'],
+    sunken_galleon: ['#226058', '#846844', '#ECBA4A'],
+    mushroom_forest: ['#9E56EA', '#B6EC4C', '#222A5C'],
+    venetian_canal: ['#24727E', '#CE924E', '#DE6A80'],
+    retro_drive_in: ['#D43640', '#F2EAD6', '#304880'],
+    alien_crystal_desert: ['#E83AB2', '#22222A', '#3EDAD8'],
+    rooftop_jazz: ['#842A40', '#E2B04E', '#1C2852'],
+    alpine_chalet: ['#3870A8', '#E89840', '#EAF0F8'],
+    synthwave_canyon: ['#F47C3A', '#F240A4', '#3E1C6A']
+  };
+
+  function hexToRgbStr(hex) {
+    var h = String(hex || '#ffffff').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (!isFinite(n)) return '255,255,255';
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+  }
+
+  // Fisher-Yates shuffle bag with guaranteed no immediate repeat across reshuffle boundaries
+  function createShuffleBag(ids, rnd) {
+    var source = (ids && ids.length ? ids.slice() : REG.map(function (b) { return b.id; }));
+    var rand = typeof rnd === 'function' ? rnd : Math.random;
+    var bag = [];
+    var last = null;
+    function refill() {
+      bag = source.slice();
+      for (var i = bag.length - 1; i > 0; i--) {
+        var j = Math.floor(rand() * (i + 1));
+        var tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+      }
+      if (bag.length > 1 && last !== null && bag[0] === last) {
+        var swapIdx = 1 + Math.floor(rand() * (bag.length - 1));
+        var t2 = bag[0]; bag[0] = bag[swapIdx]; bag[swapIdx] = t2;
+      }
+    }
+    function next() {
+      if (bag.length === 0) refill();
+      var id = bag.shift();
+      last = id;
+      return id;
+    }
+    function peek() {
+      if (bag.length === 0) refill();
+      return bag[0];
+    }
+    function reset(currentId) {
+      last = currentId != null ? currentId : null;
+      bag = [];
+      refill();
+      if (currentId != null && bag.length > 1) {
+        var idx = bag.indexOf(currentId);
+        if (idx !== -1) { bag.splice(idx, 1); last = currentId; }
+      }
+    }
+    function remaining() { return bag.length; }
+    refill();
+    return { next: next, peek: peek, reset: reset, remaining: remaining };
+  }
+
+  function prefetchScene(id) {
+    if (!id || !BY[id] || typeof Image === 'undefined') return null;
+    var w = (S.E && S.E.w) || (typeof window !== 'undefined' ? window.innerWidth : 1280) || 1280;
+    var h = (S.E && S.E.h) || (typeof window !== 'undefined' ? window.innerHeight : 800) || 800;
+    var dpr = (S.E && S.E.dpr) || (typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1);
+    var name = bedName({ w: w, h: h, dpr: dpr }, id);
+    img(name);
+    return name;
+  }
+
+  root.LotrisBG.createShuffleBag = createShuffleBag;
+  root.LotrisBG.prefetch = prefetchScene;
+  root.LotrisBG.palette = function (id) { return (PALETTES[id] || PALETTES.koi).slice(); };
+  root.LotrisBG.PALETTES = PALETTES;
+
+  // ---------- Lightweight procedural effect helpers for the 24 new worlds ----------
+  function edgePos(E, r, yMin, yMax) {
+    var side = r() < 0.5 ? 0 : 1;
+    var x = side === 0 ? r() * Math.max(40, E.avoid.x + 24) : lerp(Math.min(E.w - 40, E.avoid.x + E.avoid.w - 24), E.w, r());
+    return [x, lerp(yMin, yMax, r())];
+  }
+
+  function driftParticles(E, st, key, count, rgbs, o) {
+    var P = st.fx[key];
+    if (!P) {
+      P = st.fx[key] = [];
+      var r = rng(o.seed || 71);
+      for (var i = 0; i < count; i++) {
+        var pos = o.edgesOnly ? edgePos(E, r, E.h * (o.y0 || 0), E.h * (o.y1 || 1)) : [r() * E.w, lerp(o.y0 || 0, o.y1 || 1, r()) * E.h];
+        P.push({ x: pos[0], y: pos[1], vx: lerp(o.vx0 || -8, o.vx1 || 8, r()), vy: lerp(o.vy0 || -24, o.vy1 || -8, r()),
+          s: lerp(o.s0 || 2, o.s1 || 5, r()) * Math.max(0.8, E.sc), p: r() * 6.28, f: lerp(0.8, 2.2, r()), c: rgbs[i % rgbs.length] });
+      }
+    }
+    var c = E.ctx, dt = E.dt, t = E.t, I = 0.4 + E.intensity * 0.8;
+    c.save();
+    if (o.add !== false) c.globalCompositeOperation = 'lighter';
+    for (var j = 0; j < P.length; j++) {
+      var q = P[j];
+      if (dt && !E.reduced) {
+        q.x += (q.vx + Math.sin(t * q.f + q.p) * (o.sway || 8)) * dt * I;
+        q.y += q.vy * dt * I;
+        if (q.y < -16) { q.y = E.h + 12; q.x = Math.random() * E.w; }
+        if (q.y > E.h + 16) { q.y = -12; q.x = Math.random() * E.w; }
+        if (q.x < -16) q.x = E.w + 12;
+        if (q.x > E.w + 16) q.x = -12;
+      }
+      var tw = o.twinkle ? (0.45 + 0.55 * Math.sin(t * q.f * 2.1 + q.p)) : 1;
+      var a = (o.alpha || 0.45) * tw * dim(E, q.x, q.y, 60);
+      if (o.bubble) {
+        c.strokeStyle = 'rgba(' + q.c + ',' + (a * 0.85).toFixed(3) + ')';
+        c.lineWidth = 1; c.beginPath(); c.arc(q.x, q.y, q.s, 0, 6.283); c.stroke();
+      } else {
+        drawGlow(c, q.c, q.x, q.y, q.s * 2.4, a);
+      }
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  function twinkleDots(E, st, key, count, rgbs, o) {
+    var D = st.fx[key];
+    if (!D) {
+      D = st.fx[key] = [];
+      var r = rng(o.seed || 97);
+      for (var i = 0; i < count; i++) {
+        var pos = o.edgesOnly ? edgePos(E, r, E.h * (o.y0 || 0), E.h * (o.y1 || 0.7)) : [r() * E.w, lerp(o.y0 || 0, o.y1 || 0.5, r()) * E.h];
+        D.push({ x: pos[0], y: pos[1], s: lerp(o.s0 || 2.5, o.s1 || 6, r()) * Math.max(0.8, E.sc), p: r() * 6.28, f: lerp(o.f0 || 1.2, o.f1 || 3.4, r()), c: rgbs[i % rgbs.length] });
+      }
+    }
+    var c = E.ctx, t = E.t;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var j = 0; j < D.length; j++) {
+      var q = D[j];
+      var wave = o.chase ? (Math.sin(t * 4 - j * 0.7) > 0.2 ? 1 : 0.18) : (0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(t * q.f + q.p), 2));
+      drawGlow(c, q.c, q.x, q.y, q.s * 2.5, (o.alpha || 0.5) * wave * dim(E, q.x, q.y, 45));
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  function softWisps(E, st, key, count, rgb, o) {
+    var W = st.fx[key];
+    if (!W) {
+      W = st.fx[key] = [];
+      var r = rng(o.seed || 131);
+      for (var i = 0; i < count; i++) {
+        W.push({ x: r() * E.w, y: lerp(o.y0 || 0.55, o.y1 || 0.98, r()) * E.h,
+          rx: lerp(E.w * 0.12, E.w * 0.26, r()), ry: lerp(28, 70, r()),
+          vx: lerp(o.vx0 || 6, o.vx1 || 18, r()), vy: lerp(o.vy0 || -3, o.vy1 || 0, r()), p: r() * 6.28 });
+      }
+    }
+    var c = E.ctx, dt = E.dt, t = E.t;
+    c.save(); c.globalCompositeOperation = o.add ? 'lighter' : 'source-over';
+    for (var j = 0; j < W.length; j++) {
+      var q = W[j];
+      if (dt && !E.reduced) {
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.x > E.w + q.rx) q.x = -q.rx;
+        if (q.x < -q.rx) q.x = E.w + q.rx;
+        if (q.y < E.h * (o.y0 || 0.4) - q.ry) q.y = E.h * (o.y1 || 0.98) + q.ry * 0.5;
+      }
+      var a = (o.alpha || 0.11) * (0.75 + 0.25 * Math.sin(t * 0.6 + q.p)) * (inA(E, q.x, q.y, 10) ? 0.45 : 1);
+      c.save(); c.translate(q.x, q.y); c.scale(1, q.ry / Math.max(1, q.rx));
+      drawGlow(c, rgb, 0, 0, q.rx, a);
+      c.restore();
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  function glowPulses(E, st, anchors, rgbs, o) {
+    var c = E.ctx, t = E.t;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < anchors.length; i++) {
+      var a0 = anchors[i], x = a0[0] * E.w, y = a0[1] * E.h, rad = (a0[2] || 0.08) * Math.min(E.w, E.h);
+      var f = o.flicker ? (0.65 + 0.35 * Math.sin(t * (7.5 + i * 1.9) + i * 2.1) * Math.cos(t * 3.7 + i)) : (0.65 + 0.35 * Math.sin(t * (1.2 + i * 0.4) + i * 1.7));
+      drawGlow(c, rgbs[i % rgbs.length], x, y, rad, (o.alpha || 0.36) * f * dim(E, x, y, 40));
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  function lightStreaks(E, st, key, count, rgbs, o) {
+    var S2 = st.fx[key];
+    if (!S2) {
+      S2 = st.fx[key] = [];
+      var r = rng(o.seed || 211);
+      for (var i = 0; i < count; i++) {
+        S2.push({ side: i % 2 === 0 ? -1 : 1, u: r(), spd: lerp(0.28, 0.62, r()), c: rgbs[i % rgbs.length] });
+      }
+    }
+    var c = E.ctx, dt = E.dt;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var j = 0; j < S2.length; j++) {
+      var q = S2[j];
+      if (dt && !E.reduced) { q.u += q.spd * dt; if (q.u > 1) q.u -= 1; }
+      var y0 = E.h * lerp(o.yTop || 0.56, 1.02, q.u * q.u);
+      var y1 = E.h * lerp(o.yTop || 0.56, 1.02, Math.min(1, (q.u + 0.14) * (q.u + 0.14)));
+      var x0 = E.w * 0.5 + q.side * E.w * lerp(0.08, 0.52, q.u);
+      var x1 = E.w * 0.5 + q.side * E.w * lerp(0.08, 0.56, Math.min(1, q.u + 0.14));
+      c.strokeStyle = 'rgba(' + q.c + ',' + ((o.alpha || 0.35) * Math.sin(q.u * Math.PI)).toFixed(3) + ')';
+      c.lineWidth = 1.5 + q.u * 2.5;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+
+  function spotlights(E, rgbs, Lm) {
+    var c = E.ctx, t = E.t;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 2; i++) {
+      var ox = i === 0 ? E.w * 0.08 : E.w * 0.92, oy = E.h * 0.95;
+      var ang = (i === 0 ? -0.95 : -2.19) + Math.sin(t * (0.42 + i * 0.13) + i * 1.9) * 0.32;
+      var len = Math.max(E.w, E.h) * 1.05;
+      var x1 = ox + Math.cos(ang - 0.05) * len, y1 = oy + Math.sin(ang - 0.05) * len;
+      var x2 = ox + Math.cos(ang + 0.05) * len, y2 = oy + Math.sin(ang + 0.05) * len;
+      var gr = c.createLinearGradient(ox, oy, (x1 + x2) / 2, (y1 + y2) / 2);
+      gr.addColorStop(0, 'rgba(' + rgbs[i % rgbs.length] + ',' + (0.14 * Lm).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(' + rgbs[i % rgbs.length] + ',0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(ox, oy); c.lineTo(x1, y1); c.lineTo(x2, y2); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  function auroraCurtains(E, rgbs, Lm) {
+    var c = E.ctx, t = E.t;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var b = 0; b < 3; b++) {
+      var yBase = E.h * (0.1 + b * 0.08);
+      var gr = c.createLinearGradient(0, yBase - 45, 0, yBase + 75);
+      gr.addColorStop(0, 'rgba(' + rgbs[b % rgbs.length] + ',0)');
+      gr.addColorStop(0.5, 'rgba(' + rgbs[b % rgbs.length] + ',' + (0.13 * Lm).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(' + rgbs[b % rgbs.length] + ',0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(0, yBase + 75);
+      for (var x = 0; x <= E.w + 40; x += 40) {
+        var y = yBase + Math.sin(x * 0.008 + t * (0.45 + b * 0.14) + b * 1.8) * 24 + Math.cos(x * 0.017 - t * 0.3) * 10;
+        c.lineTo(x, y);
+      }
+      c.lineTo(E.w, yBase + 95); c.lineTo(0, yBase + 95); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  function shootingStar(E, st, rgb, Lm) {
+    var ss = st.fx.ss || (st.fx.ss = { next: 2.5, t: -1, x: 0, y: 0, vx: 0, vy: 0 });
+    if (E.dt && !E.reduced) {
+      ss.next -= E.dt;
+      if (ss.next <= 0) { ss.t = 0; ss.x = lerp(E.w * 0.1, E.w * 0.8, Math.random()); ss.y = lerp(E.h * 0.04, E.h * 0.22, Math.random()); ss.vx = 280; ss.vy = 95; ss.next = 5 + Math.random() * 6; }
+      if (ss.t >= 0) { ss.t += E.dt; ss.x += ss.vx * E.dt; ss.y += ss.vy * E.dt; if (ss.t > 0.7) ss.t = -1; }
+    }
+    if (ss.t >= 0) {
+      var c = E.ctx, a = Math.sin((ss.t / 0.7) * Math.PI) * 0.75 * Lm;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      var gr = c.createLinearGradient(ss.x, ss.y, ss.x - 65, ss.y - 22);
+      gr.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+      c.strokeStyle = gr; c.lineWidth = 2; c.beginPath(); c.moveTo(ss.x, ss.y); c.lineTo(ss.x - 65, ss.y - 22); c.stroke();
+      c.restore();
+    }
+  }
+
+  // Register all 24 new worlds with their manifest palettes & context-specific animated effects
+  var NEW_WORLDS = [
+    { id: 'las_vegas', name: 'Las Vegas Strip', base: '#0f1222', draw: function (E, st, Lm) {
+      var p = PALETTES.las_vegas.map(hexToRgbStr);
+      spotlights(E, p, Lm);
+      twinkleDots(E, st, 'mq', E.portrait ? 18 : 30, p, { edgesOnly: true, y0: 0.15, y1: 0.82, chase: true, alpha: 0.45 * Lm, seed: 101 });
+      driftParticles(E, st, 'fm', 16, [p[2], '255,255,255'], { edgesOnly: true, y0: 0.78, y1: 1.0, vy0: -26, vy1: -10, s0: 2, s1: 4, alpha: 0.28 * Lm, seed: 102 });
+    }},
+    { id: 'haunted_house', name: 'Haunted Manor', base: '#1c221d', draw: function (E, st, Lm) {
+      var p = PALETTES.haunted_house.map(hexToRgbStr);
+      softWisps(E, st, 'fog', 8, p[0], { y0: 0.72, y1: 0.98, vx0: 7, vx1: 16, alpha: 0.14 * Lm, add: true, seed: 103 });
+      glowPulses(E, st, [[0.14, 0.34, 0.055], [0.86, 0.42, 0.045]], ['255,210,120', p[1]], { flicker: true, alpha: 0.42 * Lm });
+      driftParticles(E, st, 'bats', 5, ['18,22,26'], { y0: 0.05, y1: 0.28, vx0: 18, vx1: 38, vy0: -4, vy1: 4, s0: 3, s1: 5, alpha: 0.4, add: false, seed: 104 });
+    }},
+    { id: 'amusement_park', name: 'Midnight Carnival', base: '#0c1122', draw: function (E, st, Lm) {
+      var p = PALETTES.amusement_park.map(hexToRgbStr);
+      var c = E.ctx, cx = E.w * 0.12, cy = E.h * 0.42, R = Math.min(E.w, E.h) * 0.16;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (var i = 0; i < 12; i++) { var a = E.t * 0.35 + i * (6.283 / 12); drawGlow(c, p[i % 2], cx + Math.cos(a) * R, cy + Math.sin(a) * R, 7, 0.38 * Lm); }
+      c.restore();
+      driftParticles(E, st, 'sp', 18, [p[0], p[1]], { edgesOnly: true, y0: 0.45, y1: 0.95, vy0: -22, vy1: -8, twinkle: true, alpha: 0.38 * Lm, seed: 105 });
+      twinkleDots(E, st, 'fw', 8, [p[0], p[1], '255,245,220'], { edgesOnly: true, y0: 0.06, y1: 0.28, s0: 5, s1: 11, f0: 0.6, f1: 1.4, alpha: 0.25 * Lm, seed: 106 });
+    }},
+    { id: 'gritty_block', name: 'Gritty City Block', base: '#221d18', draw: function (E, st, Lm) {
+      var p = PALETTES.gritty_block.map(hexToRgbStr);
+      glowPulses(E, st, [[0.1, 0.28, 0.1], [0.9, 0.32, 0.1]], [p[0], p[0]], { flicker: true, alpha: 0.34 * Lm });
+      softWisps(E, st, 'stm', 7, '215,210,200', { y0: 0.72, y1: 0.98, vx0: -4, vx1: 8, vy0: -14, vy1: -6, alpha: 0.1 * Lm, add: true, seed: 107 });
+      twinkleDots(E, st, 'bk', 12, [p[0], p[2]], { edgesOnly: true, y0: 0.2, y1: 0.6, s0: 4, s1: 8, alpha: 0.22 * Lm, seed: 108 });
+    }},
+    { id: 'deep_sea', name: 'Abyssal Bioluminescence', base: '#061722', draw: function (E, st, Lm) {
+      var p = PALETTES.deep_sea.map(hexToRgbStr);
+      driftParticles(E, st, 'plk', E.portrait ? 20 : 32, [p[0], p[2]], { y0: 0.05, y1: 0.98, vx0: -6, vx1: 6, vy0: -10, vy1: 6, twinkle: true, alpha: 0.42 * Lm, seed: 109 });
+      driftParticles(E, st, 'bub', 16, [p[0]], { edgesOnly: true, y0: 0.1, y1: 1.0, vy0: -32, vy1: -14, s0: 2, s1: 5, bubble: true, alpha: 0.38 * Lm, seed: 110 });
+      glowPulses(E, st, [[0.12, 0.32, 0.07], [0.88, 0.56, 0.07]], [p[2], p[0]], { alpha: 0.28 * Lm });
+    }},
+    { id: 'volcanic_cavern', name: 'Volcanic Magma Cavern', base: '#221c1b', draw: function (E, st, Lm) {
+      var p = PALETTES.volcanic_cavern.map(hexToRgbStr);
+      driftParticles(E, st, 'emb', E.portrait ? 22 : 36, [p[1], p[0], '255,220,120'], { edgesOnly: true, y0: 0.25, y1: 1.0, vy0: -42, vy1: -16, sway: 14, twinkle: true, alpha: 0.52 * Lm, seed: 111 });
+      glowPulses(E, st, [[0.1, 0.85, 0.14], [0.9, 0.82, 0.14], [0.14, 0.48, 0.08]], [p[0], p[1], p[1]], { alpha: 0.28 * Lm });
+    }},
+    { id: 'retro_arcade', name: 'Retro 80s Arcade', base: '#140922', draw: function (E, st, Lm) {
+      var p = PALETTES.retro_arcade.map(hexToRgbStr);
+      twinkleDots(E, st, 'arc', 22, p, { edgesOnly: true, y0: 0.18, y1: 0.86, chase: true, alpha: 0.42 * Lm, seed: 112 });
+      glowPulses(E, st, [[0.1, 0.5, 0.09], [0.9, 0.5, 0.09]], [p[1], p[2]], { flicker: true, alpha: 0.26 * Lm });
+      driftParticles(E, st, 'dm', 14, [p[0], p[1]], { y0: 0.1, y1: 0.9, vy0: -6, vy1: 6, alpha: 0.24 * Lm, seed: 113 });
+    }},
+    { id: 'space_nebula', name: 'Deep Space Nebula', base: '#120f21', draw: function (E, st, Lm) {
+      var p = PALETTES.space_nebula.map(hexToRgbStr);
+      softWisps(E, st, 'neb', 6, p[0], { y0: 0.12, y1: 0.72, vx0: 3, vx1: 8, alpha: 0.1 * Lm, add: true, seed: 114 });
+      twinkleDots(E, st, 'str', E.portrait ? 24 : 42, [p[2], p[0], '180,210,255'], { y0: 0.02, y1: 0.85, s0: 1.4, s1: 3.2, alpha: 0.55 * Lm, seed: 115 });
+      shootingStar(E, st, p[2], Lm);
+    }},
+    { id: 'egypt_pyramids', name: 'Egyptian Pyramids at Dusk', base: '#201a22', draw: function (E, st, Lm) {
+      var p = PALETTES.egypt_pyramids.map(hexToRgbStr);
+      softWisps(E, st, 'snd', 7, p[0], { y0: 0.72, y1: 0.98, vx0: 16, vx1: 30, alpha: 0.1 * Lm, add: true, seed: 116 });
+      glowPulses(E, st, [[0.88, 0.74, 0.075], [0.84, 0.76, 0.05]], [p[0], '255,150,70'], { flicker: true, alpha: 0.44 * Lm });
+      twinkleDots(E, st, 'est', 18, ['255,245,220', p[0]], { y0: 0.02, y1: 0.36, s0: 1.2, s1: 2.6, alpha: 0.45 * Lm, seed: 117 });
+    }},
+    { id: 'tiki_night', name: 'Tropical Tiki Night', base: '#081d22', draw: function (E, st, Lm) {
+      var p = PALETTES.tiki_night.map(hexToRgbStr);
+      if (st.bedC) reflect(E, st, 0.76, 2.2);
+      glowPulses(E, st, [[0.11, 0.52, 0.07], [0.89, 0.52, 0.07]], [p[0], p[2]], { flicker: true, alpha: 0.44 * Lm });
+      driftParticles(E, st, 'tk', 18, [p[0], '255,230,130'], { edgesOnly: true, y0: 0.35, y1: 0.85, vy0: -20, vy1: -6, twinkle: true, alpha: 0.42 * Lm, seed: 118 });
+    }},
+    { id: 'cyber_highway', name: 'Cyberpunk Highway', base: '#151122', draw: function (E, st, Lm) {
+      var p = PALETTES.cyber_highway.map(hexToRgbStr);
+      lightStreaks(E, st, 'ch', 12, [p[0], p[1]], { yTop: 0.52, alpha: 0.36 * Lm, seed: 119 });
+      rain(E, st, E.portrait ? 55 : 100, 0.13 * Lm, 14);
+      glowPulses(E, st, [[0.1, 0.3, 0.08], [0.9, 0.32, 0.08]], [p[0], p[1]], { alpha: 0.22 * Lm });
+    }},
+    { id: 'rainforest_ruins', name: 'Rainforest Ruins', base: '#1c221d', draw: function (E, st, Lm) {
+      var p = PALETTES.rainforest_ruins.map(hexToRgbStr);
+      softWisps(E, st, 'rm', 7, p[0], { y0: 0.48, y1: 0.94, vx0: 5, vx1: 12, alpha: 0.12 * Lm, add: true, seed: 120 });
+      driftParticles(E, st, 'rff', 20, [p[2], '190,255,150'], { edgesOnly: true, y0: 0.2, y1: 0.9, vy0: -10, vy1: 10, twinkle: true, alpha: 0.45 * Lm, seed: 121 });
+    }},
+    { id: 'arctic_aurora', name: 'Arctic Aurora', base: '#101722', draw: function (E, st, Lm) {
+      var p = PALETTES.arctic_aurora.map(hexToRgbStr);
+      auroraCurtains(E, p, Lm);
+      driftParticles(E, st, 'asnw', E.portrait ? 24 : 40, [p[2]], { y0: 0, y1: 1, vx0: -10, vx1: 14, vy0: 14, vy1: 32, s0: 1.5, s1: 3.5, alpha: 0.36 * Lm, seed: 122 });
+    }},
+    { id: 'medieval_tavern', name: 'Medieval Tavern', base: '#221508', draw: function (E, st, Lm) {
+      var p = PALETTES.medieval_tavern.map(hexToRgbStr);
+      glowPulses(E, st, [[0.11, 0.62, 0.11], [0.89, 0.56, 0.09], [0.16, 0.36, 0.05]], [p[0], p[2], p[2]], { flicker: true, alpha: 0.42 * Lm });
+      driftParticles(E, st, 'tdm', 18, [p[2], p[0]], { y0: 0.2, y1: 0.92, vy0: -10, vy1: -2, alpha: 0.3 * Lm, seed: 123 });
+    }},
+    { id: 'steampunk_clocktower', name: 'Steampunk Clocktower', base: '#221e1c', draw: function (E, st, Lm) {
+      var p = PALETTES.steampunk_clocktower.map(hexToRgbStr);
+      var c = E.ctx, gx = E.w * 0.12, gy = E.h * 0.36, gr = Math.min(E.w, E.h) * 0.08;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(' + p[0] + ',' + (0.24 * Lm).toFixed(3) + ')'; c.lineWidth = 2;
+      c.translate(gx, gy); c.rotate(E.t * 0.22); c.beginPath(); c.arc(0, 0, gr, 0, 6.283); c.stroke();
+      for (var i = 0; i < 8; i++) { var a = i * 0.785; c.beginPath(); c.moveTo(Math.cos(a) * gr * 0.75, Math.sin(a) * gr * 0.75); c.lineTo(Math.cos(a) * gr * 1.15, Math.sin(a) * gr * 1.15); c.stroke(); }
+      c.restore();
+      softWisps(E, st, 'spst', 6, '235,235,240', { y0: 0.4, y1: 0.85, vx0: -10, vx1: -3, vy0: -18, vy1: -8, alpha: 0.11 * Lm, add: true, seed: 124 });
+      twinkleDots(E, st, 'spl', 10, [p[0], p[1]], { edgesOnly: true, y0: 0.2, y1: 0.8, alpha: 0.38 * Lm, seed: 125 });
+    }},
+    { id: 'wild_west_town', name: 'Wild West Ghost Town', base: '#221521', draw: function (E, st, Lm) {
+      var p = PALETTES.wild_west_town.map(hexToRgbStr);
+      softWisps(E, st, 'wwd', 7, p[1], { y0: 0.74, y1: 0.98, vx0: 14, vx1: 28, alpha: 0.1 * Lm, add: true, seed: 126 });
+      glowPulses(E, st, [[0.14, 0.54, 0.065], [0.86, 0.58, 0.055]], [p[0], '255,205,125'], { flicker: true, alpha: 0.38 * Lm });
+    }},
+    { id: 'sunken_galleon', name: 'Sunken Galleon', base: '#0a2120', draw: function (E, st, Lm) {
+      var p = PALETTES.sunken_galleon.map(hexToRgbStr);
+      driftParticles(E, st, 'sgb', 18, ['175,235,230'], { edgesOnly: true, y0: 0.08, y1: 1.0, vy0: -28, vy1: -12, s0: 2, s1: 4.5, bubble: true, alpha: 0.36 * Lm, seed: 127 });
+      driftParticles(E, st, 'sgs', 16, [p[1], p[0]], { y0: 0.1, y1: 0.95, vx0: -8, vx1: 8, vy0: -4, vy1: 6, alpha: 0.24 * Lm, seed: 128 });
+      glowPulses(E, st, [[0.86, 0.44, 0.08]], [p[2]], { alpha: 0.38 * Lm });
+    }},
+    { id: 'mushroom_forest', name: 'Enchanted Mushroom Forest', base: '#0d1222', draw: function (E, st, Lm) {
+      var p = PALETTES.mushroom_forest.map(hexToRgbStr);
+      driftParticles(E, st, 'msp', E.portrait ? 22 : 34, [p[0], p[1]], { y0: 0.15, y1: 0.98, vy0: -18, vy1: -6, sway: 12, twinkle: true, alpha: 0.46 * Lm, seed: 129 });
+      glowPulses(E, st, [[0.12, 0.68, 0.09], [0.88, 0.64, 0.09], [0.16, 0.44, 0.06]], [p[0], p[1], p[0]], { alpha: 0.3 * Lm });
+    }},
+    { id: 'venetian_canal', name: 'Venetian Canal at Night', base: '#182220', draw: function (E, st, Lm) {
+      var p = PALETTES.venetian_canal.map(hexToRgbStr);
+      if (st.bedC) reflect(E, st, 0.68, 2.4);
+      glowPulses(E, st, [[0.11, 0.38, 0.065], [0.89, 0.4, 0.065], [0.84, 0.62, 0.05]], [p[1], p[2], p[1]], { flicker: true, alpha: 0.38 * Lm });
+    }},
+    { id: 'retro_drive_in', name: 'Retro Drive-In', base: '#121722', draw: function (E, st, Lm) {
+      var p = PALETTES.retro_drive_in.map(hexToRgbStr);
+      var c = E.ctx, fl = 0.8 + 0.2 * Math.sin(E.t * 17) * Math.cos(E.t * 9);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      var gr = c.createLinearGradient(E.w * 0.96, E.h * 0.72, E.w * 0.74, E.h * 0.28);
+      gr.addColorStop(0, 'rgba(' + p[1] + ',' + (0.14 * fl * Lm).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + p[1] + ',0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(E.w * 0.96, E.h * 0.72); c.lineTo(E.w * 0.72, E.h * 0.22); c.lineTo(E.w * 0.86, E.h * 0.38); c.closePath(); c.fill();
+      c.restore();
+      twinkleDots(E, st, 'din', 12, [p[0], p[1]], { edgesOnly: true, y0: 0.35, y1: 0.75, chase: true, alpha: 0.38 * Lm, seed: 130 });
+      driftParticles(E, st, 'dff', 14, ['230,255,150'], { edgesOnly: true, y0: 0.45, y1: 0.92, vy0: -8, vy1: 8, twinkle: true, alpha: 0.36 * Lm, seed: 131 });
+    }},
+    { id: 'alien_crystal_desert', name: 'Alien Crystal Desert', base: '#141222', draw: function (E, st, Lm) {
+      var p = PALETTES.alien_crystal_desert.map(hexToRgbStr);
+      glowPulses(E, st, [[0.12, 0.62, 0.1], [0.88, 0.58, 0.1], [0.16, 0.42, 0.06], [0.84, 0.4, 0.06]], [p[0], p[2], p[2], p[0]], { alpha: 0.34 * Lm });
+      driftParticles(E, st, 'acd', 22, [p[0], p[2]], { y0: 0.15, y1: 0.95, vy0: -14, vy1: -4, twinkle: true, alpha: 0.42 * Lm, seed: 132 });
+    }},
+    { id: 'rooftop_jazz', name: 'Rooftop Jazz Lounge', base: '#1d1822', draw: function (E, st, Lm) {
+      var p = PALETTES.rooftop_jazz.map(hexToRgbStr);
+      twinkleDots(E, st, 'rjl', 18, [p[1], '255,235,190'], { y0: 0.04, y1: 0.24, s0: 2.5, s1: 5, alpha: 0.48 * Lm, seed: 133 });
+      softWisps(E, st, 'rjs', 6, '220,210,225', { y0: 0.5, y1: 0.92, vx0: 5, vx1: 12, vy0: -10, vy1: -4, alpha: 0.09 * Lm, add: true, seed: 134 });
+      glowPulses(E, st, [[0.12, 0.72, 0.07], [0.88, 0.72, 0.07]], [p[1], p[0]], { alpha: 0.32 * Lm });
+    }},
+    { id: 'alpine_chalet', name: 'Alpine Snowstorm Chalet', base: '#0a1522', draw: function (E, st, Lm) {
+      var p = PALETTES.alpine_chalet.map(hexToRgbStr);
+      driftParticles(E, st, 'ach', E.portrait ? 28 : 48, [p[2]], { y0: 0, y1: 1, vx0: 10, vx1: 28, vy0: 18, vy1: 40, s0: 1.5, s1: 3.8, alpha: 0.42 * Lm, seed: 135 });
+      glowPulses(E, st, [[0.14, 0.6, 0.07], [0.86, 0.62, 0.07]], [p[1], p[1]], { flicker: true, alpha: 0.38 * Lm });
+      softWisps(E, st, 'acsm', 4, p[2], { y0: 0.18, y1: 0.42, vx0: 10, vx1: 20, vy0: -8, vy1: -3, alpha: 0.09 * Lm, add: true, seed: 136 });
+    }},
+    { id: 'synthwave_canyon', name: 'Synthwave Canyon', base: '#130822', draw: function (E, st, Lm) {
+      var p = PALETTES.synthwave_canyon.map(hexToRgbStr);
+      lightStreaks(E, st, 'swc', 12, [p[1], p[0]], { yTop: 0.56, alpha: 0.38 * Lm, seed: 137 });
+      twinkleDots(E, st, 'sws', 22, ['255,245,255', p[1], p[0]], { y0: 0.02, y1: 0.38, s0: 1.2, s1: 2.8, alpha: 0.45 * Lm, seed: 138 });
+    }}
+  ];
+
+  for (var wi = 0; wi < NEW_WORLDS.length; wi++) {
+    LIGHT[NEW_WORLDS[wi].id] = 1;
+    register(painted(NEW_WORLDS[wi]));
+  }
+
+  if (typeof module !== 'undefined') module.exports = root.LotrisBG;
 
 })(typeof window !== 'undefined' ? window : this);

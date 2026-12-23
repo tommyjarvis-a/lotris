@@ -1,6 +1,6 @@
 /* LoTris title screen v2 (mockup): rainy neon Tokyo title, menu, options, how to play, credits. Loaded after menu.css. */
-@font-face { font-family: 'Pixelify Sans'; src: url('assets/fonts/PixelifySans-subset.woff2?v=1.6.0') format('woff2'); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: 'DotGothic16'; src: url('assets/fonts/DotGothic16-subset.woff2?v=1.6.0') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url('assets/fonts/PixelifySans-subset.woff2?v=1.7.0') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'DotGothic16'; src: url('assets/fonts/DotGothic16-subset.woff2?v=1.7.0') format('woff2'); font-display: swap; }
 
 :root {
   --panel-fill-opacity: 0.55;               /* same 55% ink as the approved see-through board */
@@ -241,111 +241,6 @@
   display: none;
 }
 
-/* ---- Developer settings ---- */
-.dev-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 52dvh;
-  overflow-y: auto;
-  padding-right: 4px;
-  -webkit-overflow-scrolling: touch;
-}
-.dev-list > * { flex: 0 0 auto; }
-
-.dev-group {
-  text-align: left;
-  margin: 10px 0 2px;
-  font-family: 'Oxanium', monospace;
-  font-weight: 600;
-  font-size: 0.6em;
-  letter-spacing: 0.12em;
-  color: var(--tv-cyan);
-}
-
-.dev-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) 96px;
-  gap: 10px;
-  align-items: center;
-  min-height: 0;
-  flex: 0 0 auto;
-  padding: 6px 4px;
-  border-radius: 8px;
-}
-
-.dev-row.cur-row {
-  outline: 2px dashed rgba(143, 244, 255, 0.9);
-  outline-offset: 2px;
-}
-
-.dev-row .dev-label {
-  font-family: 'Oxanium', monospace;
-  font-weight: 600;
-  font-size: 0.52em;
-  letter-spacing: 0.03em;
-  text-transform: none;
-  line-height: 1.25;
-  color: var(--tv-text);
-}
-
-.dev-row .dev-tag {
-  display: block;
-  font-size: 0.85em;
-  color: rgba(46, 232, 255, 0.8);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.dev-row input[type=range] {
-  width: 100%;
-  accent-color: var(--tv-pink);
-  min-height: 28px;
-}
-
-.dev-row output {
-  font-family: 'Oxanium', monospace;
-  font-size: 0.62em;
-  text-align: right;
-  color: var(--tv-text);
-  white-space: nowrap;
-}
-
-.dev-row .tv-switch {
-  min-height: 36px;
-  padding: 4px 10px;
-}
-
-.dev-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.dev-actions .tv-btn {
-  min-height: 46px;
-  font-size: 0.54em;
-  letter-spacing: 0.16em;
-}
-
-@media (max-width: 560px) {
-  .dev-row {
-    grid-template-columns: minmax(0, 1fr) 92px;
-  }
-
-  .dev-row .dev-label {
-    grid-column: 1 / -1;
-  }
-
-  .dev-row input[type=range] {
-    grid-column: 1;
-  }
-
-  .dev-row output {
-    grid-column: 2;
-  }
-}
-
 /* ---- background animation off: hide the title's drifting blocks and rain canvas ---- */
 body.bg-still #tvFx {
   display: none;
@@ -354,12 +249,6 @@ body.bg-still #tvFx {
 /* Options: How to play + About share one row so the whole panel fits a 800 px high window */
 .tv-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tv-row2 .tv-btn { letter-spacing: .16em; text-indent: .16em; font-size: .56em; }
-
-/* developer menu: a choice row (Spawn) is one wide switch that shows its current value */
-.dev-row .tv-switch { grid-column: 2 / -1; }
-.dev-row .tv-switch .sw-l { display: none; }
-.dev-row .tv-switch .sw-v { margin: 0 auto; }
-@media (max-width: 560px) { .dev-row .tv-switch { grid-column: 1 / -1; } }
 
 /* v1.4.1 font fix: Oxanium is wider than Pixelify Sans, so the long switch label may shrink its letter spacing a little instead of wrapping on a phone */
 .tv-switch .sw-l { white-space: nowrap; }
@@ -375,3 +264,36 @@ body.bg-still #tvFx {
 .tv-view[data-v="options"] .tv-perf { gap: 6px; }
 .tv-view[data-v="options"] .tv-switch { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
 .tv-view[data-v="options"] .tv-panel .tv-btn { min-height: 46px; }
+
+/* v1.7.0: 30-world Background selector in Options (compact so BACK stays above the fold on 390x844 & 1280x800) */
+.bg-select-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.bg-select {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(46, 232, 255, 0.55);
+  background: rgba(10, 14, 34, 0.85);
+  color: var(--tv-text);
+  font-family: 'Oxanium', monospace;
+  font-weight: 600;
+  font-size: 0.58em;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.bg-select:focus {
+  outline: 2px solid var(--tv-cyan);
+  outline-offset: 2px;
+}
+.tv-view[data-v="options"] .tv-h { margin-bottom: 0; }
+.tv-view[data-v="options"] .tv-panel { padding: 6px 16px 6px; gap: 4px; }
+.tv-view[data-v="options"] .tv-panel .title-options { gap: 4px; }
+.tv-view[data-v="options"] .tv-sliders { gap: 2px; }
+.tv-view[data-v="options"] .tv-perf { gap: 4px; }
+.tv-view[data-v="options"] #perfNote { margin: 0; font-size: 0.46em; line-height: 1.25; }
+.tv-view[data-v="options"] .tv-btn { min-height: 44px; padding: 6px 12px; }

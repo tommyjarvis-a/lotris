@@ -22,14 +22,28 @@ const KICKS_I = {
   '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]
 };
 
+// ---- Classic NES / SNES Tetris 10,000-point stage gravity table (ms per row at 60 Hz NTSC) ----
+// Stage 1 (0 pts):    800 ms (48f, NES Lv 0)     Stage 7 (60k pts):  100 ms (6f, NES Lv 9)
+// Stage 2 (10k pts):  633 ms (38f, NES Lv 2)     Stage 8 (70k pts):   67 ms (4f, NES Lv 13)
+// Stage 3 (20k pts):  467 ms (28f, NES Lv 4)     Stage 9 (80k pts):   50 ms (3f, NES Lv 16)
+// Stage 4 (30k pts):  333 ms (20f, NES Lv 5-6)   Stage 10 (90k pts):  33 ms (2f, NES Lv 19)
+// Stage 5 (40k pts):  217 ms (13f, NES Lv 7)     Stage 11+ (100k+):   17 ms (1f, NES Lv 29 kill-screen)
+// Stage 6 (50k pts):  133 ms (8f, NES Lv 8)
+const NES_GRAVITY_MS = [800, 633, 467, 333, 217, 133, 100, 67, 50, 33, 17];
+
+function nesGravityMs(stage) {
+  const s = (typeof stage === 'number' && isFinite(stage)) ? Math.max(1, Math.floor(stage)) : 1;
+  return NES_GRAVITY_MS[Math.min(s - 1, NES_GRAVITY_MS.length - 1)];
+}
+
 // ---- Level config: the ONE place to tune the level curve ----
 const LOTRIS_CONFIG = {
-  LEVELS: 10, // Number of levels in the game
-  MAX_SPEEDUP: 11.0, // Maximum speedup factor for the game (v1.4.4: was 0.70; level 10 is 1000/12 = 83 ms per row)
-  BASE_INTERVAL: 1000, // Base interval for the game in milliseconds
-  MIN_INTERVAL: 50, // Minimum interval for the game in milliseconds
-  POINTS_PER_LEVEL: 10000, // Points required to advance to the next level
-  LOCK_DELAY: 500, // Delay in milliseconds before a resting piece locks
+  LEVELS: 10, // Number of visual stage frames (10k transitions continue indefinitely past Stage 10)
+  MAX_SPEEDUP: 11.0, // Used only when custom cfg overrides BASE_INTERVAL / MAX_SPEEDUP
+  BASE_INTERVAL: 800, // Stage 1 base interval in milliseconds (NES Lv 0: 48 frames @ 60 Hz)
+  MIN_INTERVAL: 17, // Minimum interval in milliseconds (NES Lv 29: 1 frame @ 60 Hz)
+  POINTS_PER_LEVEL: 10000, // Points required to advance to the next 10,000-point stage
+  LOCK_DELAY: 500, // Delay in milliseconds before a resting piece locks (crisp & fair at high gravity)
   SPAWN_Y: 0 // Row where new pieces appear (0 = two hidden rows, 2 = first visible rows)
 };
 
@@ -102,6 +116,15 @@ function levelForScore(score, cfg) {
 }
 
 function levelInterval(level, cfg) {
+  const hasCustomCurve = cfg && (
+    (typeof cfg.BASE_INTERVAL === 'number' && isFinite(cfg.BASE_INTERVAL)) ||
+    (typeof cfg.MAX_SPEEDUP === 'number' && isFinite(cfg.MAX_SPEEDUP)) ||
+    (typeof cfg.LEVELS === 'number' && isFinite(cfg.LEVELS))
+  );
+  if (!hasCustomCurve && LOTRIS_CONFIG.BASE_INTERVAL === LOTRIS_DEFAULTS.BASE_INTERVAL && LOTRIS_CONFIG.MAX_SPEEDUP === LOTRIS_DEFAULTS.MAX_SPEEDUP) {
+    const stage = (typeof level === 'number' && isFinite(level)) ? Math.max(1, Math.floor(level)) : 1;
+    return Math.max(LOTRIS_CONFIG.MIN_INTERVAL, nesGravityMs(stage));
+  }
   const config = cfgOf(cfg);
   const clampedLevel = clampLevel(level, config);
   const exponent = config.LEVELS === 1 ? 0 : (clampedLevel - 1) / (config.LEVELS - 1);
@@ -124,6 +147,8 @@ function createGame(rng = Math.random, opts) {
   let lines = 0;
   const startLevel = clampLevel(opts && opts.startLevel);
   let level = startLevel;
+  let stageStep = 0; // counts 10,000-point thresholds crossed in this run (uncapped: 1 = 10k, 2 = 20k, ...)
+  let prefetchStep = -1; // last stageStep for which 5,000-pt prefetch was emitted
   let gameOver = false;
   let paused = false;
   let lockTimer = 0;
@@ -200,13 +225,31 @@ function createGame(rng = Math.random, opts) {
     return true;
   }
 
+  function effectiveStage() {
+    return Math.max(level, 1 + stageStep);
+  }
+
   function dropInterval(lv) {
     return levelInterval(lv);
   }
 
   function checkLevel() {
+    const step = Math.floor(score / LOTRIS_CONFIG.POINTS_PER_LEVEL);
+    const half = Math.floor(LOTRIS_CONFIG.POINTS_PER_LEVEL / 2);
+    if (step === stageStep && score >= stageStep * LOTRIS_CONFIG.POINTS_PER_LEVEL + half && prefetchStep < stageStep) {
+      prefetchStep = stageStep;
+      emit('stage_prefetch', { nextStage: stageStep + 2, score });
+    }
     const next = levelForScore(score);
-    if (next > level) {
+    const crossed10k = step > stageStep;
+    if (crossed10k) {
+      stageStep = step;
+      if (next > level) level = next;
+      const stg = effectiveStage();
+      emit('stage_transition', { stage: stg, level, score, interval: dropInterval(stg) });
+      emit('levelup', level);
+      emit('stage', ((stg - 1) % LOTRIS_CONFIG.LEVELS) + 1);
+    } else if (next > level) {
       level = next;
       emit('levelup', level);
       emit('stage', level);
@@ -284,6 +327,8 @@ function createGame(rng = Math.random, opts) {
     score = 0;
     lines = 0;
     level = startLevel;
+    stageStep = 0;
+    prefetchStep = -1;
     gameOver = false;
     paused = false;
     lockTimer = 0;
@@ -341,9 +386,10 @@ function createGame(rng = Math.random, opts) {
     } else {
       lockTimer = 0;
       dropIntervalAccumulator += dt;
-      while (dropIntervalAccumulator >= dropInterval(level) && !isResting()) {
+      const curInt = dropInterval(effectiveStage());
+      while (dropIntervalAccumulator >= curInt && !isResting()) {
         current.y++;
-        dropIntervalAccumulator -= dropInterval(level);
+        dropIntervalAccumulator -= curInt;
       }
     }
   }
@@ -373,7 +419,8 @@ function createGame(rng = Math.random, opts) {
       get score() { return score; },
       get lines() { return lines; },
       get level() { return level; },
-      get stage() { return level; },
+      get stage() { return effectiveStage(); },
+      get stageStep() { return stageStep; },
       get gameOver() { return gameOver; },
       get paused() { return paused; }
     },
@@ -415,4 +462,5 @@ function createGame(rng = Math.random, opts) {
 }
 
 if (typeof window !== 'undefined') window.LOTRIS_CONFIG = LOTRIS_CONFIG; // the browser test page reads it (a top-level const is not a window property)
-if (typeof module !== 'undefined') module.exports = { createGame, LOTRIS_CONFIG, LOTRIS_DEFAULTS, setLotrisConfig, resetLotrisConfig, cfgOf, clampLevel, levelForScore, levelInterval };
+if (typeof window !== 'undefined') { window.NES_GRAVITY_MS = NES_GRAVITY_MS; window.nesGravityMs = nesGravityMs; }
+if (typeof module !== 'undefined') module.exports = { createGame, LOTRIS_CONFIG, LOTRIS_DEFAULTS, NES_GRAVITY_MS, nesGravityMs, setLotrisConfig, resetLotrisConfig, cfgOf, clampLevel, levelForScore, levelInterval };

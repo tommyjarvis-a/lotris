@@ -1,24 +1,116 @@
-/* vfx-polish.css - callouts for the VFX polish pass. */
+/* vfx-polish.css - v1.7.0 centered expanding line-clear splash & 10k stage-transition canvas. */
 #vfxCallout {
-  position: absolute; pointer-events: none; z-index: 5; opacity: 0; text-align: left;
-  font-family: 'Orbitron', sans-serif; font-weight: 800; letter-spacing: 0.12em; white-space: nowrap;
-  transition: opacity 0.25s ease, transform 0.25s ease; transform: translateX(-6px);
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%) scale(0.45);
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  text-align: center;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  user-select: none;
 }
-#vfxCallout.left-margin { position: fixed; text-align: right; }
-#vfxCallout.show { opacity: 1; transform: translateX(0); }
-#vfxCallout .vc-line { line-height: 1.15; }
-#vfxCallout .vc-sub { font-size: 11px; color: #ffd27a; letter-spacing: 0.22em; text-shadow: 0 0 6px rgba(255, 180, 80, 0.6); }
-#vfxCallout .vc-clear { font-size: 22px; color: #eafcff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.7); }
-#vfxCallout .vc-tetris { font-size: 26px; color: #fff4d6; text-shadow: 0 0 8px rgba(255, 200, 90, 0.8), 0 0 18px rgba(255, 150, 40, 0.45); }
-#vfxCallout .vc-tspin { font-size: 20px; color: #f1dcff; text-shadow: 0 0 8px rgba(192, 64, 255, 0.8); }
-#vfxCallout .vc-combo { font-size: 13px; color: #9ff6ff; letter-spacing: 0.18em; margin-top: 3px; text-shadow: 0 0 6px rgba(0, 240, 255, 0.6); }
-#vfxCallout.well-upper-left {
-  padding: 4px 8px 5px; border-radius: 9px; text-align: left;
-  background: rgba(6, 10, 26, 0.55); border: 1px solid rgba(120, 240, 255, 0.45);
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.18);
+
+#vfxCallout.show {
+  animation: vfxSplashPop 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-#vfxCallout.well-upper-left .vc-sub { font-size: 8px; }
-#vfxCallout.well-upper-left .vc-clear, #vfxCallout.well-upper-left .vc-tetris, #vfxCallout.well-upper-left .vc-tspin { font-size: 13px; }
-#vfxCallout.well-upper-left .vc-combo { font-size: 9px; }
-/* the old centre TETRIS! slab is replaced by the off-board callout while the polish pass is active */
+
+#vfxCallout.show.vc-big {
+  animation: vfxSplashPop 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vfxSplashPop {
+  0%   { opacity: 0;    transform: translate(-50%, -50%) scale(0.45); }
+  16%  { opacity: 1;    transform: translate(-50%, -50%) scale(1.06); }
+  45%  { opacity: 0.92; transform: translate(-50%, -50%) scale(1.18); }
+  100% { opacity: 0;    transform: translate(-50%, -50%) scale(1.58); }
+}
+
+@keyframes vfxSplashFade {
+  0%   { opacity: 0;    transform: translate(-50%, -50%) scale(1); }
+  18%  { opacity: 1;    transform: translate(-50%, -50%) scale(1); }
+  75%  { opacity: 0.92; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0;    transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vfxCallout {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  #vfxCallout.show {
+    animation: vfxSplashFade 950ms ease forwards;
+  }
+  #vfxCallout.show.vc-big {
+    animation: vfxSplashFade 1150ms ease forwards;
+  }
+}
+
+#vfxCallout .vc-line {
+  line-height: 1.08;
+}
+
+#vfxCallout .vc-clear {
+  font-size: clamp(28px, 6.5vw, 44px);
+  color: #eafcff;
+  text-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(0, 240, 255, 0.85),
+    0 0 28px rgba(0, 200, 255, 0.45);
+}
+#vfxCallout .vc-clear.vc-t1 { font-size: clamp(28px, 6.5vw, 44px); }
+#vfxCallout .vc-clear.vc-t2 { font-size: calc(clamp(28px, 6.5vw, 44px) * 1.1); }
+#vfxCallout .vc-clear.vc-t3 { font-size: calc(clamp(28px, 6.5vw, 44px) * 1.2); }
+
+#vfxCallout .vc-tetris {
+  font-size: clamp(36px, 8.5vw, 56px);
+  color: #fff6de;
+  text-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.92),
+    0 0 14px rgba(255, 220, 110, 0.95),
+    0 0 34px rgba(255, 165, 45, 0.65),
+    0 0 56px rgba(255, 120, 20, 0.35);
+}
+
+#vfxCallout .vc-tspin {
+  font-size: clamp(30px, 7vw, 46px);
+  color: #f6e4ff;
+  text-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.92),
+    0 0 14px rgba(208, 96, 255, 0.92),
+    0 0 32px rgba(160, 48, 255, 0.55);
+}
+
+#vfxCallout .vc-sub {
+  font-size: clamp(12px, 2.8vw, 17px);
+  color: #ffd98a;
+  letter-spacing: 0.22em;
+  margin-bottom: 4px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 190, 80, 0.75);
+}
+
+#vfxCallout .vc-combo {
+  font-size: clamp(12px, 2.8vw, 17px);
+  color: #9ff6ff;
+  letter-spacing: 0.2em;
+  margin-top: 5px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 240, 255, 0.75);
+}
+
+#stageTransitionFx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+  display: none;
+}
+
+/* the old centre TETRIS! slab is replaced by the centered splash callout while the polish pass is active */
 body.vfx-polish #tetrisText { visibility: hidden; }

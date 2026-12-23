@@ -27,6 +27,7 @@
   let dropColor = '#fff';
 
   // ---- Stage swaps (stages.js) ----
+  let lastStageTransitionMs = -1e9;
   const bannerEl = document.getElementById('stageBanner');
   const banner = LotrisStages.createBanner(bannerEl, { now: () => performance.now(), raf: (f) => requestAnimationFrame(f) });
   const stageCtl = LotrisStages.createStageController({
@@ -39,7 +40,7 @@
       });
       if (cls) document.body.classList.add(cls);
     },
-    playBanner: (n) => window.lotrisArt.preloadStage(n).then(ok => { if (ok && stageCtl.current === n) banner.play(n, cellSize * 10, LOTRIS_VERSION); }),
+    playBanner: (n) => { if (performance.now() - lastStageTransitionMs < 250) return; window.lotrisArt.preloadStage(n).then(ok => { if (ok && stageCtl.current === n) banner.play(n, cellSize * 10, LOTRIS_VERSION); }); },
     playSfx: () => {}, // the core emits 'levelup', which the audio module already plays
     ver: LOTRIS_VERSION,
     preload: (n) => { window.lotrisArt.preloadStage(n); }
@@ -48,6 +49,7 @@
   window.lotrisStageStart = function () {
     banner.stop();
     stageCtl.reset();
+    if (window.LotrisBG && LotrisBG.shuffleNewGame) LotrisBG.shuffleNewGame();
     const lv = g.state.level;
     if (lv > 1) stageCtl.force(lv);
     stageCtl.warm();
@@ -179,6 +181,18 @@
         fx.start(visRows, rowColors);
         fx.flash({ color: '#9ff6ff', strength: 0.06 + 0.035 * visRows.length, dur: 260 });
         if (visRows.length === 4 && post && post.active) post.ripple((visRows.reduce((a, b) => a + b, 0) / 4 + 0.5) / 20);
+      }
+    } else if (name === 'stage_prefetch') {
+      if (window.LotrisBG && LotrisBG.prefetchNext) LotrisBG.prefetchNext();
+    } else if (name === 'stage_transition') {
+      lastStageTransitionMs = performance.now();
+      const nextBg = (window.LotrisBG && LotrisBG.peekNext) ? LotrisBG.peekNext() : null;
+      const pal = (window.LotrisBG && LotrisBG.palette && nextBg) ? LotrisBG.palette(nextBg) : null;
+      const swap = () => { if (window.LotrisBG && LotrisBG.advanceStage) LotrisBG.advanceStage(); };
+      if (window.LotrisVfxPolish && LotrisVfxPolish.triggerStageTransition) {
+        LotrisVfxPolish.triggerStageTransition({ palette: pal, stage: data && data.stage, onPeak: swap });
+      } else {
+        swap();
       }
     } else if (name === 'stage') {
       stageCtl.onStage(data);

@@ -29,8 +29,8 @@ Since v1.3.2 WASD works like the arrow keys during play. On the title screen W /
 - **Tap**: rotate clockwise.
 - **Swipe up**: hold the piece.
 - **Drag down slowly**: 1:1 soft drop (1 row per cell-width of downward pull); slide back up to cancel.
-- **Quick flick straight down**: hard drop on lift (within ±30° of straight down and at least 0.6 px/ms; tunable in Developer Settings).
-- **Axis lock**: a shared 12 px axis lock (±40° down-lock cone, tunable in Developer Settings) ensures sideways drags never trigger a drop and crooked downward pulls never drift horizontally. Double tap still rotates twice and holding still does nothing.
+- **Quick flick straight down**: hard drop on lift (within ±30° of straight down and at least 0.6 px/ms).
+- **Axis lock**: a shared 12 px axis lock (±40° down-lock cone) ensures sideways drags never trigger a drop and crooked downward pulls never drift horizontally. Double tap still rotates twice and holding still does nothing.
 - Corner button: the three-bar pause-menu button (top-left, 48 px). The corner speaker/mute button was removed; mute is on the M key, and the Music and FX volume sliders are in Options and the pause menu.
 
 Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
@@ -49,7 +49,7 @@ Each level also has its own look (the old "stages"): at each level-up the tile a
 
 Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it does not touch the best score). The old ?scores=all preview flag still does nothing harmful: since v1.3.1 B and C are selectable without it, so it is simply ignored.
 
-## Performance options and developer settings (v1.4.1)
+## Performance options (v1.7.0)
 
 **Options > Performance** has two switches, both saved on the device (localStorage key `lotris.perf`):
 
@@ -58,7 +58,6 @@ Debug: add ?stage=N (1-10) to the URL to start a game already at level N (it doe
 
 On a computer with no GPU the animated background is the expensive part: measured in a software-rendered browser, the page went from 2 to 8 frames per second with everything on to 48 to 60 with the background animation off.
 
-**Developer settings.** Options > About > tap the version number 7 times (within 1.5 s) unlocks a Developer settings button (the unlock is saved too). It lists: base gravity (ms per row at level 1), MAX_SPEEDUP, number of levels, points per level, soft-drop delay and rate, left/right repeat delay (0 = the system key repeat) and rate, lock delay, spawn row (hidden or visible), board opacity, background brightness, and the music tempo step and cap. Every row says LIVE (applies at once) or NEXT GAME (the number of levels). Values are saved in `lotris.dev`; **Reset to defaults** clears them and **Copy settings** puts the whole thing (version, performance and developer values) on the clipboard as JSON. The table of rows, ranges and defaults is in settings.js (DEV_DEFS). The speed of every level still comes from the formula `interval(n) = base / (1 + MAX_SPEEDUP)^((n-1)/(LEVELS-1))` with a 50 ms floor: no table.
 
 ## Pause menu (v1.3.0)
 
