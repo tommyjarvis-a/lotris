@@ -16,6 +16,19 @@
      (added -> What's new, changed -> What changed, fixed -> Bug fixes). Add the new version at the TOP on every release. */
   var CHANGELOG = [
     {
+      version: '1.8.0',
+      added: [
+        'Three new arcade music scores: D \u2014 Korobeiniki Arcade, E \u2014 Sugar Plum Arcade and F \u2014 Bach Menuet Arcade.',
+        'New Level Select + Music Selection screen: START GAME now lets you pick a starting level (1\u201310) and music (AUTO D/E/F, A\u2013F or OFF) before you play.'
+      ],
+      changed: [
+        'Default music now rotates D, E and F from game to game, unless you pick a track yourself. A, B and C stay selectable in Options and on the new select screen.'
+      ],
+      fixed: [
+        'iPhone: the bottom of the playfield and its cyan border could be cut off on tall notched phones (such as iPhone Air) when the safe areas settled after launch. The whole well now always fits above the home indicator.'
+      ]
+    },
+    {
       version: '1.7.0',
       added: [
         'New St. Petersburg Winter title screen (Concept 05C) with falling snow, drifting frosted-glass tetrominoes, quick Worlds picker, live Best score, and mute toggle.',

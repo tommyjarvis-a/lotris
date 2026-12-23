@@ -450,6 +450,210 @@
    "kbps": 96,
    "purpose": "Poignant Japanese koto + temple bell + string sigh game-over sting for Scores B & C",
    "license": "original + CC0 1.0 samples (VCSL / VSCO 2 CE) where sampled instruments are used; see LICENSES.md"
+  },
+  "music_scoreD_L1_pads_bass": {
+   "files": [
+    "music/music_scoreD_L1_pads_bass.ogg",
+    "music/music_scoreD_L1_pads_bass.m4a"
+   ],
+   "seconds": 97.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 96.5,
+   "bytes": {
+    "ogg": 880544,
+    "m4a": 993645
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreD_L2_drums": {
+   "files": [
+    "music/music_scoreD_L2_drums.ogg",
+    "music/music_scoreD_L2_drums.m4a"
+   ],
+   "seconds": 97.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 96.5,
+   "bytes": {
+    "ogg": 968079,
+    "m4a": 999814
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreD_L3_arps": {
+   "files": [
+    "music/music_scoreD_L3_arps.ogg",
+    "music/music_scoreD_L3_arps.m4a"
+   ],
+   "seconds": 97.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 96.5,
+   "bytes": {
+    "ogg": 1023696,
+    "m4a": 999631
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreD_L4_lead": {
+   "files": [
+    "music/music_scoreD_L4_lead.ogg",
+    "music/music_scoreD_L4_lead.m4a"
+   ],
+   "seconds": 97.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 96.5,
+   "bytes": {
+    "ogg": 624714,
+    "m4a": 955010
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreE_L1_pads_bass": {
+   "files": [
+    "music/music_scoreE_L1_pads_bass.ogg",
+    "music/music_scoreE_L1_pads_bass.m4a"
+   ],
+   "seconds": 91.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 90.5,
+   "bytes": {
+    "ogg": 869555,
+    "m4a": 937524
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreE_L2_drums": {
+   "files": [
+    "music/music_scoreE_L2_drums.ogg",
+    "music/music_scoreE_L2_drums.m4a"
+   ],
+   "seconds": 91.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 90.5,
+   "bytes": {
+    "ogg": 815289,
+    "m4a": 1069701
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreE_L3_arps": {
+   "files": [
+    "music/music_scoreE_L3_arps.ogg",
+    "music/music_scoreE_L3_arps.m4a"
+   ],
+   "seconds": 91.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 90.5,
+   "bytes": {
+    "ogg": 687759,
+    "m4a": 938036
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreE_L4_lead": {
+   "files": [
+    "music/music_scoreE_L4_lead.ogg",
+    "music/music_scoreE_L4_lead.m4a"
+   ],
+   "seconds": 91.0,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 90.5,
+   "bytes": {
+    "ogg": 524935,
+    "m4a": 608574
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreF_L1_pads_bass": {
+   "files": [
+    "music/music_scoreF_L1_pads_bass.ogg",
+    "music/music_scoreF_L1_pads_bass.m4a"
+   ],
+   "seconds": 87.6667,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 87.166667,
+   "bytes": {
+    "ogg": 838810,
+    "m4a": 900012
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreF_L2_drums": {
+   "files": [
+    "music/music_scoreF_L2_drums.ogg",
+    "music/music_scoreF_L2_drums.m4a"
+   ],
+   "seconds": 87.6667,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 87.166667,
+   "bytes": {
+    "ogg": 894813,
+    "m4a": 903408
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreF_L3_arps": {
+   "files": [
+    "music/music_scoreF_L3_arps.ogg",
+    "music/music_scoreF_L3_arps.m4a"
+   ],
+   "seconds": 87.6667,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 87.166667,
+   "bytes": {
+    "ogg": 794176,
+    "m4a": 911032
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
+  },
+  "music_scoreF_L4_lead": {
+   "files": [
+    "music/music_scoreF_L4_lead.ogg",
+    "music/music_scoreF_L4_lead.m4a"
+   ],
+   "seconds": 87.6667,
+   "loop": true,
+   "loopStart": 0.5,
+   "loopEnd": 87.166667,
+   "bytes": {
+    "ogg": 902818,
+    "m4a": 904872
+   },
+   "kbps": 80,
+   "volume": 1.0,
+   "license": "original arrangement, synthesis and mix owned by Steven Moran; melody public domain"
   }
  },
  "sfx": {
@@ -1601,7 +1805,7 @@
   }
  },
  "scores": {
-  "_doc": "Title-screen music scores. A, B and C are all approved and shipped; this table mirrors the SCORES table in audio.js (a test checks they match). Each score = title loop id, 4 stem ids (pads_bass, drums, arps, lead), sting id (or null), gameLoop and titleLoop in seconds (without the 0.5 s padding). B and C are fetched only when picked.",
+  "_doc": "Title-screen music scores. A–F are all approved and shipped; this table mirrors the SCORES table in audio.js (a test checks they match). Each score = title loop id, 4 stem ids (pads_bass, drums, arps, lead), sting id (or null), gameLoop and titleLoop in seconds (without the 0.5 s padding). B and C are fetched only when picked.",
   "A": {
    "approved": true,
    "ids": {
@@ -1654,6 +1858,63 @@
    },
    "note": "Shipped in v1.3.1 from scores-bc-jp/v2 (the hiss-free renders; never v1). The title screen loops the pads/bass stem; . Lazy-loaded: fetched only when this score is picked. Audio Polish v2: game over plays music_gameover_sting_jp.",
    "display": "C — Neon Rain Alley"
+  },
+  "D": {
+   "label": "D",
+   "name": "Korobeiniki Arcade",
+   "display": "D — Korobeiniki Arcade",
+   "approved": true,
+   "ids": {
+    "title": "music_scoreD_L1_pads_bass",
+    "stems": [
+     "music_scoreD_L1_pads_bass",
+     "music_scoreD_L2_drums",
+     "music_scoreD_L3_arps",
+     "music_scoreD_L4_lead"
+    ],
+    "sting": "music_gameover_sting",
+    "gameLoop": 96.0,
+    "titleLoop": 96.0
+   },
+   "note": "v1.8.0: lazy-loaded, part of the default D/E/F rotation. Title loops the L1 stem. Game over uses music_gameover_sting."
+  },
+  "E": {
+   "label": "E",
+   "name": "Sugar Plum Arcade",
+   "display": "E — Sugar Plum Arcade",
+   "approved": true,
+   "ids": {
+    "title": "music_scoreE_L1_pads_bass",
+    "stems": [
+     "music_scoreE_L1_pads_bass",
+     "music_scoreE_L2_drums",
+     "music_scoreE_L3_arps",
+     "music_scoreE_L4_lead"
+    ],
+    "sting": "music_gameover_sting",
+    "gameLoop": 90.0,
+    "titleLoop": 90.0
+   },
+   "note": "v1.8.0: lazy-loaded, part of the default D/E/F rotation. Title loops the L1 stem. Game over uses music_gameover_sting."
+  },
+  "F": {
+   "label": "F",
+   "name": "Bach Menuet Arcade",
+   "display": "F — Bach Menuet Arcade",
+   "approved": true,
+   "ids": {
+    "title": "music_scoreF_L1_pads_bass",
+    "stems": [
+     "music_scoreF_L1_pads_bass",
+     "music_scoreF_L2_drums",
+     "music_scoreF_L3_arps",
+     "music_scoreF_L4_lead"
+    ],
+    "sting": "music_gameover_sting",
+    "gameLoop": 86.66666666666667,
+    "titleLoop": 86.66666666666667
+   },
+   "note": "v1.8.0: lazy-loaded, part of the default D/E/F rotation. Title loops the L1 stem. Game over uses music_gameover_sting."
   }
  },
  "decoderOffsetsSamples": {

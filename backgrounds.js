@@ -178,7 +178,7 @@
   var IMG = {};
   function img(p) { if (IMG[p]) return IMG[p]; var im = new Image(); im.decoding = 'async';
     im.onload = function () { im._ok = true; if (S.bg && S.E && S.E.w && (reduced() || S.manual)) render(0); }; im.onerror = function () { im._err = true; };
-    im.src = assetBase() + p + '?v=1.7.0'; IMG[p] = im; return im; }
+    im.src = assetBase() + p + '?v=1.8.0'; IMG[p] = im; return im; }
   function ok(im) { return im && im._ok; }
   function cv(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
   function inA(E, x, y, m) { return inAvoid(E, x, y, m); }

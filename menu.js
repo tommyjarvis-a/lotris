@@ -7,23 +7,55 @@ function clampStartLevel(n) {
   return Math.max(1, Math.min(MAX_START_LEVEL, Math.floor(n)));
 }
 
+// v1.8.0 music choice: 'auto' (default: rotate D, E, F from game to game), 'A'..'F' (explicit pick) or 'off'.
+const MUSIC_CHOICES = ['auto', 'A', 'B', 'C', 'D', 'E', 'F', 'off'];
+const ROTATION = ['D', 'E', 'F'];
+const ROTATION_KEY = 'lotris.musicRotation';
+
+function sanitizeMusic(v) {
+  return typeof v === 'string' && MUSIC_CHOICES.indexOf(v) >= 0 ? v : 'auto';
+}
+
+// Resolve which score plays for a music choice. For 'auto' the caller passes the rotation score for this game.
+function resolveMusic(choice, rotationScore) {
+  choice = sanitizeMusic(choice);
+  if (choice === 'off') return null;
+  if (choice === 'auto') return ROTATION.indexOf(rotationScore) >= 0 ? rotationScore : ROTATION[0];
+  return choice;
+}
+
+// Next score in the D, E, F rotation: advances a saved counter so consecutive games cycle D -> E -> F -> D.
+function nextRotationScore(storage) {
+  let n = 0;
+  try { const v = parseInt(storage && storage.getItem(ROTATION_KEY), 10); if (isFinite(v) && v >= 0) n = v; } catch (e) {}
+  const id = ROTATION[n % ROTATION.length];
+  try { if (storage) storage.setItem(ROTATION_KEY, String((n + 1) % ROTATION.length)); } catch (e) {}
+  return id;
+}
+
 function loadOptions(storage, sanitizeScore) {
-  if (!storage) return { score: 'A', startLevel: 1 };
+  if (!storage) return { score: 'A', startLevel: 1, music: 'auto' };
   try {
     const stored = JSON.parse(storage.getItem(OPTIONS_KEY));
-    if (typeof stored !== 'object' || stored === null) return { score: 'A', startLevel: 1 };
+    if (typeof stored !== 'object' || stored === null) return { score: 'A', startLevel: 1, music: 'auto' };
     const score = typeof sanitizeScore === 'function' ? sanitizeScore(stored.score) : 'A';
     const startLevel = clampStartLevel(stored.startLevel);
-    return { score, startLevel };
+    // v1.8.0: a saved v1.8 choice wins; older saves migrate: an explicit B / C stays, the old default A becomes AUTO (D/E/F).
+    let music;
+    if (typeof stored.music === 'string') music = sanitizeMusic(stored.music);
+    else music = (stored.score === 'B' || stored.score === 'C') ? stored.score : 'auto';
+    return { score, startLevel, music };
   } catch (e) {
-    return { score: 'A', startLevel: 1 };
+    return { score: 'A', startLevel: 1, music: 'auto' };
   }
 }
 
 function saveOptions(storage, opts) {
   if (!storage) return false;
   try {
-    storage.setItem(OPTIONS_KEY, JSON.stringify({ score: opts.score, startLevel: clampStartLevel(opts.startLevel) }));
+    const out = { score: opts.score, startLevel: clampStartLevel(opts.startLevel) };
+      if (opts.music !== undefined) out.music = sanitizeMusic(opts.music);   // v1.8.0 choice (AUTO / A-F / OFF)
+      storage.setItem(OPTIONS_KEY, JSON.stringify(out));
     return true;
   } catch (e) {
     return false;
@@ -93,6 +125,6 @@ function titleKeyAction(key) {
   }
 }
 
-const LotrisMenu = { titleKeyAction, OPTIONS_KEY, MAX_START_LEVEL, clampStartLevel, loadOptions, saveOptions, stepLevel, stepScore, createPauseMenu };
+const LotrisMenu = { MUSIC_CHOICES, ROTATION, sanitizeMusic, resolveMusic, nextRotationScore, titleKeyAction, OPTIONS_KEY, MAX_START_LEVEL, clampStartLevel, loadOptions, saveOptions, stepLevel, stepScore, createPauseMenu };
 if (typeof window !== 'undefined') window.LotrisMenu = LotrisMenu;
 if (typeof module !== 'undefined') module.exports = LotrisMenu;

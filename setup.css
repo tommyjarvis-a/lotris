@@ -1,0 +1,98 @@
+/* LoTris v1.8.0: Level Select + Music Selection screen (OG Tetris-style grid, frosted glass over St. Petersburg). */
+.tv-view[data-v="setup"] { justify-content: center; }
+.su-panel { width: min(460px, 92vw); gap: 14px; padding: 18px 18px 16px; align-items: stretch;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.su-section { display: flex; flex-direction: column; gap: 8px; }
+.su-section .opt-label { text-align: center; font-family: 'Oxanium', monospace; font-weight: 600; color: var(--tv-cyan, #8ff4ff); letter-spacing: .3em; font-size: .62em; }
+.su-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.su-music { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.su-cell, .su-track {
+  box-sizing: border-box; min-height: 52px; padding: 4px; border-radius: 10px; cursor: pointer;
+  border: 2px solid rgba(46,232,255,.55); color: #eafcff;
+  background: rgba(8, 10, 26, .62);
+  font-family: 'Orbitron', 'Oxanium', monospace; font-weight: 800;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+.su-cell { font-size: 1.35em; text-shadow: 0 0 8px rgba(46,232,255,.6); }
+.su-track { font-size: 1.05em; }
+.su-track small { font-family: 'Oxanium', monospace; font-weight: 600; font-size: .5em; letter-spacing: .04em; opacity: .85; text-align: center; line-height: 1.1; }
+.su-auto { grid-column: span 2; letter-spacing: .08em; }
+.su-off { grid-column: span 2; letter-spacing: .2em; }
+.su-cell.on, .su-track.on {
+  background: linear-gradient(180deg, rgba(255, 198, 92, .38), rgba(255, 160, 60, .22));
+  border-color: #ffd58a; color: #fff; box-shadow: 0 0 16px rgba(245, 185, 82, .7), inset 0 0 10px rgba(255, 214, 140, .35);
+  text-shadow: 0 0 8px rgba(255, 200, 110, .9);
+}
+.su-now { margin: 0; text-align: center; font-family: 'Oxanium', monospace; font-size: .62em; letter-spacing: .14em; color: #ffd58a; min-height: 1.2em; }
+.su-play {
+  min-height: 54px; flex-direction: row; justify-content: space-between; padding: 0 18px 0 22px;
+  border-radius: 8px; border: 1px solid rgba(246, 200, 112, .7);
+  background: linear-gradient(90deg, rgba(255, 198, 92, .30) 0%, rgba(28, 24, 18, .68) 54%, rgba(14, 18, 30, .56) 100%);
+  box-shadow: 0 8px 26px rgba(0,0,0,.38), 0 0 24px rgba(245, 185, 82, .22);
+  font-size: 1em; letter-spacing: .2em;
+}
+.su-back { min-height: 46px; }
+
+/* Options MUSIC picker now has 8 choices (AUTO, A-F, OFF): wrap into a 4-column grid */
+#scoreSelect, .tv-view[data-v="options"] #scoreSelect { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-items: stretch; }
+#scoreSelect .opt { min-width: 0; font-size: .8em; padding: 4px 2px; white-space: nowrap; line-height: 1.15; letter-spacing: .06em; }
+#scoreSelect .opt[data-music="auto"] { font-size: .62em; }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .tv-view[data-v="setup"] { padding-top: calc(env(safe-area-inset-top) + 50px); padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
+  .su-panel { gap: 10px; padding: 14px 14px 12px; }
+  .su-cell, .su-track { min-height: 48px; }
+  .su-cell { font-size: 1.2em; }
+}
+@media (max-height: 700px) and (max-width: 700px) and (orientation: portrait) {
+  .su-panel { gap: 8px; padding: 10px 12px; }
+  .su-cell, .su-track { min-height: 44px; }
+}
+
+/* Compact phone portrait: everything (incl. BACK) above the fold with zero panel scroll on 390x844 and iPhone Air */
+@media (max-width: 700px) and (orientation: portrait) {
+  .su-panel { gap: 8px; padding: 12px 14px 12px; overflow-y: hidden; }
+  .su-h { font-size: 1.15em; }
+  .su-section { gap: 6px; }
+  .su-levels, .su-music { gap: 6px; }
+  .su-cell, .su-track { min-height: 44px; }
+  .su-play { min-height: 50px; }
+  .su-back { min-height: 44px; }
+}
+@media (max-width: 700px) and (max-height: 860px) and (orientation: portrait) {
+  .su-panel { gap: 6px; padding: 10px 12px 10px; }
+  .su-now { font-size: .56em; }
+}
+/* Short phones (iPhone SE 667): levels 1-10 in a single row, tighter spacing */
+@media (max-width: 700px) and (max-height: 720px) and (orientation: portrait) {
+  .su-levels { grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .su-cell { font-size: .95em; padding: 2px 0; }
+  .su-music .su-track small { display: none; }
+}
+@media (max-width: 700px) and (max-height: 860px) and (orientation: portrait) {
+  .su-panel { padding-bottom: 8px; }
+  .su-now { white-space: nowrap; }
+}
+
+/* v1.8.0: Options gained a second MUSIC row (AUTO, A-F, OFF). On phones keep BACK above the fold, even with
+   notch / home-bar safe areas: make the panel a safe-area-aware flex column and trim spacing (controls stay >= 44px). */
+@media (max-width: 700px) and (orientation: portrait) {
+  .tv-view[data-v="options"] { padding-top: calc(env(safe-area-inset-top) + 46px); padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  .tv-view[data-v="options"] .tv-panel { gap: 3px; padding-top: 4px; padding-bottom: 4px; }
+  .tv-view[data-v="options"] .tv-h { font-size: 1.15em; }
+  .tv-view[data-v="options"] .tv-h small { margin-top: 0; }
+  .tv-view[data-v="options"] #scoreSelect, .tv-view[data-v="options"] .opt-group.levels { gap: 4px; }
+  .tv-view[data-v="options"] .tv-row2 { gap: 6px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .tv-view[data-v="options"] .tv-sliders { gap: 0; }
+  .tv-view[data-v="options"] .slider-row input[type=range] { height: 28px; }   /* was 36px; the draggable row stays easy to hit */
+  .tv-view[data-v="options"] .tv-panel .title-options { gap: 3px; }
+  .tv-view[data-v="options"] .tv-perf { gap: 3px; }
+}
+@media (max-width: 700px) and (max-height: 860px) and (orientation: portrait) {
+  .tv-view[data-v="options"] #perfNote { display: none; }
+  .tv-view[data-v="options"] .tv-panel { gap: 2px; }
+  .tv-view[data-v="options"] .opt-row { gap: 2px; }
+}

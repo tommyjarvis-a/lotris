@@ -1,6 +1,6 @@
 /* LoTris title screen v1.7.0 — Concept 05C Holiday Console Monolith (St. Petersburg Winter). Loaded after menu.css. */
-@font-face { font-family: 'Pixelify Sans'; src: url('assets/fonts/PixelifySans-subset.woff2?v=1.7.0') format('woff2'); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: 'DotGothic16'; src: url('assets/fonts/DotGothic16-subset.woff2?v=1.7.0') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url('assets/fonts/PixelifySans-subset.woff2?v=1.8.0') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'DotGothic16'; src: url('assets/fonts/DotGothic16-subset.woff2?v=1.8.0') format('woff2'); font-display: swap; }
 
 :root {
   --panel-fill-opacity: 0.55;

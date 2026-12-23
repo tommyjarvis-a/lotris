@@ -152,6 +152,7 @@
     switch (view) {
       case 'title': return Array.from(views.title.querySelectorAll('.tv-menu .tv-btn'));
       case 'worlds': return [worldsAutoBtn, views.worlds.querySelector('[data-act=back]')].filter(Boolean);
+      case 'setup': return [$('suPlay'), views.setup.querySelector('[data-act=back]')].filter(Boolean);
       case 'options': return [$('scoreSelect'), $('levelSelect'), $('bgSelect'), musicVol, sfxVol, $('perfBg'), $('perfFx'), views.options.querySelector('[data-act=howto]'), views.options.querySelector('[data-act=about]'), views.options.querySelector('[data-act=back]')].filter(Boolean);
       case 'about': return [views.about.querySelector('[data-act=back]')];
       default: return [views[view].querySelector('[data-act=back]')];
@@ -195,10 +196,12 @@
   function back() {
     if (view === 'howto') setView(howtoReturn);
     else if (view === 'about') setView('options');
+    else if (view === 'setup') { if (window.lotrisMusic) window.lotrisMusic.endPreview(); setView('title'); }
     else setView('title');
   }
   function act(name) {
-    if (name === 'start') startGame();
+    if (name === 'start') { if (window.lotrisOpenSetup) window.lotrisOpenSetup(); else startGame(); }   // v1.8.0: START GAME opens Level + Music Select
+    else if (name === 'play') { if (window.lotrisSetupPlay) window.lotrisSetupPlay(); else startGame(); }
     else if (name === 'back') back();
     else setView(name);
   }
@@ -225,6 +228,8 @@
     if (n !== i) btns[n].click();
   }
 
+  window.lotrisTitleSetView = function (v) { setView(v); };
+  window.lotrisTitleView = function () { return view; };
   window.lotrisTitleKey = function (key) {
     const k = key.length === 1 ? key.toLowerCase() : key;
     const list = items();
@@ -255,7 +260,8 @@
         const it = list[cur];
         if (it && it.dataset && it.dataset.act) { act(it.dataset.act); return true; }
         if (it && it.tagName === 'BUTTON' && view !== 'title') { it.click(); return true; }
-        if (view === 'title') { startGame(); return true; }
+        if (view === 'title') { if (window.lotrisOpenSetup) window.lotrisOpenSetup(); else startGame(); return true; }
+        if (view === 'setup' && (!it || it.id === 'suPlay')) { if (window.lotrisSetupPlay) window.lotrisSetupPlay(); return true; }
         return true;
       }
       default:

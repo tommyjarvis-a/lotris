@@ -25,3 +25,10 @@ All of these are original compositions, synthesis and mixes owned by Steven Mora
 Core gameplay sound effects are the same for every level and every music score.
 
 **Sumi-e Ink & Mist landing SFX (Concept 3), sfx_mist_puff_01..04:** 100% original procedural synthesis by Game Sound (2026-12-23), no samples used. Original, owned by Steven Moran. It is the one landing-mist layer for Concept 3 on every level and every music score.
+
+## Scores D, E and F (v1.8.0, approved by Steven)
+
+- **Score D "Korobeiniki Arcade"** (music_scoreD_*): the melody is "Korobeiniki", a Russian folk song from 1861 that is in the public domain. The arrangement, synth patches, drums and mix are 100% original procedural synthesis, owned by Steven Moran.
+- **Score E "Sugar Plum Arcade"** (music_scoreE_*): the melody is Tchaikovsky's "Dance of the Sugar Plum Fairy" from The Nutcracker (1892), which is in the public domain. The arrangement, synth patches, drums and mix are 100% original procedural synthesis, owned by Steven Moran.
+- **Score F "Bach Menuet Arcade"** (music_scoreF_*): J.S. Bach, French Suite No. 3 in B minor, BWV 814, IV. Menuet (c. 1722, public domain). The arrangement, synthesis and mix are 100% original procedural synthesis, owned by Steven Moran.
+- No samples, SoundFonts or third-party recordings were used for D, E or F.

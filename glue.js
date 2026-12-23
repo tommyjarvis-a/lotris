@@ -68,16 +68,31 @@
   function renderOptions() {
     scoreSelect.textContent = '';
     levelSelect.textContent = '';
+    const mkMusicBtn = (id, text) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.dataset.score = id;
+      btn.dataset.music = id;
+      btn.setAttribute('role', 'radio');
+      btn.textContent = text;
+      btn.setAttribute('aria-label', text);
+      btn.setAttribute('aria-checked', String(options.music === id));
+      if (options.music === id) btn.classList.add('on');
+      scoreSelect.appendChild(btn);
+    };
+    mkMusicBtn('auto', 'AUTO');
     audio.listScores().forEach(s => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'opt';
       btn.dataset.score = s.id;
+      btn.dataset.music = s.id;
       btn.setAttribute('role', 'radio');
-      btn.textContent = s.display || s.label;   // Audio Polish v2: "A — Neon Heart", "B — Koi Pond Nocturne", "C — Neon Rain Alley"
+      btn.textContent = s.label || s.id;   // v1.8.0: compact letter tiles (full name in the tooltip / aria-label); was s.display
       btn.setAttribute('aria-label', s.display || s.label);
-      btn.setAttribute('aria-checked', String(options.score === s.id));
-      if (options.score === s.id) btn.classList.add('on');
+      btn.setAttribute('aria-checked', String(options.music === s.id));
+      if (options.music === s.id) btn.classList.add('on');
       if (s.name) btn.title = s.name;
       scoreSelect.appendChild(btn);
     });
@@ -92,22 +107,62 @@
       if (options.startLevel === n) btn.classList.add('on');
       levelSelect.appendChild(btn);
     }
+    mkMusicBtn('off', 'OFF');
   }
+
+  // ---- v1.8.0 music choice: AUTO rotates D, E, F (default); A-F explicit; OFF silences music only ----
+  let rotationScore = null;          // the D/E/F score chosen for the current title visit / game
+  let previewScore = undefined;      // while the Level + Music screen auditions a choice
+  function pickRotation() { rotationScore = LotrisMenu.nextRotationScore(window.localStorage); return rotationScore; }
+  function applyMusic(choice, advance) {
+    choice = LotrisMenu.sanitizeMusic(choice);
+    if (choice === 'auto' && (advance || !rotationScore)) pickRotation();
+    const id = LotrisMenu.resolveMusic(choice, rotationScore);
+    if (audio.setMusicOff) audio.setMusicOff(id === null);
+    if (id) audio.setScore(id);
+    return id;
+  }
+  window.lotrisMusic = {
+    choice: () => options.music,
+    rotationScore: () => rotationScore,
+    apply: (choice, advance) => applyMusic(choice, advance),
+    preview: (choice) => { previewScore = choice; return applyMusic(choice, false); },
+    endPreview: () => { if (previewScore !== undefined) { previewScore = undefined; applyMusic(options.music, false); } },
+    // called by startGame(): AUTO advances to the next D/E/F for this game
+    forGame: () => {
+      previewScore = undefined;
+      if (options.music !== 'auto') return applyMusic(options.music, false);
+      if (!rotationScore) pickRotation();
+      const id = rotationScore;            // the score the title / select screen was already playing
+      if (audio.setMusicOff) audio.setMusicOff(false);
+      audio.setScore(id);
+      pickRotation();                      // line up the next D/E/F for the following game / title visit
+      window.lotrisMusic.playing = id;
+      return id;
+    },
+    backToTitle: () => { previewScore = undefined; return applyMusic(options.music, false); }
+  };
 
   function setOption(patch) {
     options = Object.assign({}, options, patch);
     options.score = LotrisAudio.sanitizeScore(options.score);
     options.startLevel = LotrisMenu.clampStartLevel(options.startLevel);
+    if (patch && patch.score && !patch.music) options.music = patch.score;   // legacy score picks count as an explicit music pick
+    if (patch && patch.music) { options.music = LotrisMenu.sanitizeMusic(patch.music); if (/^[A-F]$/.test(options.music)) options.score = options.music; }
+    options.music = LotrisMenu.sanitizeMusic(options.music);
     LotrisMenu.saveOptions(window.localStorage, options);
-    audio.setScore(options.score);
+    previewScore = undefined;
+    applyMusic(options.music, false);
     renderOptions();
+    if (window.lotrisSetupSync) window.lotrisSetupSync();
   }
+  window.lotrisSetOption = setOption;
 
   document.getElementById('titleOptions').addEventListener('click', (e) => {
     e.stopPropagation();
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
-    if (b.dataset.score) setOption({ score: b.dataset.score });
+    if (b.dataset.music) setOption({ music: b.dataset.music });
     else if (b.dataset.level) setOption({ startLevel: Number(b.dataset.level) });
   });
 
@@ -122,7 +177,7 @@
 
 
 
-  audio.setScore(options.score);
+  applyMusic(options.music, true);   // v1.8.0: title plays the upcoming rotation score when AUTO
   renderOptions();
 
   const resumeBtn = document.getElementById('resumeBtn');

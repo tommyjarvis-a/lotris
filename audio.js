@@ -22,10 +22,17 @@
   // B and C are only fetched when picked (or when a saved choice is restored), never on a default load. audio/manifest.json "scores" mirrors this table (a test checks it).
   const B_STEMS = ['music_scoreBjp_L1_pads_bass', 'music_scoreBjp_L2_drums', 'music_scoreBjp_L3_arps', 'music_scoreBjp_L4_lead'];
   const C_STEMS = ['music_scoreCjp_L1_pads_bass', 'music_scoreCjp_L2_drums', 'music_scoreCjp_L3_arps', 'music_scoreCjp_L4_lead'];
+  const D_STEMS = ['music_scoreD_L1_pads_bass', 'music_scoreD_L2_drums', 'music_scoreD_L3_arps', 'music_scoreD_L4_lead'];
+  const E_STEMS = ['music_scoreE_L1_pads_bass', 'music_scoreE_L2_drums', 'music_scoreE_L3_arps', 'music_scoreE_L4_lead'];
+  const F_STEMS = ['music_scoreF_L1_pads_bass', 'music_scoreF_L2_drums', 'music_scoreF_L3_arps', 'music_scoreF_L4_lead'];
   const SCORES = {
     A: { label: 'A', name: 'Neon Heart', display: 'A — Neon Heart', approved: true, ids: { title: TITLE, stems: STEMS, sting: STING, gameLoop: GAME_LOOP, titleLoop: TITLE_LOOP } },
     B: { label: 'B', name: 'Koi Pond Nocturne', display: 'B — Koi Pond Nocturne', approved: true, ids: { title: B_STEMS[0], stems: B_STEMS, sting: STING_JP, gameLoop: 7168000 / 48000, titleLoop: 7168000 / 48000 } },
-    C: { label: 'C', name: 'Neon Rain Alley', display: 'C — Neon Rain Alley', approved: true, ids: { title: C_STEMS[0], stems: C_STEMS, sting: STING_JP, gameLoop: 7372800 / 48000, titleLoop: 7372800 / 48000 } }
+    C: { label: 'C', name: 'Neon Rain Alley', display: 'C — Neon Rain Alley', approved: true, ids: { title: C_STEMS[0], stems: C_STEMS, sting: STING_JP, gameLoop: 7372800 / 48000, titleLoop: 7372800 / 48000 } },
+    // v1.8.0: arcade scores D, E and F (same 4-stem additive layout; title loops the L1 stem; arcade game-over sting like A). Lazy-loaded when played.
+    D: { label: 'D', name: 'Korobeiniki Arcade', display: 'D — Korobeiniki Arcade', approved: true, ids: { title: D_STEMS[0], stems: D_STEMS, sting: STING, gameLoop: 4608000 / 48000, titleLoop: 4608000 / 48000 } },
+    E: { label: 'E', name: 'Sugar Plum Arcade', display: 'E — Sugar Plum Arcade', approved: true, ids: { title: E_STEMS[0], stems: E_STEMS, sting: STING, gameLoop: 4320000 / 48000, titleLoop: 4320000 / 48000 } },
+    F: { label: 'F', name: 'Bach Menuet Arcade', display: 'F — Bach Menuet Arcade', approved: true, ids: { title: F_STEMS[0], stems: F_STEMS, sting: STING, gameLoop: 4160000 / 48000, titleLoop: 4160000 / 48000 } }
   };
 
   function hasScore(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SCORES, id); }
@@ -728,6 +735,7 @@
     let loading = false;
   let scene = 'title', level = 1;       // what the game last asked for: 'title' | 'game' | 'over'
     let scoreId = 'A';  // the chosen music score
+    let musicOff = false;   // v1.8.0: true when the player picked MUSIC = OFF
     const st = { lastClear: 0, hardDrop: false };
     let prefs = loadPrefs();
 
@@ -756,7 +764,7 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       master.gain.setTargetAtTime(prefs.muted ? 0 : 1, now, 0.01);
-      musicGain.gain.setTargetAtTime(MUSIC_VOL * prefs.music, now, 0.01);
+      musicGain.gain.setTargetAtTime(musicOff ? 0 : MUSIC_VOL * prefs.music, now, 0.01);   // v1.8.0: MUSIC = OFF silences music only (FX keep playing)
       sfxGain.gain.setTargetAtTime(SFX_VOL * prefs.sfx, now, 0.01);
     }
 
@@ -1132,6 +1140,9 @@
         return scoreId;
       }
       function getScore() { return scoreId; }
+      // v1.8.0: MUSIC = OFF (music bus silent, sound effects unaffected). Not persisted here: the menu options store the choice.
+      function setMusicOff(off) { musicOff = !!off; applyPrefs(); return musicOff; }
+      function isMusicOff() { return musicOff; }
       // v1.4.1: change the tempo ramp; the running music follows at once
       function setTempo(step, cap) {
         setTempoRule(step, cap);
@@ -1189,7 +1200,7 @@
       function polishStatus() {
         return { danger: dangerState(), limiter: !!masterLimiter, lpf: !!musicLpf, tension: { warning: !!tension.warning, critical: !!tension.critical }, buses: !!ctx };
       }
-      const ctl = { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, listScores, setTempo,
+      const ctl = { unlock, showTitle, startGame, event, hardDrop, softDrop, setPaused, isMuted, setMuted, toggleMute, setMusicVolume, setSfxVolume, onVisibility, bindDom, status, setScore, getScore, setMusicOff, isMusicOff, listScores, setTempo,
         ui, playSfx, playMistPuff, mistActive, buses, connectToSfxBus, externalLayer, panForColumn, dangerState, polishStatus, resetDanger, prefetchStageTransition };
       active = ctl;
       api.controller = ctl;

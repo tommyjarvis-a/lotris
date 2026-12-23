@@ -1600,29 +1600,29 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
 
 {
   const st = mkStore(undefined);
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'loadOptions with mkStore(undefined) and san gives { score: \'A\', startLevel: 1 }');
-  ok(JSON.stringify(MN.loadOptions(null, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'loadOptions with no storage (null) the same');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'loadOptions with mkStore(undefined) and san gives { score: \'A\', startLevel: 1 }');
+  ok(JSON.stringify(MN.loadOptions(null, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'loadOptions with no storage (null) the same');
   st.data[MN.OPTIONS_KEY] = '{"score":"B","startLevel":7}';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 7 }), 'stored \'{"score":"B","startLevel":7}\' gives score \'B\', startLevel 7');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 7, music: 'B' }), 'stored \'{"score":"B","startLevel":7}\' gives score \'B\', startLevel 7');
   st.data[MN.OPTIONS_KEY] = '{"score":"Z","startLevel":99}';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 10 }), 'stored \'{"score":"Z","startLevel":99}\' gives \'A\' and 10');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 10, music: 'auto' }), 'stored \'{"score":"Z","startLevel":99}\' gives \'A\' and 10');
   st.data[MN.OPTIONS_KEY] = '{"startLevel":-5}';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'{"startLevel":-5}\' gives startLevel 1');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'stored \'{"startLevel":-5}\' gives startLevel 1');
   st.data[MN.OPTIONS_KEY] = 'not json';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'not json\' gives defaults');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'stored \'not json\' gives defaults');
   st.data[MN.OPTIONS_KEY] = 'null';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'null\' gives defaults');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'stored \'null\' gives defaults');
   st.data[MN.OPTIONS_KEY] = '42';
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1 }), 'stored \'42\' gives defaults');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'A', startLevel: 1, music: 'auto' }), 'stored \'42\' gives defaults');
   st.data[MN.OPTIONS_KEY] = '{"score":"B","startLevel":7}';
-  ok(JSON.stringify(MN.loadOptions(st)) === JSON.stringify({ score: 'A', startLevel: 7 }), 'without a sanitize function the score is \'A\' even when stored B');
+  ok(JSON.stringify(MN.loadOptions(st)) === JSON.stringify({ score: 'A', startLevel: 7, music: 'B' }), 'without a sanitize function the score is \'A\' even when stored B');
 }
 
 {
   const st = mkStore(undefined);
   ok(MN.saveOptions(st, { score: 'B', startLevel: 6 }) === true, 'MN.saveOptions(st, { score: \'B\', startLevel: 6 }) === true');
   ok(JSON.stringify(JSON.parse(st.data[MN.OPTIONS_KEY])) === JSON.stringify({ score: 'B', startLevel: 6 }), 'JSON.parse(st.data[MN.OPTIONS_KEY]) deep equals score \'B\', startLevel 6');
-  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 6 }), 'loadOptions(st, san) round trips to B and 6');
+  ok(JSON.stringify(MN.loadOptions(st, san)) === JSON.stringify({ score: 'B', startLevel: 6, music: 'B' }), 'loadOptions(st, san) round trips to B and 6');
   ok(MN.saveOptions(st, { score: 'B', startLevel: 40 }) === true, 'saveOptions with startLevel 40 stores 10');
   ok(JSON.stringify(JSON.parse(st.data[MN.OPTIONS_KEY])) === JSON.stringify({ score: 'B', startLevel: 10 }), 'saveOptions with startLevel 40 stores 10');
   ok(MN.saveOptions(null, { score: 'B', startLevel: 6 }) === false, 'saveOptions(null, {...}) === false');
@@ -1705,7 +1705,7 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
 
 {
   const scores = A.listScores();
-  ok(scores.length === 3, 'A.listScores() has 3 entries');
+  ok(scores.length === 6, 'A.listScores() has 6 entries (A-F, v1.8.0)');
   ok(scores[0].id === 'A' && scores[0].label === 'A' && scores[0].approved === true, 'A is approved');
   ok(scores[1].id === 'B' && scores[1].label === 'B' && scores[1].approved === true && scores[1].name === 'Koi Pond Nocturne', 'B is approved (Koi Pond Nocturne)');
   ok(scores[2].id === 'C' && scores[2].label === 'C' && scores[2].approved === true && scores[2].name === 'Neon Rain Alley', 'C is approved (Neon Rain Alley)');
@@ -1759,7 +1759,7 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   ok(a.getScore() === 'B', 'a.getScore() === \'B\'');
   ok(a.status().score === 'B', 'a.status().score === \'B\'');
   ok(a.setScore('nope', true) === 'A', 'a.setScore(\'nope\', true) returns \'A\'');
-  ok(a.listScores().length === 3, 'a.listScores().length === 3');
+  ok(a.listScores().length === 6, 'a.listScores().length === 6 (A-F, v1.8.0)');
 }
 
 {
@@ -1793,9 +1793,9 @@ const san = (id) => (id === 'B' ? 'B' : 'A');
   const ls = A.listScores();
   ok(ls.every(x => x.approved === true), 'menu: A, B and C are all approved (selectable by default)');
   let cur = 'A'; const seen = [];
-  for (let i = 0; i < 3; i++) { cur = MN.stepScore(cur, 1, ls, false); seen.push(cur); }
-  ok(seen.join('') === 'BCA', 'menu: arrow-down with the real score list and no unlock flag goes A -> B -> C -> A');
-  ok(MN.stepScore('A', -1, ls, false) === 'C', 'menu: arrow-up from A reaches C');
+  for (let i = 0; i < 6; i++) { cur = MN.stepScore(cur, 1, ls, false); seen.push(cur); }
+  ok(seen.join('') === 'BCDEFA', 'menu: arrow-down with the real score list and no unlock flag goes A -> B -> C -> D -> E -> F -> A');
+  ok(MN.stepScore('A', -1, ls, false) === 'F', 'menu: arrow-up from A reaches F (v1.8.0: six scores)');
   ok(MN.loadOptions({ getItem: () => JSON.stringify({ score: 'C', startLevel: 3 }) }, (id) => A.sanitizeScore(id)).score === 'C', 'menu: a saved C choice is restored');
   ok(A.sanitizeScore('C', true) === 'C' && A.sanitizeScore('C', false) === 'C' && A.sanitizeScore('B', undefined) === 'B', '?scores=all (the old unlock flag) is a harmless no-op');
   for (const id of ['B', 'C']) {
@@ -2896,7 +2896,7 @@ try {
 
   // track names
   const ls = A.listScores();
-  ok(ls.map(s => s.display).join(' | ') === 'A \u2014 Neon Heart | B \u2014 Koi Pond Nocturne | C \u2014 Neon Rain Alley', 'polish: Options track names are A — Neon Heart / B — Koi Pond Nocturne / C — Neon Rain Alley (' + ls.map(s => s.display).join(' | ') + ')');
+  ok(ls.map(s => s.display).join(' | ') === 'A \u2014 Neon Heart | B \u2014 Koi Pond Nocturne | C \u2014 Neon Rain Alley | D \u2014 Korobeiniki Arcade | E \u2014 Sugar Plum Arcade | F \u2014 Bach Menuet Arcade', 'polish: Options track names are A — Neon Heart / B — Koi Pond Nocturne / C — Neon Rain Alley (' + ls.map(s => s.display).join(' | ') + ')');
   ok(A.SCORES.B.ids.sting === 'music_gameover_sting_jp' && A.SCORES.C.ids.sting === 'music_gameover_sting_jp' && A.SCORES.A.ids.sting === 'music_gameover_sting', 'polish: B and C use the JP game-over sting, A keeps its own');
   ok(A.SFX.softdrop.vol === 0.75 && A.SFX.softdrop.cd === 0.055 && A.SFX.harddrop_beam.vol === 0.8 && A.SFX.dust_puff.files.length === 3 && A.SFX.danger_release.cd === 0.4 && A.SFX.stage_banner.cd === 0.5, 'polish: SFX table follows the v2 spec values');
 
@@ -3216,7 +3216,7 @@ if (typeof require === 'function') {
   const tjs = fs.readFileSync(path.join(__dirname, 'title.js'), 'utf8');
   const bd = path.join(__dirname, 'assets', 'title', 'st-petersburg.webp');
   ok(fs.existsSync(bd) && fs.statSync(bd).size > 20000, 'title 05C: assets/title/st-petersburg.webp exists and is non-trivial');
-  ok(/assets\/title\/st-petersburg\.webp\?v=1\.7\.0/.test(html), 'title 05C: index.html loads st-petersburg.webp?v=1.7.0');
+  ok(/assets\/title\/st-petersburg\.webp\?v=1\.8\.0/.test(html), 'title 05C: index.html loads st-petersburg.webp?v=1.8.0');
   ok(!/plate-portrait\.webp|plate-wide\.webp|sign-p-/.test(html), 'title 05C: old Tokyo title plates removed from index.html');
   ok(/<h1 class="tv-wordmark">LOTRIS<\/h1>/.test(html) && /THIRTY WORLDS · ONE WELL/.test(html), 'title 05C: LOTRIS wordmark and THIRTY WORLDS · ONE WELL tagline present');
   ok(/tv-prism-bar/.test(html) && /HOLIDAY · ST\. PETERSBURG/.test(html), 'title 05C: prism bar and HOLIDAY · ST. PETERSBURG pill present');
@@ -3252,6 +3252,81 @@ if (typeof require === 'function') {
   ok(Math.abs(air.frameBottom - 875) < 0.01 && air.frameBottom <= 912 - 34, 'fit fix: iPhone Air cell 33 frame bottom 875 <= 878 (above home indicator)');
   const airStale = predict(38, 192, 872, 13);
   ok(airStale.frameBottom > 912, 'fit fix: stale cell 38 (sized before safe areas) would push the frame past 912');
+}
+
+
+// ---- v1.8.0: Scores D/E/F, default D/E/F rotation, Level + Music Select screen, v1.8.0 changelog ----
+{
+  const ls = A.listScores().map(x => x.id).join('');
+  ok(ls === 'ABCDEF', 'v1.8.0 scores: listScores order ABCDEF (got ' + ls + ')');
+  for (const [id, name, loop] of [['D', 'Korobeiniki Arcade', 4608000 / 48000], ['E', 'Sugar Plum Arcade', 4320000 / 48000], ['F', 'Bach Menuet Arcade', 4160000 / 48000]]) {
+    const sc = A.SCORES[id];
+    ok(sc && sc.approved === true && sc.name === name && sc.display === id + ' \u2014 ' + name, 'v1.8.0 scores: ' + id + ' is approved and named ' + name);
+    ok(sc && sc.ids.stems.length === 4 && sc.ids.stems.every(x => x.indexOf('music_score' + id + '_') === 0) && sc.ids.title === sc.ids.stems[0], 'v1.8.0 scores: ' + id + ' has 4 stems and title = L1 stem');
+    ok(sc && sc.ids.sting === 'music_gameover_sting', 'v1.8.0 scores: ' + id + ' uses the arcade game-over sting');
+    ok(sc && Math.abs(sc.ids.gameLoop - loop) < 1e-9 && Math.abs(sc.ids.titleLoop - loop) < 1e-9, 'v1.8.0 scores: ' + id + ' loop length ' + loop);
+    ok(A.sanitizeScore(id) === id, 'v1.8.0 scores: sanitizeScore keeps ' + id);
+  }
+}
+if (typeof require === 'function') {
+  const fs = require('fs'), path = require('path');
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'audio', 'manifest.json'), 'utf8'));
+  for (const id of ['D', 'E', 'F']) {
+    const e = man.scores[id], ids = A.SCORES[id].ids;
+    ok(e && e.approved === true && e.name === A.SCORES[id].name, 'v1.8.0 manifest: score ' + id + ' mirrors audio.js');
+    ok(e && e.ids.title === ids.title && e.ids.sting === ids.sting && JSON.stringify(e.ids.stems) === JSON.stringify(ids.stems) && near(e.ids.gameLoop, ids.gameLoop) && near(e.ids.titleLoop, ids.titleLoop), 'v1.8.0 manifest: score ' + id + ' ids match SCORES');
+    for (const stem of ids.stems) for (const ext of ['ogg', 'm4a']) {
+      const f = path.join(__dirname, 'audio', 'music', stem + '.' + ext);
+      ok(fs.existsSync(f) && fs.statSync(f).size > 100000, 'v1.8.0 file: audio/music/' + stem + '.' + ext + ' exists');
+      ok(man.music[stem] && man.music[stem].bytes[ext] === fs.statSync(f).size, 'v1.8.0 manifest: ' + stem + '.' + ext + ' listed with real byte size');
+    }
+  }
+  for (const [src, id] of [['/workspace/lotris-audio/scores-de/music', 'D'], ['/workspace/lotris-audio/scores-de/music', 'E'], ['/workspace/lotris-audio/score-f/music', 'F']]) {
+    if (!fs.existsSync(src)) continue;
+    for (const n of fs.readdirSync(src).filter(n => n.indexOf('music_score' + id + '_') === 0)) {
+      ok(fs.readFileSync(path.join(src, n)).equals(fs.readFileSync(path.join(__dirname, 'audio', 'music', n))), 'v1.8.0 file: ' + n + ' is byte-identical to the approved pack');
+    }
+  }
+  const MN = require('./menu.js');
+  const mk = () => { const d = {}; return { d, getItem: k => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); } }; };
+  let st = mk();
+  ok(MN.loadOptions(st, A.sanitizeScore).music === 'auto', 'v1.8.0 music: fresh install defaults to AUTO (D/E/F rotation)');
+  const seq = [0, 1, 2, 3, 4, 5, 6].map(() => MN.nextRotationScore(st));
+  ok(seq.join('') === 'DEFDEFD', 'v1.8.0 music: AUTO rotation cycles D E F D E F D (got ' + seq.join('') + ')');
+  ok(MN.resolveMusic('auto', 'E') === 'E' && MN.resolveMusic('auto', null) === 'D', 'v1.8.0 music: AUTO resolves to the rotation score');
+  ok(MN.resolveMusic('off', 'D') === null, 'v1.8.0 music: OFF resolves to no music');
+  for (const id of ['A', 'B', 'C', 'D', 'E', 'F']) ok(MN.resolveMusic(id, 'D') === id, 'v1.8.0 music: explicit ' + id + ' is kept');
+  ok(MN.sanitizeMusic('zz') === 'auto' && MN.sanitizeMusic(undefined) === 'auto', 'v1.8.0 music: invalid choice falls back to AUTO');
+  st = mk(); st.setItem(MN.OPTIONS_KEY, JSON.stringify({ score: 'A', startLevel: 3 }));
+  ok(MN.loadOptions(st, A.sanitizeScore).music === 'auto', 'v1.8.0 music: an old save with the default A migrates to AUTO');
+  st.setItem(MN.OPTIONS_KEY, JSON.stringify({ score: 'C', startLevel: 3 }));
+  ok(MN.loadOptions(st, A.sanitizeScore).music === 'C', 'v1.8.0 music: an old save with explicit C keeps C');
+  st.setItem(MN.OPTIONS_KEY, JSON.stringify({ score: 'A', startLevel: 3, music: 'F' }));
+  ok(MN.loadOptions(st, A.sanitizeScore).music === 'F', 'v1.8.0 music: a saved v1.8 choice F is restored');
+  MN.saveOptions(st, { score: 'A', startLevel: 2, music: 'off' });
+  ok(MN.loadOptions(st, A.sanitizeScore).music === 'off', 'v1.8.0 music: OFF round trips');
+
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const tjs = fs.readFileSync(path.join(__dirname, 'title.js'), 'utf8');
+  const sjs = fs.readFileSync(path.join(__dirname, 'setup.js'), 'utf8');
+  const gjs = fs.readFileSync(path.join(__dirname, 'glue.js'), 'utf8');
+  const ijs = html;
+  ok(/data-v="setup"/.test(html) && /id="suLevels"/.test(html) && /id="suMusic"/.test(html) && /id="suPlay"/.test(html), 'v1.8.0 setup: Level + Music Select view exists with level grid, music list and PLAY');
+  ok(/data-v="setup"[\s\S]*?data-act="back"/.test(html), 'v1.8.0 setup: BACK button on the select screen');
+  ok(/setup\.css\?v=1\.8\.0/.test(html) && /setup\.js\?v=1\.8\.0/.test(html), 'v1.8.0 setup: setup.css/js loaded with ?v=1.8.0 cache-busting');
+  ok(/name === 'start'\) \{ if \(window\.lotrisOpenSetup\) window\.lotrisOpenSetup\(\)/.test(tjs), 'v1.8.0 setup: START GAME opens the Level + Music Select screen');
+  ok(/lotrisSetupPlay/.test(sjs) && /startGame\(\)/.test(sjs), 'v1.8.0 setup: PLAY starts the game');
+  ok(/startLevel: Number\(b\.dataset\.level\)/.test(sjs) && sjs.indexOf('n <= 10') >= 0, 'v1.8.0 setup: levels 1-10 map to core startLevel');
+  ok(/\['A', 'B', 'C', 'D', 'E', 'F'\]/.test(sjs) && /'auto'/.test(sjs) && /'off'/.test(sjs), 'v1.8.0 setup: music choices AUTO, A-F and OFF');
+  ok(/lotrisMusic\.forGame\(\)/.test(ijs), 'v1.8.0 music: startGame applies the music choice / advances AUTO rotation');
+  ok(/nextRotationScore/.test(gjs) && /setMusicOff/.test(gjs), 'v1.8.0 music: glue uses the D/E/F rotation and MUSIC OFF');
+  const ch = fs.readFileSync(path.join(__dirname, 'changelog.js'), 'utf8');
+  ok(/version: '1\.8\.0'/.test(ch) && ch.indexOf("version: '1.8.0'") < ch.indexOf("version: '1.7.0'"), 'v1.8.0 changelog: 1.8.0 entry is newest');
+  const e18 = ch.slice(ch.indexOf("version: '1.8.0'"), ch.indexOf("version: '1.7.0'"));
+  ok(/iPhone/.test(e18) && /Korobeiniki/.test(e18) && /Sugar Plum/.test(e18) && /Bach/.test(e18) && /Level Select/.test(e18), 'v1.8.0 changelog: covers iPhone fit fix, D/E/F scores and Level & Music Select');
+  ok(require('./update.js').LOTRIS_VERSION === '1.8.0' && JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')).version === '1.8.0', 'v1.8.0 version: update.js and version.json are 1.8.0');
+  const stale = fs.readdirSync(__dirname).filter(f => /\.(html|css|js|webmanifest)$/.test(f) && f !== 'test.js' && /\?v=1\.7\.0/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')));
+  ok(stale.length === 0, 'v1.8.0 version: no stale ?v=1.7.0 cache-busters (' + stale.join(',') + ')');
 }
 
 console.log(`pass ${pass} fail ${fail}`);
