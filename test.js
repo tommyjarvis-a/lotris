@@ -3229,5 +3229,30 @@ if (typeof require === 'function') {
   ok(!/id="devList"|id="devOpen"|data-v="dev"/.test(html), 'title 05C: Developer Settings remains completely removed');
 }
 
+
+// ---- iPhone Air bottom-cutoff fix: phone portrait well fit accounts for safe areas, HUD and frame outset ----
+if (typeof require === 'function') {
+  const fs = require('fs'), path = require('path');
+  const lay = fs.readFileSync(path.join(__dirname, 'layout.js'), 'utf8');
+  const mcss = fs.readFileSync(path.join(__dirname, 'mobile.css'), 'utf8');
+  const bcss = fs.readFileSync(path.join(__dirname, 'backgrounds.css'), 'utf8');
+  ok(/function lotrisMobileCell\(container\)/.test(lay), 'fit fix: layout.js measures the phone well space in lotrisMobileCell');
+  ok(/env\(safe-area-inset-bottom/.test(lay) && /lotrisSafeProbe/.test(lay), 'fit fix: real bottom safe-area inset is probed');
+  ok(/visualViewport/.test(lay), 'fit fix: visible viewport height (visualViewport) bounds the well');
+  ok(/borderImageOutset/.test(lay), 'fit fix: the cyan frame border-image-outset is included');
+  ok(/getBoundingClientRect\(\)\.bottom/.test(lay), 'fit fix: actual rendered HUD panel bottoms are measured');
+  ok(/new ResizeObserver\(refit\)/.test(lay), 'fit fix: re-fits when the container/HUD size changes (late safe-area insets, fonts)');
+  ok(/visualViewport\.addEventListener\('resize'/.test(lay) && /pageshow/.test(lay) && /visibilitychange/.test(lay) && /fonts\.ready/.test(lay), 'fit fix: re-fits on visualViewport resize, pageshow, visibilitychange and fonts ready');
+  ok(/availH = container\.clientHeight - topH - 18/.test(lay) === false, 'fit fix: old constant-based availH (container - topH - 18) is gone');
+  ok(/padding-bottom: calc\(env\(safe-area-inset-bottom\) \+ 6px\)/.test(mcss) || /env\(safe-area-inset-bottom\) \+ 6px/.test(mcss), 'fit fix: phone portrait keeps bottom safe-area padding');
+  ok(/border-image-outset: 13px/.test(bcss), 'fit fix: phone well frame outset is 13px (accounted for by the fit)');
+  // Pure geometry check of the centred-well prediction used by lotrisMobileCell (iPhone Air 420x912, 62/34 safe areas).
+  const predict = (cell, rowTop, rowBottom, outset) => { const h = cell * 20; const top = rowTop + (rowBottom - rowTop - h) / 2; return { frameTop: top - outset, frameBottom: top + h + outset }; };
+  const air = predict(33, 192, 872, 13);
+  ok(Math.abs(air.frameBottom - 875) < 0.01 && air.frameBottom <= 912 - 34, 'fit fix: iPhone Air cell 33 frame bottom 875 <= 878 (above home indicator)');
+  const airStale = predict(38, 192, 872, 13);
+  ok(airStale.frameBottom > 912, 'fit fix: stale cell 38 (sized before safe areas) would push the frame past 912');
+}
+
 console.log(`pass ${pass} fail ${fail}`);
 })();
