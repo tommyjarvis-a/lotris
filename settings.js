@@ -20,6 +20,9 @@ var DEV_DEFS = [
   { key: 'dasRate', label: 'Left/right repeat rate', group: 'Controls', min: 15, max: 200, step: 5, def: 50, when: 'live', unit: 'ms', type: 'range' },
   { key: 'lockDelay', label: 'Lock delay', group: 'Controls', min: 100, max: 2000, step: 50, def: 500, when: 'live', unit: 'ms', type: 'range' },
   { key: 'spawn', label: 'Pieces spawn in', group: 'Controls', min: null, max: null, step: null, def: 'hidden', when: 'live', unit: '', type: 'choice', choices: ['hidden', 'visible'] },
+  { key: 'touchDownLock', label: 'Touch down-swipe lock cone (±°)', group: 'Controls', min: 15, max: 65, step: 1, def: 40, when: 'live', unit: '°', type: 'range' },
+  { key: 'touchFlickAngle', label: 'Touch hard-drop flick cone (±°)', group: 'Controls', min: 10, max: 60, step: 1, def: 30, when: 'live', unit: '°', type: 'range' },
+  { key: 'touchFlickSpeed', label: 'Touch hard-drop flick speed', group: 'Controls', min: 0.2, max: 1.5, step: 0.05, def: 0.6, when: 'live', unit: 'px/ms', type: 'range' },
   { key: 'boardOpacity', label: 'Board opacity', group: 'Look', min: 0, max: 100, step: 1, def: 55, when: 'live', unit: '%', type: 'range' },
   { key: 'bgBrightness', label: 'Background brightness', group: 'Look', min: 20, max: 100, step: 1, def: 100, when: 'live', unit: '%', type: 'range' },
   { key: 'tempoStep', label: 'Music tempo step per level', group: 'Music', min: 0, max: 0.1, step: 0.005, def: 0.03, when: 'live', unit: '', type: 'range' },
@@ -67,6 +70,7 @@ function formatDevValue(def, v) {
   if (def.type === 'range') {
     if (def.unit === '%') return v + '%';
     if (def.unit === 'x') return v + 'x';
+    if (def.unit === '°') return '±' + v + '°';
     if (def.key === 'tempoStep') return '+' + Math.round(v * 100) + '%';
     return def.unit ? v + ' ' + def.unit : String(v);
   } else if (def.type === 'choice') {
@@ -187,7 +191,10 @@ function touchConfig(dev) {
     softDelay: d.softDelay,
     softMs: Math.round(1000 / d.softRate),
     dasDelay: d.dasDelay,
-    dasRate: d.dasRate
+    dasRate: d.dasRate,
+    downLockAngle: d.touchDownLock,
+    flickAng: d.touchFlickAngle,
+    flickV: d.touchFlickSpeed
   };
 }
 

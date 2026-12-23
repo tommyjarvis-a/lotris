@@ -72,7 +72,7 @@ html, body {
   body {
     display: block;
     box-sizing: border-box;
-    padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 46px) calc(env(safe-area-inset-left) + 6px);
+    padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);
   }
 
   .container {

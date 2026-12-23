@@ -2497,21 +2497,20 @@ if (typeof require === 'function') {
 } catch (e) { fail++; console.log('CRASH v1.2.0', e.stack.split('\n').slice(0, 4).join(' | ')); }
 
 
-// ---- v1.3.3 touch drop button: static checks (node only) ----
+// ---- Concept A touch controls & DROP pill removal: static checks (node only) ----
 if (typeof require === 'function') {
   const fs = require('fs'), path = require('path');
   const rd = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
-  const touchSrc = rd('touch.js'), glueSrc = rd('glue.js'), htmlSrc = rd('index.html'), cssSrc = rd('dropbtn.css');
-  const code = touchSrc.replace(/\/\/.*$/gm, '').replace(/h\.soft\(\)/g, '');
-  ok(!/DOUBLE_MS|HOLD_DELAY|lastTap|hardDrop|softDrop/.test(code), 'touch.js has no double-tap / tap-and-hold drop code left');
-  ok(!/hardDrop|softDrop|snapshot|restore/.test(glueSrc.slice(0, glueSrc.indexOf("document.addEventListener('pointerdown'"))), 'glue.js passes no drop handlers to setupTouch');
+  const touchSrc = rd('touch.js'), glueSrc = rd('glue.js'), htmlSrc = rd('index.html'), mobileSrc = rd('mobile.css'), menuSrc = rd('menu.css');
+  const code = touchSrc.replace(/\/\/.*$/gm, '');
+  ok(!/DOUBLE_MS|HOLD_DELAY|lastTap/.test(code), 'touch.js has no double-tap / tap-and-hold drop code');
+  ok(/softDrop/.test(glueSrc) && /hardDrop/.test(glueSrc) && /touchCfg/.test(glueSrc), 'glue.js wires softDrop, hardDrop and touchCfg to setupTouch');
   ok(!/DOUBLE TAP|TAP AND HOLD/.test(glueSrc + htmlSrc), 'no help text still mentions double tap or tap and hold');
-  ok(/HOLD THE DROP BUTTON/.test(glueSrc), 'touch help text explains the drop button');
-  ok(/id="dropBtn"/.test(htmlSrc) && /dropbtn\.css/.test(htmlSrc) && /setupDropButton\(dropBtn, window\.lotrisKeys\)/.test(glueSrc), 'drop button is in the page and wired to the keyboard repeater');
-  const rootVars = (cssSrc.match(/:root \{[^}]*\}/) || [''])[0];
-  ok(['--dropbtn-w', '--dropbtn-h', '--dropbtn-edge-x', '--dropbtn-edge-y', '--dropbtn-strip'].every(v => rootVars.indexOf(v) >= 0) && cssSrc.indexOf(':root') < cssSrc.indexOf('.drop-btn {'), 'dropbtn.css: size and position variables are at the top');
-  ok(/@media \(pointer: coarse\) \{\s*body\[data-overlay=""\] \.drop-btn \{ display: flex; \}/.test(cssSrc), 'drop button only shows on coarse pointers while playing');
-  ok(/safe-area-inset-bottom/.test(cssSrc) && /safe-area-inset-right/.test(cssSrc), 'drop button position respects the safe areas');
+  ok(!/id="dropBtn"/.test(htmlSrc) && !/dropbtn\.css/.test(htmlSrc) && !fs.existsSync(path.join(__dirname, 'dropbtn.css')), 'DROP pill button and dropbtn.css are removed');
+  ok(!/setupDropButton/.test(glueSrc) && !/setupDropButton/.test(touchSrc), 'setupDropButton is removed from glue.js and touch.js');
+  ok(/Soft drop: drag down slowly/.test(htmlSrc) && /Hard drop: quick flick straight down/.test(htmlSrc), 'How to Play documents Concept A drag-down soft drop and flick-down hard drop');
+  ok(/DRAG DOWN: SOFT DROP/.test(glueSrc) && /FLICK DOWN: HARD DROP/.test(glueSrc), 'touch help text in glue.js documents Concept A gestures');
+  ok(/safe-area-inset-top/.test(mobileSrc) && /safe-area-inset-bottom/.test(mobileSrc) && /safe-area-inset-bottom/.test(menuSrc), 'mobile layout respects safe-area insets');
 }
 
 // ---- v1.4.1 settings.js ----
@@ -2519,7 +2518,7 @@ try {
   const S = (typeof require === 'function') ? require('./settings.js') : window.LotrisSettings;
   const mem = () => { const d = {}; return { d: d, getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; } }; };
   // TODO 1 (defs): S.DEV_DEFS.length === 14; every def has a string key, label, group and a when of 'live' or 'next'; S.devDef('nope') === null; S.devDef('levels').when === 'next'; with d = S.devDefaults(): d.baseGravity 1000, d.maxSpeedup 0.7, d.levels 10, d.pointsPerLevel 10000, d.softDelay 150, d.softRate 20, d.dasDelay 0, d.lockDelay 500, d.spawn 'hidden', d.boardOpacity 55, d.bgBrightness 100; two calls to devDefaults() return different objects (no shared state).
-  ok(S.DEV_DEFS.length === 15, 'settings: DEV_DEFS length is 15 (14 + landing dust)');
+  ok(S.DEV_DEFS.length === 18, 'settings: DEV_DEFS length is 18 (14 + 3 Concept A touch + landing dust)');
   ok(S.DEV_DEFS.every(def => typeof def.key === 'string' && typeof def.label === 'string' && typeof def.group === 'string' && ['live', 'next'].includes(def.when)), 'settings: Every def has a string key, label, group and a when of \'live\' or \'next\'');
   ok(S.devDef('nope') === null, 'settings: devDef(\'nope\') returns null');
   ok(S.devDef('levels').when === 'next', 'settings: devDef(\'levels\').when is \'next\'');
@@ -2556,7 +2555,7 @@ try {
   ok(sd.baseGravity === 3000, 'settings: sd.baseGravity is 3000');
   ok(sd.spawn === 'visible', 'settings: sd.spawn is \'visible\'');
   ok(!('bogus' in sd), 'settings: \'bogus\' is not in sd');
-  ok(Object.keys(sd).length === 15, 'settings: sd has 15 keys');
+  ok(Object.keys(sd).length === 18, 'settings: sd has 18 keys');
   ok(S.sanitizeDev(null).levels === 10, 'settings: sanitizeDev(null).levels is 10');
   ok(S.sanitizeDev('x').levels === 10, 'settings: sanitizeDev(\'x\').levels is 10');
 
@@ -2636,7 +2635,7 @@ try {
   ok(js.perf.bgAnim === true, 'settings: js.perf.bgAnim is true');
   ok(js.dev.levels === 12, 'settings: js.dev.levels is 12');
   ok(js.dev.spawn === 'visible', 'settings: js.dev.spawn is \'visible\'');
-  ok(Object.keys(js.dev).length === 15, 'settings: js.dev has 15 keys');
+  ok(Object.keys(js.dev).length === 18, 'settings: js.dev has 18 keys');
 
   // TODO 10 (taps): const tp = S.createTapCounter(3, 1000): the calls tp.tap(0), tp.tap(100), tp.tap(200) return false, false, true; then tp.tap(300) returns false (the count restarts after a success) and tp.left() === 2; const tq = S.createTapCounter(3, 1000): tq.tap(0) false, tq.tap(100) false, tq.tap(5000) false (the window passed, the count restarted), tq.tap(5100) false, tq.tap(5200) true.
   const tp = S.createTapCounter(3, 1000);
@@ -2794,9 +2793,9 @@ if (typeof require === 'function') {
     UI.paintSwitch(sw, false); ok(sw.getAttribute('aria-checked') === 'false' && swv.textContent === 'OFF', 'ui: paintSwitch off');
     const box = mkEl('div'); const changes = [];
     const list = UI.buildDevList(box, SS, (k, v) => changes.push([k, v]));
-    ok(Object.keys(list.refs).length === 15 && Object.keys(list.refs).every((k) => SS.devDef(k)), 'ui: the developer list has one control per setting (15)');
+    ok(Object.keys(list.refs).length === 18 && Object.keys(list.refs).every((k) => SS.devDef(k)), 'ui: the developer list has one control per setting (18)');
     const rows = []; (function walk(n) { n.children.forEach((c) => { if ((c.className || '') === 'dev-row') rows.push(c); walk(c); }); })(box);
-    ok(rows.length === 15 && rows.every((r) => r.dataset.key), 'ui: 15 rows, each carrying its setting key');
+    ok(rows.length === 18 && rows.every((r) => r.dataset.key), 'ui: 18 rows, each carrying its setting key');
     list.sync(SS.devDefaults());
     ok(list.refs.baseGravity.input.value === '1000' && list.refs.baseGravity.out.textContent === '1000 ms', 'ui: sync fills a range and its text');
     ok(list.refs.spawn.input.dataset.value === 'hidden' && list.refs.spawn.out.textContent === 'HIDDEN', 'ui: sync fills the Spawn choice');
@@ -2841,14 +2840,12 @@ if (typeof require === 'function') {
     T.isGestureBlocked({ closest: (sel) => { seen = sel; return {}; } });
     ok(['button', 'a', 'input', 'select', 'textarea', '[role="button"]', '[role="switch"]'].every((s) => seen.split(', ').indexOf(s) >= 0), 'gestures: buttons, links, inputs and role=button/switch are controls');
     ok(T.isGestureBlocked(fake(true)) === true, 'gestures: a touch that starts on a control is blocked');
-    const touch = rd('touch.js'), glue = rd('glue.js'), drop = rd('dropbtn.css'), title = rd('title.css');
+    const touch = rd('touch.js'), glue = rd('glue.js'), title = rd('title.css');
     ok(/setupTouch\(document\.documentElement, \{ anywhere: true,/.test(glue), 'gestures: the page listens on the whole screen (glue.js)');
     ok(/if \(h\.anywhere && isGestureBlocked\(e\.target, \.\.\.touchPoint\(e\)\)\) return;/.test(touch), 'gestures: pointerdown on a control does not start a gesture');
     ok(/const stopFree = function \(e\) \{ swallowTouch\(e, h\); \}/.test(touch), 'gestures: touchstart/touchmove go through swallowTouch (v1.4.2: only swallowed during active play)');
     ok(/const TAP_MS = 250;/.test(touch) && !/DOUBLE_MS|lastTap/.test(touch.replace(/\/\/.*$/gm, '')), 'gestures: the 250 ms tap limit stays and there is still no double-tap drop');
-    const phone = drop.slice(drop.indexOf('@media (max-width: 700px) and (orientation: portrait)'));
-    ok(/--dropbtn-h: 48px;/.test(phone) && /--dropbtn-w: 176px;/.test(phone), 'drop button: phone pill keeps its size (176 x 48)');
-    ok(/--dropbtn-edge-y: 0px;/.test(phone) && /--dropbtn-strip: 58px;/.test(phone), 'drop button: phone pill moved down 6 px, room under the board unchanged');
+    ok(/\.tv-view\[data-v="options"\] \.tv-panel/.test(title), 'options: spacing tightening rules keep BACK above the fold');
     ok(!/'Pixelify Sans', /.test(title), 'font: no UI text uses Pixelify Sans any more (C looked like O, 5 like S)');
   } catch (e) { fail++; console.log('CRASH v1.4.1 gestures', e.stack.split('\n').slice(0, 4).join(' | ')); }
 }
@@ -2932,26 +2929,6 @@ try {
   }
 } catch (err) { fail++; console.log('CRASH v1.4.2 touch', err.stack.split('\n').slice(0, 4).join(' | ')); }
 
-// ---- v1.4.2 DROP pill in normal flow under the board (phone portrait) ----
-if (typeof require === 'function') {
-  try {
-    const fs2 = require('fs'), path2 = require('path');
-    const drop2 = fs2.readFileSync(path2.join(__dirname, 'dropbtn.css'), 'utf8');
-    const html2 = fs2.readFileSync(path2.join(__dirname, 'index.html'), 'utf8');
-    const flow = drop2.slice(drop2.indexOf('v1.4.2: phone portrait'));
-    ok(flow.length > 0, 'drop flow: v1.4.2 in-flow rules exist in dropbtn.css');
-    ok(/\.drop-btn \{[^}]*position: static;/.test(flow), 'drop flow: phone pill is position: static (normal flow, not pinned to the screen bottom)');
-    ok(/body > \.container \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/.test(flow), 'drop flow: the board area shrinks to the height left above the pill');
-    ok(/body \{[^}]*display: flex;[^}]*flex-direction: column;/.test(flow), 'drop flow: phone body is a flex column');
-    ok(/margin: 22px auto 0;/.test(flow), 'drop flow: at least 8 px between the board frame (13 px outset) and the pill');
-    ok(/\.drop-btn \{ display: flex; visibility: hidden; \}/.test(flow) && /body\[data-overlay=""\] \.drop-btn \{ visibility: visible; \}/.test(flow), 'drop flow: on touch screens the hidden pill keeps its space, so the board does not jump');
-    ok(/100svh/.test(flow) && /env\(safe-area-inset-bottom\)/.test(flow), 'drop flow: uses svh and the bottom safe-area inset');
-    const ci = html2.indexOf('class="container"'), di = html2.indexOf('id="dropBtn"'), oi = html2.indexOf('id="startOverlay"');
-    ok(ci >= 0 && di > ci && oi > di, 'drop flow: the DROP button comes right after the board container in the page');
-    ok(/--dropbtn-w: 176px;/.test(drop2) && /--dropbtn-h: 48px;/.test(drop2), 'drop flow: the pill keeps its 176 x 48 size');
-  } catch (e) { fail++; console.log('CRASH v1.4.2 drop flow', e.stack.split('\\n').slice(0, 4).join(' | ')); }
-}
-
 // ---- v1.4.2 landscape swipe-left: Chromium touch adjustment snaps a touch just outside a small button to that button ----
 {
   try {
@@ -2968,69 +2945,154 @@ if (typeof require === 'function') {
   } catch (e) { fail++; console.log('CRASH v1.4.2 snap', e.stack.split('\n').slice(0, 4).join(' | ')); }
 }
 
-// ---- v1.4.3 DROP: a touch snapped onto the pill from just outside is not a press; DROP never stays stuck ----
+// ---- Concept A (Down-swipe drop) touch controls & tunable defaults ----
 {
   try {
-    const T3 = (typeof require === 'function') ? require('./touch.js') : window;
-    function fakeEl(rect) {
-      const L = {};
-      return { L, style: {}, classList: { toggle() {} }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
-        addEventListener(n, f) { (L[n] = L[n] || []).push(f); }, getBoundingClientRect: () => rect, setPointerCapture() {}, releasePointerCapture() {},
-        fire(n, e) { (L[n] || []).forEach(f => f(e)); } };
-    }
-    const docL = {};
-    const nodeMode = typeof require === 'function';
-    const savedDoc = globalThis.document, savedWin = globalThis.window, savedRaf = globalThis.requestAnimationFrame;
-    if (nodeMode) { globalThis.document = { addEventListener(n, f) { (docL[n] = docL[n] || []).push(f); } };
-    globalThis.window = { addEventListener() {} };
-    globalThis.requestAnimationFrame = () => 1; }
-    globalThis.requestAnimationFrame = () => 1;
-    const fireDoc = (n, e) => {
-      if (nodeMode) { (docL[n] || []).forEach(f => f(Object.assign({ target: document.body }, e))); return; }
-      // browser (test.html): the button registered on the real document, so dispatch real events there
-      let ev;
-      if (n.indexOf('touch') === 0) { ev = new Event(n, { bubbles: true }); Object.defineProperty(ev, 'touches', { value: e.touches }); }
-      else ev = new PointerEvent(n, { bubbles: true, pointerId: e.pointerId, pointerType: 'touch' });
-      document.body.dispatchEvent(ev);
+    const T = (typeof require === 'function') ? require('./touch.js') : window;
+    const S = (typeof require === 'function') ? require('./settings.js') : window.LotrisSettings;
+    const mk = (cfgObj, cellPx) => {
+      const calls = { left: 0, right: 0, rotate: 0, softDrop: 0, hardDrop: 0, hold: 0 };
+      const h = {
+        cell: () => cellPx || 36,
+        enabled: () => true,
+        cfg: () => cfgObj || null,
+        left: () => { calls.left++; },
+        right: () => { calls.right++; },
+        rotate: () => { calls.rotate++; },
+        softDrop: () => { calls.softDrop++; return true; },
+        hardDrop: () => { calls.hardDrop++; },
+        hold: () => { calls.hold++; }
+      };
+      return { calls, gs: T.createGestures(h) };
     };
-    const mkKeys = () => { const held = new Set(); return { held, pressSoft(s) { held.add(s); return true; }, releaseSoft(s) { held.delete(s); }, isSoftHeld(s) { return held.has(s); } }; };
-    const rect = { left: 107, top: 790, right: 283, bottom: 838, width: 176, height: 48 };
-    const pd = (id, x, y, type) => ({ pointerId: id, pointerType: type || 'touch', button: 0, clientX: x, clientY: y, cancelable: true, preventDefault() {} });
-    if (typeof T3.setupDropButton === 'function') {
-      // snapped touch 4 px above the pill
-      let el = fakeEl(rect), k = mkKeys(); let db = T3.setupDropButton(el, k);
-      el.fire('pointerdown', pd(1, 135, rect.top - 4));
-      ok(!k.isSoftHeld('btn') && !db.held && el.attrs['aria-pressed'] !== 'true', 'v1.4.3 DROP: a touch snapped onto the pill but landing 4 px above it does not press DROP');
-      el.fire('pointerdown', pd(2, rect.right + 4, 814));
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touch snapped onto the pill but landing 4 px right of it does not press DROP');
-      // real press inside
-      el.fire('pointerdown', pd(3, 195, 814));
-      ok(k.isSoftHeld('btn') && db.held && el.attrs['aria-pressed'] === 'true', 'v1.4.3 DROP: a touch inside the pill still presses DROP');
-      el.fire('pointerup', { pointerId: 3 });
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: pointerup on the button still releases it');
-      // stuck case: release never reaches the button, page-level pointerup does
-      el.fire('pointerdown', pd(4, 195, 814));
-      fireDoc('pointerup', { pointerId: 99 });
-      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a page-level pointerup of another finger does not release DROP');
-      fireDoc('pointerup', { pointerId: 4 });
-      ok(!k.isSoftHeld('btn') && !db.held && el.attrs['aria-pressed'] === 'false', 'v1.4.3 DROP: a page-level pointerup of the DROP pointer releases DROP');
-      el.fire('pointerdown', pd(5, 195, 814)); fireDoc('pointercancel', { pointerId: 5 });
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a page-level pointercancel releases DROP');
-      el.fire('pointerdown', pd(6, 195, 814)); fireDoc('lostpointercapture', { pointerId: 6 });
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a page-level lostpointercapture releases DROP');
-      el.fire('pointerdown', pd(7, 195, 814)); fireDoc('touchend', { touches: [{}] });
-      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a touchend while another finger is still down does not release DROP');
-      fireDoc('touchend', { touches: [] });
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touchend that leaves no finger on the screen releases DROP');
-      el.fire('pointerdown', pd(8, 195, 814)); fireDoc('touchcancel', { touches: [] });
-      ok(!k.isSoftHeld('btn') && !db.held, 'v1.4.3 DROP: a touchcancel that leaves no finger on the screen releases DROP');
-      // mouse press is unchanged by the inside check
-      el.fire('pointerdown', pd(9, 195, 814, 'mouse'));
-      ok(k.isSoftHeld('btn') && db.held, 'v1.4.3 DROP: a mouse press on the pill still works');
-      el.fire('pointerup', { pointerId: 9 });
-    } else ok(false, 'v1.4.3 DROP: setupDropButton is exported for tests');
-    if (nodeMode) { globalThis.document = savedDoc; globalThis.window = savedWin; globalThis.requestAnimationFrame = savedRaf; }
-  } catch (e) { fail++; console.log('CRASH v1.4.3 drop', e.stack.split('\n').slice(0, 4).join(' | ')); }
+
+    // 1. Slow drag down = 1:1 soft drop, no hard drop on lift
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      // 180 px over 900 ms (0.2 px/ms < 0.6 px/ms): pull = 180 - 18 = 162 -> floor(162/36) = 4 rows
+      for (let i = 1; i <= 18; i++) gs.move(1, 200, 200 + i * 10, i * 50);
+      ok(gs.lock === 'down', 'Concept A: slow downward drag locks down');
+      ok(calls.softDrop === 4, 'Concept A: slow drag down 180 px (cell 36) soft-drops 4 rows (1:1)');
+      ok(calls.left === 0 && calls.right === 0, 'Concept A: slow drag down causes no horizontal movement');
+      gs.up(1, 200, 380, 920);
+      ok(calls.hardDrop === 0 && calls.rotate === 0, 'Concept A: slow lift after soft drop does not hard drop or rotate');
+    }
+
+    // 2. Slide back up cancels soft drop (and lift does not hard drop)
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      // Pull down 108 px slowly -> pull = 90 -> 2 rows
+      for (let i = 1; i <= 12; i++) gs.move(1, 200, 200 + i * 9, i * 40);
+      const beforeUp = calls.softDrop;
+      ok(beforeUp === 2, 'Concept A cancel: dropped 2 rows before sliding up');
+      // Slide back up 30 px (> upCancel 0.6 * 36 = 21.6 px)
+      gs.move(1, 200, 290, 520);
+      gs.move(1, 200, 275, 560);
+      ok(gs.lock === 'down-cancelled', 'Concept A cancel: sliding back up > 0.6 cell cancels soft drop');
+      // Wiggle down a bit without passing deepest -> still no extra soft drop
+      gs.move(1, 200, 295, 600);
+      ok(calls.softDrop === beforeUp, 'Concept A cancel: no soft drop while above deepest point');
+      // Lift -> no hard drop
+      gs.up(1, 200, 295, 630);
+      ok(calls.hardDrop === 0, 'Concept A cancel: lifting after slide-up cancel does not hard drop');
+    }
+
+    // 3. Quick flick straight down = hard drop strictly on lift
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 200, 230, 25);
+      gs.move(1, 200, 275, 55);
+      gs.move(1, 200, 320, 85);
+      ok(calls.hardDrop === 0, 'Concept A flick: hard drop NEVER fires while finger is down');
+      gs.up(1, 200, 330, 95);
+      ok(calls.hardDrop === 1, 'Concept A flick: quick straight-down flick hard-drops on lift');
+      ok(calls.rotate === 0, 'Concept A flick: flick does not rotate');
+    }
+
+    // 4. Pausing before lift suppresses hard-drop flick
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 200, 260, 40);
+      gs.move(1, 200, 320, 80);
+      // Hold still for 100 ms (> flickPause 70 ms) before lifting
+      gs.move(1, 200, 320, 180);
+      gs.up(1, 200, 320, 190);
+      ok(calls.hardDrop === 0, 'Concept A flick: pausing > 70 ms before lift suppresses hard drop');
+    }
+
+    // 5. Horizontal drag with downward drift never triggers soft or hard drop
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 220, 204, 30);   // locks 'h' at 20 px
+      ok(gs.lock === 'h', 'Concept A axis lock: horizontal drag locks h');
+      gs.move(1, 260, 240, 80);   // 40 px downward drift while dragging right
+      gs.move(1, 300, 280, 120);  // fast downward drift while still in 'h' lock
+      gs.up(1, 300, 280, 130);
+      ok(calls.right >= 2, 'Concept A axis lock: horizontal drag moves piece right');
+      ok(calls.softDrop === 0 && calls.hardDrop === 0, 'Concept A axis lock: horizontal drag with downward drift never triggers soft or hard drop');
+    }
+
+    // 6. 45-degree diagonal drag locks horizontal (move only, no drop)
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 220, 220, 30);   // 45° -> dy (20) <= 1.2 * |dx| (24) -> locks 'h'
+      ok(gs.lock === 'h', 'Concept A axis lock: 45° diagonal locks horizontal');
+      gs.move(1, 260, 260, 80);
+      gs.up(1, 260, 260, 90);
+      ok(calls.softDrop === 0 && calls.hardDrop === 0, 'Concept A axis lock: 45° diagonal does not soft or hard drop');
+    }
+
+    // 7. Crooked down-pull within ±40° cone (e.g. ~22°) locks down and never shifts piece horizontally
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      for (let i = 1; i <= 10; i++) gs.move(1, 200 + i * 5, 200 + i * 13, i * 40); // dx=50, dy=130 (~21°)
+      ok(gs.lock === 'down', 'Concept A axis lock: crooked down-pull (~21°) locks down');
+      ok(calls.left === 0 && calls.right === 0, 'Concept A axis lock: crooked down-pull never shifts piece horizontally');
+      ok(calls.softDrop >= 3, 'Concept A axis lock: crooked down-pull soft-drops cleanly');
+      gs.up(1, 250, 330, 420);
+    }
+
+    // 8. Flick outside ±30° cone (e.g. 35°) does NOT hard drop
+    {
+      const { calls, gs } = mk(null, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 210, 220, 20);   // ~24° -> locks down
+      gs.move(1, 245, 270, 50);
+      gs.move(1, 285, 320, 80);   // dx=85, dy=120 -> ~35.3° > 30°
+      gs.up(1, 285, 320, 90);
+      ok(calls.hardDrop === 0, 'Concept A flick: 35° flick outside ±30° cone does not hard drop');
+    }
+
+    // 9. Tunable defaults in settings.js (DEV_DEFS + touchConfig + live cfg override)
+    const d = S.devDefaults();
+    ok(d.touchDownLock === 40 && d.touchFlickAngle === 30 && d.touchFlickSpeed === 0.6, 'Concept A settings: defaults are ±40° down-lock, ±30° flick, 0.6 px/ms');
+    ok(S.formatDevValue(S.devDef('touchDownLock'), 40) === '±40°' && S.formatDevValue(S.devDef('touchFlickAngle'), 30) === '±30°' && S.formatDevValue(S.devDef('touchFlickSpeed'), 0.6) === '0.6 px/ms', 'Concept A settings: formatted values show ±° and px/ms');
+    const tc = S.touchConfig(d);
+    ok(tc.downLockAngle === 40 && tc.flickAng === 30 && tc.flickV === 0.6, 'Concept A settings: touchConfig exposes downLockAngle, flickAng, flickV');
+    // Raising flickV to 1.4 px/ms via cfg suppresses a 1.0 px/ms flick
+    {
+      const { calls, gs } = mk({ downLockAngle: 40, flickAng: 30, flickV: 1.4 }, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 200, 250, 50);
+      gs.move(1, 200, 300, 100);
+      gs.up(1, 200, 300, 100); // 1.0 px/ms < 1.4 px/ms
+      ok(calls.hardDrop === 0, 'Concept A tuning: higher flickV threshold suppresses slower flick');
+    }
+    // Narrowing downLockAngle to 20° makes a 30° drag lock horizontal
+    {
+      const { gs } = mk({ downLockAngle: 20, flickAng: 30, flickV: 0.6 }, 36);
+      gs.down(1, 200, 200, 0);
+      gs.move(1, 212, 220, 30); // ~28.6° > 20°
+      ok(gs.lock === 'h', 'Concept A tuning: narrower downLockAngle (20°) keeps 29° drag horizontal');
+    }
+  } catch (e) { fail++; console.log('CRASH Concept A', e.stack.split('\n').slice(0, 4).join(' | ')); }
 }
 
 // ---- v1.4.4: MAX_SPEEDUP default 11 (level 10 = 83 ms), and the one-time migration of stored old-range maxSpeedup values ----

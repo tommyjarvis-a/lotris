@@ -19,7 +19,7 @@ Live: https://tommyjarvis-a.github.io/lotris/
 | M | mute / unmute |
 | Enter | start / retry |
 
-Since v1.3.2 WASD works like the arrow keys during play. On the title screen W / S pick the music score and A / D the start level, like Up / Down and Left / Right. The soft drop has its own repeat that does not depend on the operating system's key repeat: the first row drops on the key press, after 150 ms it drops a row every 50 ms (20 rows per second, the same as holding the touch screen DROP button) until you let go of Down / S (holding both is still one repeater), pause, or the window loses focus. A soft-dropped row still scores 1 point.
+Since v1.3.2 WASD works like the arrow keys during play. On the title screen W / S pick the music score and A / D the start level, like Up / Down and Left / Right. The soft drop has its own repeat that does not depend on the operating system's key repeat: the first row drops on the key press, after 150 ms it drops a row every 50 ms (20 rows per second) until you let go of Down / S (holding both is still one repeater), pause, or the window loses focus. A soft-dropped row still scores 1 point.
 
 **Fix in v1.3.2: the falling piece no longer shows a stale or missing shape after you rotate it (Safari / WebKit with WebGL).** The rotation itself was always correct (the game state rotates every time). The WebGL post layer (post.js) copied the board canvas into its texture on the same frame the board was redrawn and then cleared its "board changed" flag. WebKit hands over the previous frame's pixels for that copy, so nothing uploaded the new frame afterwards: the screen kept the pre-rotation shape (or only the ghost) until something else changed the board, such as the next gravity step. The layer now keeps the board marked as changed for the next two frames after every change, so the fresh frame is always uploaded (post.js BOARD_UPLOADS). Chrome and Firefox were not affected. This bug is older than v1.3.x (it is in v1.2.1 as well). Pieces still spawn on the two hidden top rows, as before.
 
@@ -28,8 +28,9 @@ Since v1.3.2 WASD works like the arrow keys during play. On the title screen W /
 - **Swipe left / right**: moves the piece one column per cell-width of finger travel, continuously while you drag.
 - **Tap**: rotate clockwise.
 - **Swipe up**: hold the piece.
-- **Drop button** (v1.3.3): a neon DROP button on touch screens (coarse pointers only, shown while a game is running). Hold it to drop faster: one row at once, then 20 rows per second after 150 ms, exactly like holding Down / S (it uses the same repeater). Let go, pause, switch away or lose focus and it stops. It sits outside the board (under it on phones in portrait, at the bottom-right corner on tablets and in landscape), so it never triggers a swipe or a tap, and you can hold it with one thumb while swiping the board with the other. Size and position are variables at the top of dropbtn.css.
-- **No instant drop on touch** (v1.3.3): double tap no longer hard-drops (two quick taps just rotate twice) and tap-and-hold no longer soft-drops (moving a piece around triggered it by accident). A press that stays put for more than 250 ms does nothing.
+- **Drag down slowly**: 1:1 soft drop (1 row per cell-width of downward pull); slide back up to cancel.
+- **Quick flick straight down**: hard drop on lift (within ±30° of straight down and at least 0.6 px/ms; tunable in Developer Settings).
+- **Axis lock**: a shared 12 px axis lock (±40° down-lock cone, tunable in Developer Settings) ensures sideways drags never trigger a drop and crooked downward pulls never drift horizontally. Double tap still rotates twice and holding still does nothing.
 - Corner button: the three-bar pause-menu button (top-left, 48 px). The corner speaker/mute button was removed; mute is on the M key, and the Music and FX volume sliders are in Options and the pause menu.
 
 Pinch-zoom, double-tap zoom, and page scrolling are disabled while playing.
@@ -99,8 +100,7 @@ On narrow portrait screens (tested at 440x956 and 420x912 CSS px, device pixel r
 |---|---|
 | index.html | page, board loop, overlays, keyboard |
 | core.js | game logic (createGame()), no DOM; LOTRIS_CONFIG (MAX_SPEEDUP, LEVELS, BASE_INTERVAL, 50 ms floor), levelForScore, levelInterval, startLevel option, debugSetScore/debugSetLevel |
-| touch.js | createGestures(h): tap / swipe / swipe-up state machine (testable), setupTouch(el, h) that feeds it pointer events, the keyboard map and repeater (createKeyInput) and setupDropButton(el, keys), the touch DROP button |
-| dropbtn.css | the DROP button: look, placement, safe areas, size and position variables at the top |
+| touch.js | createGestures(h): Concept A down-swipe drop & axis-lock state machine (testable), setupTouch(el, h) that feeds it pointer events, and the keyboard map and repeater (createKeyInput) |
 | fx.js | createFx(canvas, opts): line-clear light beam, glass-shard and spark particles, shake and TETRIS! text, hard-drop and line-clear light flashes |
 | layout.js | board sizing (desktop and phone) and crisp mini pieces |
 | art.js | glass tile renderer: tile atlas, cached pre-scaled tiles, well grid, landing guide, glow under the falling piece, soft shadows, falling-piece light, cached static layer |

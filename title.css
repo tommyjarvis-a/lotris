@@ -364,3 +364,14 @@ body.bg-still #tvFx {
 /* v1.4.1 font fix: Oxanium is wider than Pixelify Sans, so the long switch label may shrink its letter spacing a little instead of wrapping on a phone */
 .tv-switch .sw-l { white-space: nowrap; }
 @media (max-width: 420px) { .tv-switch { letter-spacing: 0.04em; padding-left: 10px; padding-right: 10px; } }
+
+/* Options spacing: the stacked full-title score buttons (Audio Polish v2) pushed BACK below the fold on 1280x800 and 390x844.
+   Trim the panel padding and the gaps between sections, and keep every control at a 44 px touch target. */
+.tv-view[data-v="options"] .tv-panel { padding: 10px 16px 10px; gap: 6px; }
+.tv-view[data-v="options"] .tv-panel .title-options { gap: 8px; }
+.tv-view[data-v="options"] .opt-row { gap: 4px; }
+.tv-view[data-v="options"] #scoreSelect { gap: 6px; }
+.tv-view[data-v="options"] #scoreSelect .opt { min-height: 44px; }
+.tv-view[data-v="options"] .tv-perf { gap: 6px; }
+.tv-view[data-v="options"] .tv-switch { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
+.tv-view[data-v="options"] .tv-panel .tv-btn { min-height: 46px; }

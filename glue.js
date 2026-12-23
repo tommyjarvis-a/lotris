@@ -6,13 +6,13 @@
     left: () => { if (enabled()) { g.moveLeft(); } },
     right: () => { if (enabled()) { g.moveRight(); } },
     rotate: () => { if (enabled()) { g.rotateCW(); } },
+    softDrop: () => { if (enabled() && g.softDrop()) { audio.softDrop(); return true; } return false; },
+    hardDrop: () => { if (enabled()) { audio.hardDrop(true); g.hardDrop(); audio.hardDrop(false); } },
     hold: () => { if (enabled() && g.state.canHold) { g.hold(); } },
+    cfg: () => (window.lotrisSettings ? window.lotrisSettings.touchCfg() : null),
     enabled: enabled,
     cell: () => cellSize
   });
-  // v1.3.3: no double-tap hard drop and no tap-and-hold soft drop on the board; the on-screen drop button holds a soft drop through the keyboard repeater (touch.js).
-  const dropBtn = document.getElementById('dropBtn');
-  if (dropBtn && window.lotrisKeys) setupDropButton(dropBtn, window.lotrisKeys);
 
   document.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
 
@@ -265,7 +265,8 @@
         <p>SWIPE LEFT / RIGHT: MOVE</p>
         <p>TAP: ROTATE</p>
         <p>SWIPE UP: HOLD</p>
-        <p>HOLD THE DROP BUTTON: DROP FASTER</p>
+        <p>DRAG DOWN: SOFT DROP (SLIDE UP TO CANCEL)</p>
+        <p>FLICK DOWN: HARD DROP</p>
       `;
     } else {
       document.getElementById('controlsText').innerHTML = originalControlsText;
